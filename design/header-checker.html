@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Instrument+Sans:wght@500;600&family=IBM+Plex+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0D1326;color:#EFE6D2;font-family:'Instrument Sans';width:1200px;padding:24px 32px}
+.lab{font:500 13px 'IBM Plex Mono';letter-spacing:.1em;color:#C7D0E4;margin:22px 0 10px;text-transform:uppercase}.lab b{color:#F2C15A}
+.stage{position:relative;height:150px;border-radius:12px;overflow:hidden;background:linear-gradient(#151E38,#0D1326);border:1px solid #31426E}
+.bar{position:absolute;left:0;right:0;top:0;height:80px}
+.pills{position:absolute;top:16px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center}
+.pill{background:#EFE6D2;color:#1E1813;border:2px solid #1E1813;border-radius:999px;box-shadow:0 4px 0 #1E1813;height:48px;display:flex;align-items:center}
+.logo{padding:0 18px 0 6px;gap:10px;font:700 22px 'Fraunces'}.logo i{width:36px;height:36px;border-radius:50%;background:#151E38;display:block}
+.nav{padding:6px;position:relative}.nav a{position:relative;z-index:1;height:36px;padding:0 16px;display:flex;align-items:center;font-weight:600;font-size:15px}
+.hl{position:absolute;top:6px;height:36px;border-radius:999px;background:#1E1813;transition:left .5s cubic-bezier(.3,1.5,.5,1),width .5s cubic-bezier(.3,1.5,.5,1)}
+.nav a.on{color:#EFE6D2}
+.mail{padding:0 6px 0 16px;gap:10px;font-size:14px;transform:rotate(-1.5deg)}.mail span{background:#F2C15A;border:2px solid #1E1813;border-radius:999px;padding:6px 14px;font-weight:600}
+.under{position:absolute;left:24px;top:96px;font:600 30px 'Fraunces';color:#EFE6D2}
+/* A: full checker band behind the pills, always moving */
+.A .bar{background:repeating-conic-gradient(#202D50 0 25%,#151E38 0 50%) 0 0/40px 40px;animation:slide 6s linear infinite;opacity:.9;-webkit-mask:linear-gradient(#000 60%,transparent)}
+@keyframes slide{to{background-position:80px 40px}}
+/* B: checker only inside the sliding highlight (moves when the highlight moves) */
+.B .hl{background:repeating-conic-gradient(#1E1813 0 25%,#3D352C 0 50%) 0 0/12px 12px;animation:slide2 4s linear infinite}
+@keyframes slide2{to{background-position:24px 12px}}
+/* C: thin checker edge under the header that moves only while you scroll */
+.C .strip{position:absolute;left:0;right:0;top:78px;height:10px;background:repeating-conic-gradient(#EFE6D2 0 25%,#1E1813 0 50%) 0 0/10px 10px;opacity:.85}
+/* D: faint checker floor that drifts very slowly, far in the background */
+.D .bar{height:150px;background:repeating-conic-gradient(rgb(239 230 210/.05) 0 25%,transparent 0 50%) 0 0/56px 56px;animation:slide3 30s linear infinite}
+@keyframes slide3{to{background-position:112px 56px}}
+</style></head><body>
+<script>
+const nav=`<div class="pill nav"><span class="hl"></span><a>Work</a><a>How I work</a><a>About</a><a>Skills</a><a>Contact</a></div>`;
+const head=`<div class="pills"><div class="pill logo"><i></i>AK</div>${nav}<div class="pill mail">hello@abhishek.dev <span>Copy</span></div></div>`;
+const opts=[['A','your idea: checker band behind the pills, always moving'],['B','checker texture only inside the sliding nav highlight'],['C','thin checker edge under the header, moves only while scrolling'],['D','very faint checker "floor" drifting slowly behind everything']];
+document.write(opts.map(([k,t])=>`<div class="lab"><b>${k}</b> · ${t}</div><div class="stage ${k}"><div class="bar"></div>${k=='C'?'<div class=strip></div>':''}${head}<div class="under">I design interfaces…</div></div>`).join(''));
+const go=()=>document.querySelectorAll('.nav').forEach(n=>{const as=[...n.querySelectorAll('a')],hl=n.querySelector('.hl');let i=0;const set=()=>{as.forEach(a=>a.classList.remove('on'));const a=as[i];a.classList.add('on');hl.style.left=a.offsetLeft+'px';hl.style.width=a.offsetWidth+'px';i=(i+1)%as.length};set();setInterval(set,1100)});
+document.fonts.ready.then(go);
+// C: strip moves with a fake scroll
+let p=0,last=performance.now();(function t(now){const s=document.querySelector('.C .strip');const scrolling=(now%3000)<1500;if(scrolling)p+= (now-last)*0.06;last=now;if(s)s.style.backgroundPosition=p+'px 0';requestAnimationFrame(t)})(last);
+</script></body></html>

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 2400" width="375" height="2400" font-family="Georgia, serif">
+  <!-- Layout sketch, NOT final art. Mobile "vertical walk" at 375px. Colours = DESIGN.md tokens. -->
+  <defs>
+    <radialGradient id="lamp" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#F6C566" stop-opacity=".5"/>
+      <stop offset=".4" stop-color="#F2B84B" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#0E1424" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="375" height="2400" fill="#0E1424"/>
+  <!-- Mero's walk path (left gutter) -->
+  <path d="M28 700 V2280" stroke="#F2B84B" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
+  <g fill="#F2B84B"><circle cx="24" cy="980" r="3"/><circle cx="32" cy="990" r="3"/><circle cx="24" cy="1480" r="3"/><circle cx="32" cy="1490" r="3"/></g>
+
+  <!-- header -->
+  <g font-family="sans-serif" font-weight="600" font-size="15">
+    <rect x="20" y="16" width="92" height="44" rx="22" fill="#1D1A16"/><rect x="20" y="12" width="92" height="44" rx="22" fill="#EDE3CC" stroke="#1D1A16" stroke-width="2"/>
+    <circle cx="44" cy="34" r="16" fill="#18203A"/><text x="66" y="41" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#1D1A16">AK</text>
+    <circle cx="240" cy="38" r="22" fill="#1D1A16"/><circle cx="240" cy="34" r="22" fill="#EDE3CC" stroke="#1D1A16" stroke-width="2"/><circle cx="240" cy="34" r="8" fill="none" stroke="#1D1A16" stroke-width="2"/>
+    <rect x="273" y="16" width="82" height="44" rx="22" fill="#1D1A16"/><rect x="273" y="12" width="82" height="44" rx="22" fill="#EDE3CC" stroke="#1D1A16" stroke-width="2"/>
+    <text x="294" y="39" fill="#1D1A16">Menu</text>
+  </g>
+
+  <!-- hero text -->
+  <text x="20" y="120" font-family="monospace" font-size="12" fill="#8E95B2">SAYING</text>
+  <text x="80" y="122" font-size="22" font-style="italic" fill="#F2B84B">नमस्ते</text>
+  <text x="20" y="175" font-size="40" font-weight="600" fill="#EDE3CC">I design</text>
+  <text x="20" y="218" font-size="40" font-weight="600" fill="#EDE3CC">interfaces,</text>
+  <text x="20" y="261" font-size="36" font-style="italic" fill="#8E95B2">and build everything</text>
+  <text x="20" y="304" font-size="36" font-style="italic" fill="#8E95B2">behind them.</text>
+  <text x="20" y="342" font-family="sans-serif" font-size="16" fill="#B9BED3">Abhishek Kushwah · full-stack developer,</text>
+  <text x="20" y="364" font-family="sans-serif" font-size="16" fill="#B9BED3">design-first.</text>
+  <rect x="20" y="388" width="170" height="52" rx="26" fill="#1D1A16"/><rect x="20" y="384" width="170" height="52" rx="26" fill="#F2B84B" stroke="#1D1A16" stroke-width="2"/>
+  <text x="46" y="416" font-family="sans-serif" font-size="16" font-weight="600" fill="#1D1A16">See my work →</text>
+
+  <!-- wall + desk vignette -->
+  <rect x="0" y="470" width="375" height="300" fill="#18203A"/>
+  <ellipse cx="250" cy="620" rx="220" ry="180" fill="url(#lamp)"/>
+  <ellipse cx="110" cy="560" rx="46" ry="58" fill="#6B4A33" stroke="#1D1A16" stroke-width="2.5"/>
+  <ellipse cx="110" cy="560" rx="38" ry="50" fill="#EDE3CC"/>
+  <text x="160" y="530" font-family="cursive" font-size="18" fill="#EDE3CC">me, before coffee ↙</text>
+  <path d="M300 520 L260 600" stroke="#1D1A16" stroke-width="4"/><path d="M280 500 Q300 480 330 500 L318 520 Q300 512 290 524 Z" fill="#C9803A" stroke="#1D1A16" stroke-width="2"/>
+  <path d="M0 690 Q190 684 375 690 V770 H0 Z" fill="#3A2A22" stroke="#1D1A16" stroke-width="2.5"/>
+  <rect x="120" y="664" width="160" height="34" rx="6" fill="#232C4A" stroke="#1D1A16" stroke-width="2"/>
+  <path d="M130 676 Q170 622 230 634 Q280 642 272 676 Q230 690 140 686 Z" fill="#3A3A3A" stroke="#1D1A16" stroke-width="2.5"/>
+  <text x="200" y="740" font-family="monospace" font-size="11" fill="#B9BED3" text-anchor="middle">MERO asleep · 140px</text>
+
+  <!-- statement paper -->
+  <rect x="12" y="810" width="351" height="250" rx="4" fill="#EDE3CC" stroke="#1D1A16" stroke-width="2"/>
+  <text x="32" y="860" font-size="26" fill="#1D1A16">I <tspan fill="#1D1A16">listen</tspan> to people,</text>
+  <text x="32" y="896" font-size="26" fill="#1D1A16">design the interface,</text>
+  <text x="32" y="932" font-size="26" fill="#7A6E5F">build the backend and</text>
+  <text x="32" y="968" font-size="26" fill="#7A6E5F">ship it — with</text>
+  <g font-family="sans-serif" font-size="13" font-weight="600">
+    <rect x="32" y="988" width="64" height="28" rx="14" fill="#F7F0DE" stroke="#1D1A16" stroke-width="1.5" transform="rotate(-3 64 1002)"/><text x="44" y="1007" fill="#1D1A16">React</text>
+    <rect x="104" y="988" width="76" height="28" rx="14" fill="#F7F0DE" stroke="#1D1A16" stroke-width="1.5" transform="rotate(2 142 1002)"/><text x="114" y="1007" fill="#1D1A16">Next.js</text>
+    <rect x="188" y="988" width="82" height="28" rx="14" fill="#F7F0DE" stroke="#1D1A16" stroke-width="1.5" transform="rotate(-1 229 1002)"/><text x="198" y="1007" fill="#1D1A16">Postgres</text>
+  </g>
+
+  <!-- projects -->
+  <text x="20" y="1120" font-size="34" font-weight="600" fill="#EDE3CC">Projects.</text>
+  <text x="20" y="1158" font-size="30" font-style="italic" fill="#8E95B2">Every piece has a story.</text>
+  <!-- checkerboard -->
+  <g transform="translate(8 1184)">
+    <path d="M0 0h359v359H0z" fill="#7A5638"/>
+    <path fill="#E2D5B8" d="M0 0h44.9v44.9H0zM89.8 0h44.9v44.9H89.8zM179.5 0h44.9v44.9H179.5zM269.3 0h44.9v44.9H269.3zM44.9 44.9h44.9v44.9H44.9zM134.6 44.9h44.9v44.9H134.6zM224.4 44.9h44.9v44.9H224.4zM314.1 44.9h44.9v44.9H314.1zM0 89.8h44.9v44.9H0zM89.8 89.8h44.9v44.9H89.8zM179.5 89.8h44.9v44.9H179.5zM269.3 89.8h44.9v44.9H269.3zM44.9 134.6h44.9v44.9H44.9zM134.6 134.6h44.9v44.9H134.6zM224.4 134.6h44.9v44.9H224.4zM314.1 134.6h44.9v44.9H314.1zM0 179.5h44.9v44.9H0zM89.8 179.5h44.9v44.9H89.8zM179.5 179.5h44.9v44.9H179.5zM269.3 179.5h44.9v44.9H269.3zM44.9 224.4h44.9v44.9H44.9zM134.6 224.4h44.9v44.9H134.6zM224.4 224.4h44.9v44.9H224.4zM314.1 224.4h44.9v44.9H314.1zM0 269.3h44.9v44.9H0zM89.8 269.3h44.9v44.9H89.8zM179.5 269.3h44.9v44.9H179.5zM269.3 269.3h44.9v44.9H269.3zM44.9 314.1h44.9v44.9H44.9zM134.6 314.1h44.9v44.9H134.6zM224.4 314.1h44.9v44.9H224.4zM314.1 314.1h44.9v44.9H314.1z"/>
+    <rect x="0" y="0" width="359" height="359" fill="none" stroke="#1D1A16" stroke-width="2"/>
+    <text x="157" y="335" font-size="30" text-anchor="middle" fill="#1D1A16">♕</text>
+    <g fill="#F2B84B" stroke="#1D1A16" stroke-width="1.5"><circle cx="157" cy="291" r="6"/><circle cx="157" cy="246" r="6"/><circle cx="202" cy="291" r="6"/><circle cx="112" cy="291" r="6"/><circle cx="67" cy="246" r="6"/></g>
+  </g>
+  <rect x="20" y="1560" width="230" height="44" rx="22" fill="#1D1A16"/><rect x="20" y="1556" width="230" height="44" rx="22" fill="#F2B84B" stroke="#1D1A16" stroke-width="2"/>
+  <text x="42" y="1584" font-family="sans-serif" font-size="15" font-weight="600" fill="#1D1A16">Open case study →</text>
+  <text x="20" y="1630" font-family="monospace" font-size="11" fill="#7FC79A">board = 100vw − 16px → squares 44.9px (tap ≥ 44)</text>
+
+  <!-- how I work (phone monitor) -->
+  <text x="20" y="1690" font-size="34" font-weight="600" fill="#EDE3CC">How I work.</text>
+  <rect x="88" y="1712" width="200" height="300" rx="22" fill="#232C4A" stroke="#1D1A16" stroke-width="3"/>
+  <rect x="98" y="1726" width="180" height="272" rx="12" fill="#0E1424"/>
+  <rect x="60" y="1740" width="96" height="70" fill="#F3D78A" transform="rotate(-4 108 1775)"/>
+  <rect x="226" y="1820" width="96" height="70" fill="#F3D78A" transform="rotate(3 274 1855)"/>
+  <rect x="20" y="2028" width="112" height="40" rx="20" fill="#F2B84B" stroke="#1D1A16" stroke-width="2" transform="rotate(-3 76 2048)"/>
+  <text x="44" y="2054" font-family="sans-serif" font-size="15" font-weight="600" fill="#1D1A16" transform="rotate(-3 76 2048)">1 Listen</text>
+  <text x="150" y="2054" font-family="monospace" font-size="11" fill="#8E95B2">steps stack, 1 frame each</text>
+
+  <!-- shelf, cards, contact (condensed) -->
+  <rect x="0" y="2100" width="375" height="10" fill="#6B4A33"/>
+  <text x="20" y="2160" font-size="34" font-weight="600" fill="#EDE3CC">Your move.</text>
+  <rect x="20" y="2184" width="300" height="56" rx="28" fill="#1D1A16"/><rect x="20" y="2180" width="300" height="56" rx="28" fill="#F2B84B" stroke="#1D1A16" stroke-width="2"/>
+  <text x="44" y="2214" font-family="sans-serif" font-size="16" font-weight="600" fill="#1D1A16">Offer a draw (let's collaborate)</text>
+  <path d="M44 2350 H204 V2312 H44 L20 2331 Z" fill="#EDE3CC" stroke="#1D1A16" stroke-width="2"/>
+  <text x="50" y="2338" font-family="cursive" font-size="17" font-weight="700" fill="#1D1A16">To be continued</text>
+  <text x="20" y="2390" font-family="monospace" font-size="10" fill="#7FC79A">order: hero · desk · statement · board · monitor · shelf · cards · contact (shelf + cards omitted here)</text>
+</svg>

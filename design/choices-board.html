@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=Instrument+Sans:wght@500;600&family=IBM+Plex+Mono:wght@500&family=Kalam:wght@400&family=Caveat:wght@500&family=Gochi+Hand&family=Patrick+Hand&family=Shadows+Into+Light+Two&family=Nanum+Pen+Script&family=Reenie+Beanie&family=Covered+By+Your+Grace&display=block" rel="stylesheet">
+<style>
+:root{--night:#0E1424;--night8:#18203A;--cream:#EDE3CC;--cream50:#F7F0DE;--ink:#1D1A16;--amber:#F2B84B;--mist:#8E95B2;--mist3:#B9BED3}
+*{box-sizing:border-box}body{margin:0;background:var(--night);color:var(--cream);font-family:'Instrument Sans',sans-serif;width:1400px;padding:40px 48px 56px}
+h2{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mist3);margin:44px 0 18px;display:flex;gap:14px;align-items:center}
+h2 b{background:var(--amber);color:var(--ink);border-radius:999px;padding:3px 10px;letter-spacing:.05em}
+.row{display:flex;gap:40px;align-items:flex-start}
+.cap{font:500 13px 'IBM Plex Mono',monospace;color:var(--mist);margin-top:12px}
+.nav{display:inline-flex;position:relative;background:var(--cream);border:2px solid var(--ink);border-radius:999px;padding:6px;box-shadow:0 4px 0 var(--ink)}
+.nav a{position:relative;z-index:1;height:36px;padding:0 16px;display:flex;align-items:center;font:600 15px 'Instrument Sans';color:var(--ink);text-decoration:none;border-radius:999px}
+.nav a.on.ink{background:var(--ink);color:var(--cream)}
+.nav a.on.amb{background:var(--amber);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.scene{background:linear-gradient(#18203A,#0E1424);border-radius:14px;padding:26px 28px;border:1px solid #36406A}
+.copy{display:inline-flex;align-items:center;gap:12px;background:var(--cream);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:6px 6px 6px 18px;box-shadow:0 4px 0 var(--ink);font:500 15px 'Instrument Sans';transform:rotate(-1.5deg);margin-left:16px}
+.copy span{background:var(--amber);border:2px solid var(--ink);border-radius:999px;padding:7px 16px;font-weight:600}
+.btn{display:inline-block;background:var(--amber);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:12px 26px;font:600 16px 'Instrument Sans';box-shadow:0 4px 0 var(--ink);margin-top:14px}
+.heads{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.h{border:1px solid #36406A;border-radius:14px;padding:26px 30px 24px;position:relative}
+.h .n{position:absolute;top:14px;right:18px;font:600 14px 'IBM Plex Mono';color:var(--amber)}
+.h .l1{font:600 52px/1.02 'Fraunces',serif;letter-spacing:-.02em;color:var(--cream)}
+.h .l2{font:italic 400 46px/1.1 'Fraunces',serif;color:var(--mist);padding-left:.8em}
+.h .sub{font:500 16px 'Instrument Sans';color:var(--mist3);margin-top:14px}
+.rec{outline:3px solid var(--amber);outline-offset:-1px}
+.fonts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.f{border-radius:12px;overflow:hidden;border:1px solid #36406A}
+.f .top{padding:16px 18px 10px;background:linear-gradient(#18203A,#0E1424);color:var(--cream);min-height:104px}
+.f .bot{padding:12px 18px 14px;background:var(--cream);color:var(--ink);min-height:86px}
+.f .name{font:500 12px 'IBM Plex Mono';color:var(--mist);margin-bottom:6px}
+.f .bot .name{color:#62574A}
+</style></head><body>
+
+<h2><b>1</b> Nav highlight colour — same pill, two highlights</h2>
+<div class="row">
+ <div class="scene"><div class="nav"><a class="on ink">Work</a><a>How I work</a><a>About</a><a>Skills</a><a>Contact</a></div><div class="copy">hello@abhishek.dev <span>Copy</span></div>
+  <div class="cap">A · INK highlight (calm). Amber stays special: Copy button, buttons, cat eyes</div></div>
+</div>
+<div class="row" style="margin-top:18px">
+ <div class="scene"><div class="nav"><a class="on amb">Work</a><a>How I work</a><a>About</a><a>Skills</a><a>Contact</a></div><div class="copy">hello@abhishek.dev <span>Copy</span></div>
+  <div class="cap">B · AMBER highlight (louder). Matches the lamp, but competes with the Copy button</div></div>
+</div>
+
+<h2><b>2</b> Hero headline — "Your site, my style, and …"</h2>
+<div class="heads">
+ <div class="h rec"><span class="n">1 · my pick</span><div class="l1">Your site, my style,</div><div class="l2">and code that goes the extra mile.</div><div class="sub">Abhishek Kushwah · full-stack developer, design-first.</div></div>
+ <div class="h"><span class="n">2</span><div class="l1">Your site, my style,</div><div class="l2">and a backend built to last a while.</div><div class="sub">Abhishek Kushwah · full-stack developer, design-first.</div></div>
+ <div class="h"><span class="n">3</span><div class="l1">Your site, my style,</div><div class="l2">and every pixel worth your while.</div><div class="sub">Abhishek Kushwah · full-stack developer, design-first.</div></div>
+ <div class="h"><span class="n">4</span><div class="l1">Your site, my style,</div><div class="l2">and a launch that makes your users smile.</div><div class="sub">Abhishek Kushwah · full-stack developer, design-first.</div></div>
+</div>
+
+<h2><b>3</b> Handwriting font — free fonts (Google Fonts), on the night room and on paper</h2>
+<div class="fonts" id="fonts"></div>
+<script>
+const F=[['Kalam',30,'current stand-in · also writes Hindi'],['Caveat',36,''],['Gochi Hand',30,''],['Patrick Hand',30,''],['Shadows Into Light Two',30,''],['Nanum Pen Script',38,''],['Reenie Beanie',38,''],['Covered By Your Grace',32,'']];
+document.getElementById('fonts').innerHTML=F.map(([n,s,note],i)=>`<div class="f"><div class="top"><div class="name">${String.fromCharCode(65+i)} · ${n}${note?' — '+note:''}</div><div style="font:${s}px/1.15 '${n}'">me, before coffee ↙<br>Mero, the actual boss →</div></div><div class="bot"><div class="name">on paper (margin note)</div><div style="font:${s*0.85}px/1.15 '${n}'">This was a blunder. Lesson: test on a real phone.</div></div></div>`).join('');
+</script>
+</body></html>

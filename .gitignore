@@ -1,0 +1,31 @@
+# PRIVATE: personal photo and third-party reference material. Never commit.
+references/
+concepts/portrait/old-photo/
+
+# Large demo recordings (kept locally)
+*.webm
+*.mp4
+design/*.gif
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# OS / editor
+.DS_Store
+*.log

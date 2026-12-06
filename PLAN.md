@@ -1,0 +1,103 @@
+# The Midnight Study — Implementation Plan
+
+Source of truth for *what* to build: [PORTFOLIO_BRIEF.md](PORTFOLIO_BRIEF.md) (v2). This file is *how* and *in what order*.
+Things Abhishek must supply: [RESOURCES.md](RESOURCES.md).
+
+## Goal
+A design-first, scroll-driven portfolio set in a lamp-lit night study, with a cat guide, a chessboard of projects, live data and a tiny admin panel.
+**Done =** live on Vercel, all sections working on desktop and mobile, live data with graceful fallbacks, Lighthouse mobile ≥ 90, axe clean, reviewed at 1440 / 768 / 375 px.
+
+## Assumptions
+- v2 brief: Projects in section 2, music pill + search popup in the header, `/quick` page.
+- One developer (me + subagents), Abhishek reviews each milestone PR.
+- Free tiers are enough (Vercel Hobby, Supabase Free, Resend Free); Spotify developer app on Abhishek's Premium account.
+- Silent by default. Music plays only when a visitor picks a song in the popup; a chosen song keeps playing across pages until paused.
+- Queen (biggest project) = the visual regression testing tool. No deadline: quality over speed.
+
+## Tech stack
+| Layer | Choice | Why |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript | Server rendering for content-first + SEO; static case-study pages |
+| Styling | Tailwind CSS v4, tokens as CSS variables | Same tokens usable by the SVG art |
+| Animation | GSAP + ScrollTrigger + Flip, Lenis | One animation system; GSAP is industry standard for scroll work |
+| Cat | Hand-built SVG rig, one GSAP timeline per state | No illustrator needed; Rive later if real art arrives |
+| Content | MDX in repo, validated with zod at build | Versioned, no CMS, bad content fails the build |
+| Database + auth | Supabase (Postgres + GitHub login) | One service for both; only 6 small tables |
+| Email | Resend | Simple API, free tier |
+| Hosting / CI | Vercel (preview per PR) + GitHub Actions (lint, typecheck, Vitest, bundle size) | Zero-config deploys |
+| Tests | Vitest (chess logic, content, live-data fallbacks), Playwright (screens, flows), axe | Matches the existing review workflow |
+
+## Architecture
+
+```
+Browser ──> Next.js on Vercel
+            ├─ /            room page  = server-rendered content + lazy client "scenes"
+            ├─ /quick       same content components, no animation code
+            ├─ /work/[slug] static case studies from MDX
+            ├─ /admin       GitHub login, only my account
+            ├─ /api/now-playing    (cached 30 s at the CDN)
+            └─ /api/music/search   (cached per query, rate-limited per visitor)
+                    │
+   server-only lib/live ──> Lichess API · Spotify Web API · Open Library covers
+                    │            (on failure: last good value from DB)
+                    └──> Supabase Postgres  ·  Resend (contact email)
+```
+
+**Key ideas**
+1. **Content first.** `components/content/*` are server components with plain semantic HTML: the chessboard is a grid of real links, books are articles, the contact form works without JS. `/` and `/quick` share them.
+2. **Room on top.** Each section loads its art and behaviour as a client "scene" when it gets near the screen. Scenes have fixed heights so nothing jumps.
+3. **One motion brain.** A single `MotionProvider` sets up GSAP, Lenis and ScrollTrigger, with three modes: desktop camera, mobile vertical walk, reduced motion. A tiny store holds `activeSection`, `musicPlaying`, `sfxOn`, `idle`; the cat director listens to it.
+4. **One live-data pattern.** `withSnapshot()`: fetch upstream (3 s timeout) → save last good value → on failure return it as "stale" → if nothing, show designed "empty" copy.
+5. **Case-study MDX** gets chess-book components: `<Move n={12} mark="!">`, `<Lesson>`, `<Diagram caption>`, plus frontmatter `gameNo`, `result` (1-0 / ½-½ / 0-1).
+6. **Chess is pure TypeScript** (`lib/chess`): board from project frontmatter, legal moves with blocking, build-time checks (one queen, unique squares, every piece has a move). Board is an ARIA grid with arrow-key navigation.
+
+**Data model (Supabase, RLS on, no public access; server reads with service key)**
+`live_snapshot` · `reading` (single row) · `streak` (single row: language, start_date, tz) · `contact_message` · `contact_attempt` (rate limit) · `admins`
+
+**Folder layout**
+```
+app/  (room)/page.tsx · (room)/work/[slug] · quick · admin · auth/callback · api/now-playing · api/music/search
+components/  content/ room/ chess/ shelf/ skills/ player/ cat/ chrome/
+lib/  content/ live/ chess/ motion/ db/
+content/  projects/*.mdx · about/*.mdx · skills.ts
+```
+
+## Milestones
+Each milestone = one branch + PR, preview deploy, `code-reviewer` before merge. Visual milestones also get `design-reviewer` + `qa-tester` at 1440 / 768 / 375.
+
+| # | Milestone | Acceptance criteria | Agent(s) |
+|---|---|---|---|
+| D ✅ | **Design spec** (done 2026-12-06) | `DESIGN.md`: palette with contrast checks, type scale, spacing, illustration style rules, cat proportions, room layout sketches for desktop + mobile, motion principles | `ui-ux-designer` |
+| 0 | **Foundation** | Repo, CI, Vercel live. Tokens + fonts. MDX loader + zod schemas + chess module with tests. `/quick` shows all placeholder content, Lighthouse ≥ 95 | `frontend-developer` |
+| 1 | **Prototype: room + lamp + cat wakes** *(go / no-go gate)* | Hero room SVG, lamp glow, cat rig asleep → wakes on scroll, camera push-in, two-tone headline + "See my work", engraving portrait on the wall, handwritten arrow notes. Abhishek approves the look before anything else is built | `frontend-developer`, `design-reviewer` |
+| 2 | **Room shell + statement** | MotionProvider (3 modes), Lenis, all 7 sections as placeholder scenes, scroll-filled statement sentence with amber pills + paper labels, floating tokens in the lamp light, top bar, music pill stub, keyboard focus scrolls camera, no layout shift | `frontend-developer` |
+| 3 | **Chessboard + case studies** | Pieces from MDX, legal-move highlights (hover / tap), keyboard grid, move + flip → `/work/[slug]` rendered as an annotated chess-book page (summary box, numbered moves with !/? marks, diagrams, typeset reveal, pinned side diagram that changes per move, handwritten margin notes, result-number "Final position"), back restores scroll, scoresheet placeholder, "All projects" list | `frontend-developer` |
+| 3b | **How I Work (monitor)** | Pinned 5-step stepper (Listen → Think → Design & Code → Ship → Measure) drives the real Queen project on the desk monitor: sticky notes → crossed out → scan line wireframe→UI → deploy → result numbers with threads; 4 principle index cards; works as tabs by keyboard; static frames for reduced motion; stacked on mobile | `frontend-developer` |
+| 4 | **Bookshelf** | Spines, slide-out, page-flip, engraving portrait in Origins, Esc/focus return, glowing Currently Reading book (placeholder) | `frontend-developer` |
+| 5 | **Skills flashcards** | CEFR cards flip (click + keyboard), backs list projects computed from `stack`, sticky note placeholder | `frontend-developer` |
+| 6 | **Music popup** | Music pill opens popup (bottom sheet on mobile), search with debounce + keyboard-navigable results, Spotify embed player with play/pause, "Abhishek's picks" + now playing, song keeps playing across pages, desk record player spins only while playing (faster with scroll), sound-effects toggle off by default, fallback to picks when search fails | `frontend-developer`, `backend-dev` |
+| 7 | **Backend + live data** | Supabase tables + RLS, admin with GitHub login (only my GitHub id), Lichess, Spotify now playing + search route (rate limit + cache), reading, streak; each shows live / stale / empty correctly (tested by simulating failures) | `database-expert`, `backend-dev` |
+| 8 | **Contact** | "Your move." scene, form works with and without JS, Resend email, honeypot + timing + rate limit, saved in DB, visible in admin | `backend-dev`, `frontend-developer` |
+| 9 | **Cat everywhere** | Guide walking between sections, paw trail (desktop, not reduced motion), idle pen knock once per visit, "meow" (not in inputs), 404 page | `frontend-developer` |
+| 10 | **Polish + launch** | Lighthouse mobile ≥ 90, LCP < 2.5 s, CLS < 0.1, JS ≤ ~200 KB gz, axe clean, OG images, sitemap, real-phone check, real content swapped in, domain connected | all reviewers |
+
+**Parallel work:** D runs while Abhishek gathers resources. 4, 5, 6 are independent after 2. 7 can start any time after 0 (it's backend only).
+
+## Risks
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Cat / art looks cheap | High: the whole concept rests on it | Design spec first, milestone 1 is a go/no-go prototype; Rive + illustrator as upgrade path |
+| Spotify dev-mode limits (owner needs Premium ✓, one shared quota per account, search max 10 results; rules changed twice in 2026) | Medium | Cache every search, rate-limit per visitor, never call Spotify from the browser; if search fails show "Abhishek's picks" (they play without the API) |
+| Visitors not logged into Spotify hear only 30-s previews | Low | Say so in one line in the popup; it's Spotify's rule |
+| JS budget blown by GSAP + Lenis + scenes | Medium | Lazy scenes, keep Supabase/zod/MDX off the client, bundle check in CI |
+| Board flip between pages | Medium | Fake it: animate flip to a cream page, then navigate; case study (chess-book page) opens on the same cream page |
+| Camera mode breaks keyboard focus / anchors | Medium | Focus scrolls the camera; fixed-height scenes from milestone 2 |
+| Scope creep (it's a big build) | High | `/quick` ships in milestone 0; nice-to-haves stay in the backlog until launch |
+| Real content late | Medium | Placeholders everywhere, content validated by schema, easy swap |
+
+## Open questions
+Answered 2026-12-06: Spotify Premium = yes · music silent by default, visitors search + play via the header popup · cat = **Mero** · Queen = visual regression tool · no deadline.
+
+Still open:
+1. Do you want to **own a domain** now? Resend needs a verified domain to send email from your address.
+2. Which songs go in **"Abhishek's picks"** (5–8 songs)?

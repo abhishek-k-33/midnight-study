@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" width="800" height="640">
+  <defs>
+    <!-- night room background with warm lamp glow from the upper left -->
+    <radialGradient id="lamp" cx="18%" cy="12%" r="75%">
+      <stop offset="0" stop-color="#F2B84B" stop-opacity="0.55"/>
+      <stop offset="0.25" stop-color="#C9803A" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="#141B2E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#18203A"/>
+      <stop offset="1" stop-color="#0E1424"/>
+    </linearGradient>
+    <!-- hand-drawn wobble for outlines -->
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="3.2"/>
+    </filter>
+    <!-- soft glow for the eyes -->
+    <filter id="eyeGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="rimBlur"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <!-- rim light only on the side facing the lamp (left/top) -->
+    <linearGradient id="rimFade" x1="0" y1="0" x2="1" y2="0.35">
+      <stop offset="0.3" stop-color="#fff"/>
+      <stop offset="0.62" stop-color="#000"/>
+    </linearGradient>
+    <mask id="rimMask"><rect width="800" height="640" fill="url(#rimFade)"/></mask>
+    <!-- lower half of each eye is a deeper amber -->
+    <clipPath id="eyeL"><ellipse cx="352" cy="292" rx="40" ry="46"/></clipPath>
+    <clipPath id="eyeR"><ellipse cx="452" cy="290" rx="40" ry="46"/></clipPath>
+    <!-- the silhouette, reused for fill, outline and rim light -->
+    <g id="silhouette">
+      <!-- tail -->
+      <path d="M515 530 C600 535 640 470 612 405 C602 382 612 352 640 352"
+            fill="none" stroke-linecap="round" stroke-width="34"/>
+      <!-- body -->
+      <path d="M298 340 C262 400 248 478 262 540 C270 572 530 572 540 540 C552 478 538 400 502 340 Z"/>
+      <!-- head with ears -->
+      <path d="M284 326 C268 280 276 242 298 218 L288 150 L346 200 C380 190 422 190 456 199
+               L516 146 L508 220 C530 246 534 292 518 330 C498 372 304 372 284 326 Z"/>
+    </g>
+  </defs>
+
+  <rect width="800" height="640" fill="url(#night)"/>
+  <rect width="800" height="640" fill="url(#lamp)"/>
+
+  <!-- floor shadow -->
+  <ellipse cx="410" cy="572" rx="190" ry="16" fill="#05070D" opacity="0.55"/>
+
+  <g filter="url(#wobble)">
+    <!-- outline (drawn thick underneath) -->
+    <use href="#silhouette" fill="#0A0A0D" stroke="#0A0A0D" stroke-width="12" stroke-linejoin="round"/>
+    <!-- tail fill needs its own stroke colour -->
+    <path d="M515 530 C600 535 640 470 612 405 C602 382 612 352 640 352"
+          fill="none" stroke="#0A0A0D" stroke-linecap="round" stroke-width="46"/>
+    <path d="M515 530 C600 535 640 470 612 405 C602 382 612 352 640 352"
+          fill="none" stroke="#2B2A31" stroke-linecap="round" stroke-width="32"/>
+    <!-- fluffy tail tip -->
+    <path d="M612 372 C606 350 618 330 640 326 L636 338 L652 330 L650 344 L666 342 L658 356 L672 362 L652 368 C644 376 628 382 612 372 Z"
+          fill="#2B2A31" stroke="#0A0A0D" stroke-width="5" stroke-linejoin="round"/>
+    <!-- body + head fill -->
+    <path d="M298 340 C262 400 248 478 262 540 C270 572 530 572 540 540 C552 478 538 400 502 340 Z" fill="#2B2A31"/>
+    <path d="M284 326 C268 280 276 242 298 218 L288 150 L346 200 C380 190 422 190 456 199
+             L516 146 L508 220 C530 246 534 292 518 330 C498 372 304 372 284 326 Z" fill="#2B2A31"/>
+
+    <!-- head outline again on top so the chin edge reads over the body -->
+    <path d="M284 326 C268 280 276 242 298 218 L288 150 L346 200 C380 190 422 190 456 199
+             L516 146 L508 220 C530 246 534 292 518 330 C498 372 304 372 284 326 Z"
+          fill="none" stroke="#0A0A0D" stroke-width="7" stroke-linejoin="round"/>
+
+    <!-- cheek fur tufts -->
+    <path d="M288 312 L262 322 L284 332 L266 348 L296 346 Z" fill="#2B2A31" stroke="#0A0A0D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M516 314 L542 322 L520 334 L538 350 L508 346 Z" fill="#2B2A31" stroke="#0A0A0D" stroke-width="5" stroke-linejoin="round"/>
+
+    <!-- chest tuft -->
+    <g fill="none" stroke="#45434C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M372 400 L380 420 L388 404"/>
+      <path d="M398 410 L406 434 L414 412"/>
+      <path d="M424 400 L432 418 L440 402"/>
+      <path d="M386 446 L392 462 L398 448"/>
+      <path d="M414 448 L420 464 L426 450"/>
+    </g>
+
+    <!-- ear fur strokes -->
+    <path d="M302 178 L318 196 M310 170 L326 192" stroke="#46444D" stroke-width="4" stroke-linecap="round"/>
+    <path d="M500 172 L486 192 M492 166 L478 188" stroke="#46444D" stroke-width="4" stroke-linecap="round"/>
+    <!-- forehead fur flick -->
+    <path d="M392 204 L400 220 L408 206" fill="none" stroke="#46444D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- front paws -->
+    <ellipse cx="362" cy="552" rx="34" ry="18" fill="#2B2A31" stroke="#0A0A0D" stroke-width="6"/>
+    <ellipse cx="440" cy="552" rx="34" ry="18" fill="#2B2A31" stroke="#0A0A0D" stroke-width="6"/>
+  </g>
+
+  <!-- warm rim light on the lamp side -->
+  <g mask="url(#rimMask)" filter="url(#rimBlur)" opacity="1">
+    <use href="#silhouette" fill="none" stroke="#F2B84B" stroke-width="5"/>
+  </g>
+
+  <!-- glowing eyes -->
+  <ellipse cx="352" cy="292" rx="46" ry="52" fill="#F2B84B" opacity="0.35" filter="url(#eyeGlow)"/>
+  <ellipse cx="452" cy="290" rx="46" ry="52" fill="#F2B84B" opacity="0.35" filter="url(#eyeGlow)"/>
+  <g filter="url(#wobble)">
+    <ellipse cx="352" cy="292" rx="40" ry="46" fill="#F7C65C"/>
+    <rect x="300" y="296" width="110" height="60" fill="#D9922E" clip-path="url(#eyeL)"/>
+    <ellipse cx="452" cy="290" rx="40" ry="46" fill="#F7C65C"/>
+    <rect x="400" y="294" width="110" height="60" fill="#D9922E" clip-path="url(#eyeR)"/>
+    <ellipse cx="352" cy="292" rx="40" ry="46" fill="none" stroke="#0A0A0D" stroke-width="6"/>
+    <ellipse cx="452" cy="290" rx="40" ry="46" fill="none" stroke="#0A0A0D" stroke-width="6"/>
+    <!-- slit pupils -->
+    <ellipse cx="356" cy="292" rx="7" ry="32" fill="#0A0A0D"/>
+    <ellipse cx="456" cy="290" rx="7" ry="32" fill="#0A0A0D"/>
+  </g>
+
+  <!-- blush marks with hatching -->
+  <g opacity="0.8">
+    <ellipse cx="312" cy="342" rx="16" ry="9" fill="#3A3842"/>
+    <path d="M304 346 L309 337 M311 347 L316 338 M318 347 L323 338" stroke="#55525E" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="494" cy="340" rx="16" ry="9" fill="#3A3842"/>
+    <path d="M486 344 L491 335 M493 345 L498 336 M500 345 L505 336" stroke="#55525E" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- doodle sparkles -->
+  <g fill="none" stroke="#E9A93F" stroke-width="4" stroke-linejoin="round" filter="url(#wobble)">
+    <path d="M198 250 L208 228 L216 250 L238 252 L220 266 L228 288 L208 274 L190 288 L196 266 L178 252 Z"/>
+    <path d="M590 250 L597 236 L603 250 L618 251 L606 261 L611 276 L597 266 L585 276 L589 261 L576 251 Z"/>
+  </g>
+
+  <text x="40" y="612" fill="#8B8676" font-family="Georgia, serif" font-size="15" letter-spacing="1">CONCEPT 01 · THE CAT · name TBD</text>
+</svg>
