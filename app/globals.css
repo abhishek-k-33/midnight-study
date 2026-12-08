@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./styles/header.css";
+@import "./styles/room.css";
 
 /* ==========================================================================
    Design tokens — DESIGN.md §11 (palette C, locked 2026-12-06).
