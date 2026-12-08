@@ -98,3 +98,22 @@ export const Share = make("Share", [
   ["path", { d: "m16 6-4-4-4 4" }],
   ["path", { d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" }],
 ]);
+export const List = make("List", [
+  ["path", { d: "M3 5h.01" }],
+  ["path", { d: "M3 12h.01" }],
+  ["path", { d: "M3 19h.01" }],
+  ["path", { d: "M8 5h13" }],
+  ["path", { d: "M8 12h13" }],
+  ["path", { d: "M8 19h13" }],
+]);
+export const X = make("X", [
+  ["path", { d: "M18 6 6 18" }],
+  ["path", { d: "m6 6 12 12" }],
+]);
+/** Custom (§9): vinyl record on the Lucide 24px / 2px grid. */
+export const Vinyl = make("Vinyl", [
+  ["circle", { cx: "12", cy: "12", r: "10" }],
+  ["circle", { cx: "12", cy: "12", r: "2.5" }],
+  ["path", { d: "M6.5 9.5a6 6 0 0 1 3-3" }],
+  ["path", { d: "M17.5 14.5a6 6 0 0 1-3 3" }],
+]);

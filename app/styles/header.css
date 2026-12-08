@@ -1,0 +1,540 @@
+/* ==========================================================================
+   Header: one glass pill with a running chessboard (DESIGN.md §5.1)
+   Ported from design/header-glass-wide.html (version C, approved).
+   ========================================================================== */
+
+@layer components {
+  .site-header {
+    position: fixed;
+    z-index: 50;
+    top: 16px;
+    left: var(--margin);
+    right: var(--margin);
+    max-width: var(--max-page);
+    margin-inline: auto;
+    transition:
+      transform var(--dur-settle) var(--ease-settle),
+      opacity 500ms var(--ease-out);
+  }
+  .site-header[data-hidden] {
+    transform: translateY(calc(-100% - 24px));
+    opacity: 0;
+  }
+
+  .glass {
+    --s: 12px;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 6px 0 0;
+    border-radius: 999px;
+    color: var(--color-ink-900);
+    /* no backdrop-filter → solid paper (§5.1) */
+    background: var(--color-cream-100);
+    border: 1.5px solid rgb(255 255 255 / 0.55);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      inset 0 -1px 0 rgb(30 24 19 / 0.12),
+      0 10px 30px rgb(7 11 22 / 0.45);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: linear-gradient(rgb(247 241 227 / 0.86), rgb(239 230 210 / 0.74));
+      -webkit-backdrop-filter: blur(14px) saturate(1.3);
+      backdrop-filter: blur(14px) saturate(1.3);
+    }
+  }
+  @media (min-width: 48rem) {
+    .glass {
+      --s: 14px;
+      height: 58px;
+      gap: 12px;
+      padding-right: 8px;
+    }
+  }
+
+  /* ---------- running chessboard ---------- */
+  .glass__board {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 35%;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask: linear-gradient(90deg, #000 0, #000 18%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+    mask: linear-gradient(90deg, #000 0, #000 18%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+  }
+  @media (min-width: 64rem) {
+    .glass__board {
+      width: 45%;
+    }
+  }
+  .glass__board i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: block;
+    width: 1400px;
+    height: 1400px;
+    margin: -700px 0 0 -700px;
+    background: repeating-conic-gradient(rgb(30 24 19 / 0.85) 0 25%, transparent 0 50%) 0 0 /
+      calc(var(--s) * 2) calc(var(--s) * 2);
+    transform: rotate(45deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Moves north-east: one pattern period (2 squares) per 3s. Same motion as the
+       mockup's background-position, done with transform so it stays on the compositor. */
+    .glass__board i {
+      animation: board-run 3s linear infinite;
+    }
+    .site-header[data-paused] .glass__board i {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes board-run {
+    to {
+      transform: rotate(45deg) translateY(calc(var(--s) * -2));
+    }
+  }
+
+  /* ---------- chips (text stays readable over the board) ---------- */
+  .glass__chip {
+    background: rgb(247 241 227 / 0.82);
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px rgb(30 24 19 / 0.12);
+  }
+  .glass__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex: none;
+    margin-left: 40px;
+    padding: 3px 13px 3px 3px;
+    color: var(--color-ink-900);
+    text-decoration: none;
+  }
+  @media (min-width: 64rem) {
+    .glass__logo {
+      margin-left: 58px;
+      gap: 10px;
+      padding-right: 14px;
+    }
+  }
+  .glass__avatar {
+    display: block;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--color-ink-900);
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+  @media (min-width: 48rem) {
+    .glass__avatar {
+      width: 38px;
+      height: 38px;
+    }
+  }
+  .glass__logo:hover .glass__avatar,
+  .glass__logo:focus-visible .glass__avatar {
+    transform: rotate(-6deg);
+  }
+  .glass__mono {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    font-variation-settings: "SOFT" 0;
+  }
+
+  .mero-avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+  .mero-avatar__open {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .mero-avatar__closed {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  html[data-mero="awake"] .mero-avatar__open {
+    opacity: 1;
+  }
+  html[data-mero="awake"] .mero-avatar__closed {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mero-avatar__open {
+      opacity: 1;
+    }
+    .mero-avatar__closed {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- nav ---------- */
+  .glass__nav {
+    position: relative;
+    display: none;
+    margin-inline: auto;
+  }
+  .glass__nav a {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-ink-900);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .glass__nav a.is-on {
+    color: var(--color-cream-100);
+  }
+  .glass__hl {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 38px;
+    width: 0;
+    border-radius: 999px;
+    background: var(--color-ink-900);
+    opacity: 0;
+    transition:
+      transform var(--dur-spring) var(--ease-spring),
+      width var(--dur-spring) var(--ease-spring),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass__hl {
+      transition: opacity 150ms var(--ease-out);
+    }
+  }
+
+  /* ---------- right side ---------- */
+  .glass__end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex: none;
+  }
+  .glass__music {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-ink-400);
+    color: var(--color-ink-500);
+    background: transparent;
+    cursor: not-allowed;
+  }
+
+  .copy-email {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .copy-email__addr {
+    font-size: 15px;
+    font-weight: 500;
+    user-select: all;
+    white-space: nowrap;
+  }
+  .copy-email__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    overflow: hidden;
+    white-space: nowrap;
+    border-radius: 999px;
+    border: 2px solid var(--color-ink-900);
+    background: var(--color-amber-400);
+    color: var(--color-ink-900);
+    box-shadow: inset 0 -3px 0 rgb(30 24 19 / 0.25);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      width var(--dur-spring) var(--ease-spring),
+      background-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-instant) var(--ease-out);
+  }
+  .copy-email__btn:hover {
+    background: var(--color-amber-300);
+  }
+  .copy-email__btn:active {
+    background: var(--color-amber-500);
+    transform: translateY(1px);
+  }
+  .copy-email__btn:focus-visible {
+    box-shadow: var(--focus-ring), inset 0 -3px 0 rgb(30 24 19 / 0.25);
+  }
+  .copy-email__label {
+    display: inline-block;
+  }
+  .copy-email__btn[data-state="copied"] .copy-email__label {
+    font-family: var(--font-hand);
+    font-size: 18px;
+    font-weight: 400;
+    animation: label-swap 150ms var(--ease-out);
+  }
+  @keyframes label-swap {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .glass__email {
+    display: none;
+  }
+  .glass__quick {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px 0 10px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-ink-900);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .glass__quick:hover {
+    background: rgb(30 24 19 / 0.08);
+  }
+  .glass__menu {
+    height: 40px;
+    padding: 0 18px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-ink-900);
+    cursor: pointer;
+  }
+  .glass__menu:active {
+    background: var(--color-cream-200);
+  }
+
+  @media (min-width: 64rem) {
+    .glass__nav,
+    .glass__quick {
+      display: flex;
+    }
+    .glass__email {
+      display: inline-flex;
+    }
+    .glass__menu {
+      display: none;
+    }
+    /* nav chip centred between the logo and the right-hand group */
+    .glass__end {
+      margin-left: 0;
+    }
+  }
+  /* 1024–1279: not enough room for everything; Quick view becomes icon-only (name kept for screen readers). */
+  @media (min-width: 64rem) and (max-width: 79.99rem) {
+    .glass__quick {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+      gap: 0;
+      font-size: 0;
+    }
+    .glass__nav a {
+      padding: 0 13px;
+    }
+  }
+
+  /* ---------- menu sheet (< 1024) ---------- */
+  .sheet {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-night-900);
+    color: var(--color-cream-100);
+  }
+  .sheet::backdrop {
+    background: rgb(7 11 22 / 0.6);
+  }
+  .sheet[open] {
+    animation: sheet-in var(--dur-spring) var(--ease-settle);
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(-24px);
+      opacity: 0;
+    }
+  }
+  .sheet__inner {
+    position: relative;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 20px var(--margin) 40px;
+    isolation: isolate;
+  }
+  /* shared grain (§6.1): 7% soft-light */
+  .sheet__inner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/art/grain.png") repeat;
+    opacity: 0.07;
+    mix-blend-mode: soft-light;
+  }
+  .sheet__inner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(60% 40% at 100% 0%, rgb(246 197 102 / 0.14), transparent 70%);
+  }
+  .sheet__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+  }
+  .sheet__close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--color-cream-100);
+    color: var(--color-cream-100);
+    background: transparent;
+    cursor: pointer;
+  }
+  .sheet__list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sheet .sheet__pill {
+    width: 100%;
+    min-height: 56px;
+    justify-content: flex-start;
+    padding-inline: 24px;
+    font-size: 20px;
+  }
+  .sheet__extra {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-night-600);
+  }
+  .sheet__email {
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 0 8px 0 24px;
+    border: var(--pill-border);
+    border-radius: 999px;
+    background: var(--color-cream-100);
+    color: var(--color-ink-900);
+    box-shadow: var(--pill-shadow);
+  }
+  .sheet__email .copy-email__addr {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .sheet__email .copy-email__btn {
+    height: 40px;
+    flex: none;
+  }
+  /* :modal, not [open]: only a sheet that is really open as a modal locks the page */
+  html:has(.sheet:modal) {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header {
+      transition: opacity 150ms var(--ease-out);
+    }
+    .site-header[data-hidden] {
+      transform: none;
+    }
+    .sheet[open] {
+      animation: none;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .glass {
+    border: 2px solid CanvasText;
+  }
+  .glass__board {
+    display: none;
+  }
+}
+
+@layer components {
+  /* ≥ 1440: centre the nav chip on the pill itself (measured: below 1440 the
+     right-hand group is too wide for that, so the chip centres in the free space). */
+  @media (min-width: 90rem) {
+    .glass__nav {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+    }
+    .glass__end {
+      margin-left: auto;
+    }
+  }
+
+  /* Copy: the inset bottom shadow makes the label look low; lift it optically. */
+  .copy-email__btn {
+    padding-bottom: 3px;
+  }
+
+  /* ≥ 44px hit areas (§10.2) without changing the visual size of the chips.
+     The extension stays inside the 52/58px pill, so overflow: hidden does not clip it. */
+  .glass__logo,
+  .glass__music,
+  .glass__menu {
+    position: relative;
+  }
+  .glass__logo::before,
+  .glass__music::before,
+  .glass__menu::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 999px;
+  }
+}

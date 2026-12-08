@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestone 0 (foundation) is done; milestone 1 (the room prototype) is next. All copy is placeholder.
+> **Status:** in progress. Milestone 1 (the room prototype: hero room, lamp, Mero waking on scroll, glass header) is done; milestone 2 (room shell + statement) is next. All copy is placeholder.
 
 ## Tech
 
@@ -41,13 +41,16 @@ CI runs lint, typecheck, test and build on every pull request and on pushes to `
 
 ```
 app/                 routes: / (home), /quick, layout, fonts, global styles + design tokens
-components/          content/ (text pieces), chess/ (board diagram, piece icons)
+components/          room/ (hero + code-drawn SVG room + scroll motion), chrome/ (header, skip link),
+                     cat/ (Mero), content/ (text pieces), chess/ (board diagram, piece icons)
 lib/chess/           board model, legal moves with blocking, board validation (+ tests)
 lib/content/         MDX + frontmatter loader, zod schemas, derived data (+ tests)
+lib/room/            seeded hand-drawn line wobble (+ tests)
+assets/              Mero poses (rim light baked in) and the portrait engraving, optimised by next/image
 content/             projects/*.mdx, about/*.mdx, skills.ts, site.ts
 design/              design boards and mockups (HTML + PNG)
 concepts/            concept art: cat poses, engraved portrait
-tools/               scripts used to make the portrait engraving
+tools/               scripts for the portrait engraving and baking Mero's rim light
 ```
 
 ## Content rules
@@ -71,7 +74,8 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 |---|---|---|
 | D | Design spec | done |
 | 0 | Foundation: tokens, fonts, content pipeline, chess module, `/quick`, CI | done ([#1](https://github.com/abhishek-k-33/midnight-study/pull/1)) |
-| 1 | Prototype: room, lamp, cat wakes, header (go / no-go) | next |
-| 2–10 | Room shell, chessboard + case studies, How I work, bookshelf, skills, music, live data, contact, cat, launch | planned |
+| 1 | Prototype: room, lamp, cat wakes, header (go / no-go) | done (go given) |
+| 2 | Room shell + statement | next |
+| 3–10 | Chessboard + case studies, How I work, bookshelf, skills, music, live data, contact, cat, launch | planned |
 
 © 2026 Abhishek Kushwah. All rights reserved.

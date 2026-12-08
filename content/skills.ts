@@ -3,7 +3,7 @@ import type { SkillInput } from "@/lib/content/schemas";
 /**
  * Skills as "languages I speak" (CEFR A1–C2 + Native).
  * PLACEHOLDER: levels are examples (the first three come from the brief);
- * Abhishek confirms his honest levels before launch.
+ * Abhishek confirms the honest levels before launch.
  * A skill's "proof" (projects that use it) is computed from project `stack`s.
  */
 export const skills = [

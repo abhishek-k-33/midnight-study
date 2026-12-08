@@ -695,6 +695,8 @@ ABOUT                                              SKILLS                       
 
 ## 7. Mero (the cat)
 
+Mero is **she/her**. Use it in all copy, alt text and notes (decided 2026-12-08).
+
 ### 7.1 Art
 
 The main art is pose sheet 2 (`concepts/cat-poses-2/*.png`, 16 cut-outs, ~400–490px). Style: charcoal fill (~`#3A3A3A`), thick wobbly near-black outline, fur tufts, hatched blush marks, amber eyes with slit or round pupils, amber doodle stars. Note: this art has a tiny nose and small mouths in some poses; the brief (cat art update) accepts this. The "mrrp!" note is still used for the meow egg.

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HashLink } from "@/components/chrome/HashLink";
+import { SkipLink } from "@/components/chrome/SkipLink";
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, FileText, Mail } from "@/components/icons";
 import { BoardDiagram } from "@/components/chess/BoardDiagram";
 import { PieceIcon } from "@/components/chess/PieceIcon";
@@ -43,9 +45,7 @@ export default function QuickPage() {
 
   return (
     <div className="relative isolate overflow-x-clip">
-      <a href="#content" className="skip-link pill">
-        Skip to content
-      </a>
+      <SkipLink />
 
       <div
         aria-hidden="true"
@@ -57,12 +57,12 @@ export default function QuickPage() {
       <header className="frame no-print">
         <nav
           aria-label="Quick view"
-          className="flex min-h-18 items-center justify-between gap-4 border-b hairline"
+          className="flex min-h-18 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b py-2 hairline"
         >
           <div className="flex items-center gap-3 sm:gap-5">
             <Link
               href="/"
-              aria-label={`${site.name}, home`}
+              aria-label={`${site.monogram}, ${site.name}, home`}
               className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-amber-400 bg-night-800 font-display text-[17px] font-bold tracking-[-0.01em] text-cream-100 transition-transform duration-500 ease-spring hover:-rotate-6"
             >
               {site.monogram}
@@ -106,10 +106,10 @@ export default function QuickPage() {
               <div className="lg:col-span-6">
                 <p className="max-w-[40ch] text-body-l text-mist-300">{site.subline}</p>
                 <div className="mt-8 flex flex-wrap gap-4">
-                  <a href="#work" className="pill pill--amber">
+                  <HashLink target="work" className="pill pill--amber">
                     See my work
                     <ArrowDown aria-hidden="true" className="nudge nudge-down size-5" strokeWidth={2.25} />
-                  </a>
+                  </HashLink>
                   <a href={`mailto:${site.email}`} className="pill">
                     <Mail aria-hidden="true" className="size-5" strokeWidth={2} />
                     Email me
@@ -283,9 +283,9 @@ export default function QuickPage() {
                                     {proof.map((p, i) => (
                                       <span key={p.meta.slug}>
                                         {i > 0 && ", "}
-                                        <a href={`#${projectId(p)}`} className="link-night">
+                                        <HashLink target={projectId(p)} className="link-night">
                                           {p.meta.title}
-                                        </a>
+                                        </HashLink>
                                       </span>
                                     ))}
                                   </>
@@ -364,8 +364,8 @@ export default function QuickPage() {
           <p className="font-hand text-hand text-cream-100" style={{ rotate: "-2deg" }}>
             Mero says goodnight.
           </p>
-          <a
-            href="#content"
+          <HashLink
+            target="content"
             className="group inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-cream-100"
           >
             <span className="underline decoration-night-600 underline-offset-[0.3em] group-hover:decoration-amber-400">
@@ -375,7 +375,7 @@ export default function QuickPage() {
               aria-hidden="true"
               className="size-4.5 text-amber-400 transition-transform duration-500 ease-spring group-hover:-translate-y-1"
             />
-          </a>
+          </HashLink>
         </div>
       </footer>
     </div>
@@ -389,7 +389,7 @@ export default function QuickPage() {
 /** Rounded inset panel (§4.2): night-800, radius 20, 8px from the viewport. */
 function Panel({ id, labelledBy, children }: { id?: string; labelledBy: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={labelledBy} className="scroll-mt-2 rounded-panel bg-night-800">
+    <section id={id} tabIndex={-1} aria-labelledby={labelledBy} className="scroll-mt-2 rounded-panel bg-night-800 outline-none">
       <div className="frame">{children}</div>
     </section>
   );
@@ -410,7 +410,8 @@ function ProjectRow({ project: p }: { project: Project }) {
   return (
     <li
       id={projectId(p)}
-      className="grid scroll-mt-6 grid-cols-[2.5rem_1fr] gap-x-3 gap-y-4 border-b hairline py-7 md:grid-cols-[3rem_1fr_auto] md:gap-x-5 lg:grid-cols-[3rem_minmax(0,4fr)_minmax(0,5fr)_auto] lg:gap-x-6 lg:py-8"
+      tabIndex={-1}
+      className="outline-none grid scroll-mt-6 grid-cols-[2.5rem_1fr] gap-x-3 gap-y-4 border-b hairline py-7 md:grid-cols-[3rem_1fr_auto] md:gap-x-5 lg:grid-cols-[3rem_minmax(0,4fr)_minmax(0,5fr)_auto] lg:gap-x-6 lg:py-8"
     >
       <p className="pt-1.5 font-mono text-[13px] font-medium tabular-nums text-mist-400">
         <span className="sr-only">Game </span>
