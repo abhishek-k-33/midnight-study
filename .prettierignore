@@ -1,0 +1,11 @@
+# Docs are hand-written; don't reflow them.
+*.md
+*.mdx
+design/
+concepts/
+tools/
+references/
+.next/
+node_modules/
+pnpm-lock.yaml
+next-env.d.ts

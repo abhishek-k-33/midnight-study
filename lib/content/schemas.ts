@@ -1,0 +1,138 @@
+import { z } from "zod";
+import { PIECE_TYPES } from "@/lib/chess/types";
+
+/**
+ * Content schemas. Pure (no fs, no server-only) so tests can import them.
+ * Every schema is strict: an unknown key is almost always a typo.
+ */
+
+const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "use lowercase-kebab-case (a-z, 0-9, -)");
+
+const square = z.string().regex(/^[a-h][1-8]$/, 'must be a board square like "d1"');
+
+/** Game results as stored in frontmatter. Display with an en dash (see formatResult). */
+export const RESULTS = ["1-0", "½-½", "0-1"] as const;
+export type Result = (typeof RESULTS)[number];
+
+export const projectLinksSchema = z.strictObject({
+  live: z.httpUrl().optional(),
+  repo: z.httpUrl().optional(),
+  npm: z.httpUrl().optional(),
+  docs: z.httpUrl().optional(),
+});
+
+export const projectFrontmatterSchema = z.strictObject({
+  /** Real project name, shown first. */
+  title: z.string().min(1).max(60),
+  /** URL id for /work/[slug]; must match the file name. */
+  slug,
+  /** Chess opening used as the playful subtitle ("The Sicilian Defence"). */
+  opening: z.string().min(1).max(60),
+  piece: z.enum(PIECE_TYPES),
+  square,
+  /** "Game 3" in the chess book. Unique across projects. */
+  gameNo: z.int().positive(),
+  /** 1-0 shipped, ½-½ paused, 0-1 archived (with lessons). */
+  result: z.enum(RESULTS),
+  /** Year the game was played (built / shipped). */
+  year: z.int().min(2000).max(2100),
+  /** Tech names. Skill cards compute their "proof" from this. */
+  stack: z.array(z.string().min(1)).min(1).max(12),
+  /** One plain sentence for lists and the summary box. No chess jargon. */
+  summary: z.string().min(20).max(220),
+  /** Abhishek's role, plain words. */
+  role: z.string().min(1).max(80),
+  links: projectLinksSchema.default({}),
+  /** Whether /work/[slug] has a real case study yet ("Coming soon" piece otherwise). */
+  caseStudy: z.boolean().default(false),
+  /** Marks example content that must be replaced before launch. */
+  placeholder: z.boolean().default(false),
+});
+export type ProjectFrontmatter = z.infer<typeof projectFrontmatterSchema>;
+
+export const SPINES = ["oxblood", "teal", "cream", "night"] as const;
+
+export const aboutFrontmatterSchema = z.strictObject({
+  title: z.string().min(1).max(60),
+  slug,
+  /** Shelf order, 1 = leftmost. Unique. */
+  order: z.int().positive(),
+  /** Spine colour on the bookshelf. */
+  spine: z.enum(SPINES),
+  /** One line for the spine tooltip and /quick. */
+  summary: z.string().min(1).max(160),
+  placeholder: z.boolean().default(false),
+});
+export type AboutFrontmatter = z.infer<typeof aboutFrontmatterSchema>;
+
+/** CEFR levels only (no JLPT; see brief), plus Native. Ordered weakest → strongest. */
+export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "Native"] as const;
+export type Level = (typeof LEVELS)[number];
+
+export const LEVEL_WORDS: Record<Level, string> = {
+  A1: "Beginner",
+  A2: "Elementary",
+  B1: "Intermediate",
+  B2: "Upper intermediate",
+  C1: "Fluent",
+  C2: "Mastery",
+  Native: "Native",
+};
+
+export const SKILL_GROUPS = ["Languages", "Frontend", "Backend & data", "Tools"] as const;
+
+export const skillSchema = z.strictObject({
+  name: z.string().min(1).max(40),
+  level: z.enum(LEVELS),
+  group: z.enum(SKILL_GROUPS),
+  /** Extra names that count as this skill in project stacks, e.g. "Postgres" for PostgreSQL. */
+  aliases: z.array(z.string().min(1)).default([]),
+  placeholder: z.boolean().default(false),
+});
+export const skillsSchema = z.array(skillSchema).min(1);
+export type Skill = z.infer<typeof skillSchema>;
+export type SkillInput = z.input<typeof skillSchema>;
+
+export const siteSchema = z.strictObject({
+  name: z.string().min(1),
+  monogram: z.string().min(1).max(3),
+  role: z.string().min(1),
+  headline: z.strictObject({ statement: z.string().min(1), followUp: z.string().min(1) }),
+  subline: z.string().min(1),
+  /** Statement sentence, split into parts so key words / tech can be styled. */
+  statement: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.strictObject({ kind: z.literal("text"), text: z.string() }),
+        z.strictObject({
+          kind: z.literal("key"),
+          text: z.string().min(1),
+          icon: z.enum(["listen", "design", "build", "ship"]),
+        }),
+        z.strictObject({ kind: z.literal("tech"), text: z.string().min(1) }),
+      ]),
+    )
+    .min(1),
+  email: z.email(),
+  /** null until the real PDF exists in /public. */
+  resumeUrl: z
+    .string()
+    .regex(/^\/(?!\/)[\w\-./]+\.pdf$/, 'must be a site path to a PDF, like "/resume.pdf"')
+    .nullable(),
+  github: z.httpUrl(),
+  /** null until Abhishek supplies it. */
+  linkedin: z.httpUrl().nullable(),
+  placeholder: z.strictObject({ email: z.boolean(), resume: z.boolean() }),
+});
+export type Site = z.infer<typeof siteSchema>;
+export type SiteInput = z.input<typeof siteSchema>;
+
+export function formatResult(result: Result): string {
+  return result.replace("-", "–");
+}
+
+export const RESULT_WORDS: Record<Result, string> = {
+  "1-0": "shipped",
+  "½-½": "paused",
+  "0-1": "archived",
+};
