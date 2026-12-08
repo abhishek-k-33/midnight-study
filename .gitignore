@@ -29,3 +29,6 @@ next-env.d.ts
 # OS / editor
 .DS_Store
 *.log
+
+# Private beginner guide (kept locally, not published)
+MY_GUIDE.md

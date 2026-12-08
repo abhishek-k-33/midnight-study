@@ -1,25 +1,77 @@
 # The Midnight Study
 
-Portfolio of Abhishek Kushwah: a lamp-lit night study you scroll through, with Mero the cat as your guide.
+The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
-Work in progress. Planning docs:
-- [PORTFOLIO_BRIEF.md](PORTFOLIO_BRIEF.md): what the site is
-- [DESIGN.md](DESIGN.md): the design spec (colours, type, components, motion)
-- [PLAN.md](PLAN.md): how it gets built, milestone by milestone
+You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-## Develop
+> **Status:** in progress. Milestone 0 (foundation) is done; milestone 1 (the room prototype) is next. All copy is placeholder.
 
-Needs Node 22 and pnpm (version pinned in `package.json`).
+## Tech
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19, TypeScript (strict) |
+| Styling | Tailwind CSS v4, design tokens as CSS variables |
+| Content | MDX + TypeScript files in `content/`, validated with zod at build time |
+| Project board | `lib/chess`: a small, dependency-free chess-move engine |
+| Tests and CI | Vitest, ESLint, `tsc`, GitHub Actions |
+| Planned | GSAP + ScrollTrigger + Lenis (motion), Supabase, Resend, Spotify Web API, Vercel |
+
+## Run it locally
+
+Needs Node 22+ and pnpm (the version is pinned in `package.json`).
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000  (/quick = plain quick view)
-pnpm lint         # ESLint
-pnpm typecheck    # tsc --noEmit
-pnpm test         # Vitest: chess rules + content validation
-pnpm build        # production build; fails if content in content/ is invalid
-pnpm format       # Prettier
+pnpm dev          # http://localhost:3000   (/quick = plain, fast version of the site)
 ```
 
-Content lives in `content/` (projects and About chapters as MDX, `skills.ts`, `site.ts`)
-and is validated with zod at build time (`lib/content`). Chess rules are in `lib/chess`.
+| Script | What it does |
+|---|---|
+| `pnpm dev` | Dev server with hot reload |
+| `pnpm build` / `pnpm start` | Production build / serve it |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm test` | Vitest: chess rules and content validation |
+| `pnpm format` | Prettier |
+
+CI runs lint, typecheck, test and build on every pull request and on pushes to `main`.
+
+## Project structure
+
+```
+app/                 routes: / (home), /quick, layout, fonts, global styles + design tokens
+components/          content/ (text pieces), chess/ (board diagram, piece icons)
+lib/chess/           board model, legal moves with blocking, board validation (+ tests)
+lib/content/         MDX + frontmatter loader, zod schemas, derived data (+ tests)
+content/             projects/*.mdx, about/*.mdx, skills.ts, site.ts
+design/              design boards and mockups (HTML + PNG)
+concepts/            concept art: cat poses, engraved portrait
+tools/               scripts used to make the portrait engraving
+```
+
+## Content rules
+
+Every project is a chess piece. Its frontmatter sets the piece, the square, the game number and the result (`1-0`, `½-½`, `0-1`). The build fails, listing every problem with its file, if:
+
+- a field is missing or has the wrong type, or a link is not `http(s)`
+- two projects share a square or a game number
+- there is not exactly one Queen (the flagship project)
+- a piece is boxed in and has no legal move
+
+## Docs
+
+- [PORTFOLIO_BRIEF.md](PORTFOLIO_BRIEF.md): what the site is, section by section
+- [DESIGN.md](DESIGN.md): the design spec (palette, type, components, motion, accessibility)
+- [PLAN.md](PLAN.md): architecture and milestones
+
+## Milestones
+
+| | Milestone | Status |
+|---|---|---|
+| D | Design spec | done |
+| 0 | Foundation: tokens, fonts, content pipeline, chess module, `/quick`, CI | done ([#1](https://github.com/abhishek-k-33/midnight-study/pull/1)) |
+| 1 | Prototype: room, lamp, cat wakes, header (go / no-go) | next |
+| 2–10 | Room shell, chessboard + case studies, How I work, bookshelf, skills, music, live data, contact, cat, launch | planned |
+
+© 2026 Abhishek Kushwah. All rights reserved.
