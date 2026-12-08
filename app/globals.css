@@ -1,0 +1,617 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Design tokens — DESIGN.md §11 (palette C, locked 2026-12-06).
+   Tailwind defaults for colour are removed so only the spec palette exists.
+   ========================================================================== */
+
+@theme {
+  --color-*: initial;
+
+  /* colour */
+  --color-night-950: #070b16;
+  --color-night-900: #0d1326;
+  --color-night-800: #151e38;
+  --color-night-700: #202d50;
+  --color-night-600: #31426e;
+  --color-mist-300: #c7d0e4;
+  --color-mist-400: #8e9bb8;
+  --color-mist-500: #6e7594;
+  --color-cream-50: #f7f1e3;
+  --color-cream-100: #efe6d2;
+  --color-cream-200: #e2d5ba;
+  --color-cream-300: #cfc0a0;
+  --color-ink-900: #1e1813;
+  --color-ink-700: #3d352c;
+  --color-ink-500: #5c5145;
+  --color-ink-400: #7a6e5f;
+  --color-amber-300: #f6c566;
+  --color-amber-400: #f2c15a;
+  --color-amber-500: #d9a13b;
+  --color-amber-600: #c9803a;
+  --color-amber-800: #7a4f0e;
+  --color-wood-800: #2a1e19;
+  --color-wood-700: #4a3426;
+  --color-wood-500: #6b4a33;
+  --color-square-dark: #75543e;
+  --color-square-light: #e2d5ba;
+  --color-mark-good: #246342;
+  --color-mark-bad: #9e2f24;
+  --color-mark-idea: #234b82;
+  --color-mark-good-night: #7fc79a;
+  --color-mark-bad-night: #f08c78;
+  --color-link-night: #f2c15a; /* §2.1 (= amber-400); not in the §11 block */
+  --color-sticky: #f3d78a;
+  --color-cork: #8a6a48;
+  --color-spine-sbr: #c49a52;
+  --color-spine-oxblood: #4a2e2a;
+  --color-spine-teal: #2f4a47;
+
+  /* type (sizes from §11; line-height / tracking / weight from §3.2) */
+  --text-display-xl: clamp(2.5rem, 1.62rem + 3.756vw, 5rem);
+  --text-display-xl--line-height: 1;
+  --text-display-xl--letter-spacing: -0.025em;
+  --text-display-l: clamp(2.125rem, 1.465rem + 2.817vw, 4rem);
+  --text-display-l--line-height: 1.04;
+  --text-display-l--letter-spacing: -0.02em;
+  --text-display-m: clamp(1.75rem, 1.222rem + 2.254vw, 3.25rem);
+  --text-display-m--line-height: 1.18;
+  --text-display-m--letter-spacing: -0.015em;
+  --text-book-title: clamp(2rem, 1.472rem + 2.254vw, 3.5rem);
+  --text-book-title--line-height: 1.05;
+  --text-book-title--letter-spacing: -0.02em;
+  --text-h2: clamp(1.5rem, 1.28rem + 0.939vw, 2.125rem);
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: clamp(1.25rem, 1.162rem + 0.3756vw, 1.5rem);
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.005em;
+  --text-body-l: clamp(1.125rem, 1.059rem + 0.2817vw, 1.3125rem);
+  --text-body-l--line-height: 1.5;
+  --text-body: clamp(1rem, 0.956rem + 0.1878vw, 1.125rem);
+  --text-body--line-height: 1.55;
+  --text-book: clamp(1.0625rem, 1.018rem + 0.1878vw, 1.1875rem);
+  --text-book--line-height: 1.6;
+  --text-book--letter-spacing: 0.003em;
+  --text-small: clamp(0.875rem, 0.853rem + 0.0939vw, 0.9375rem);
+  --text-small--line-height: 1.45;
+  --text-small--letter-spacing: 0.005em;
+  --text-label: clamp(0.75rem, 0.728rem + 0.0939vw, 0.8125rem);
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0.08em;
+  --text-hand-l: clamp(1.375rem, 1.199rem + 0.7512vw, 1.875rem);
+  --text-hand-l--line-height: 1.15;
+  --text-hand: clamp(1.125rem, 1.037rem + 0.3756vw, 1.375rem);
+  --text-hand--line-height: 1.2;
+
+  /* breakpoints */
+  --breakpoint-sm: 30rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 90rem;
+
+  /* radius + shadow */
+  --radius-pill: 999px;
+  --radius-card: 12px;
+  --radius-panel: 20px;
+  --radius-print: 4px;
+  --shadow-pill: 0 4px 0 #1e1813;
+  --shadow-pill-hover: 0 5px 0 #1e1813;
+  --shadow-label: 0 2px 0 rgb(30 24 19 / 0.9);
+  --shadow-cast: 4px 6px 0 rgb(7 11 22 / 0.35);
+
+  /* motion */
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.25, 0.6, 0.3, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+/* Font families reference next/font variables set on <html>, so use `inline`. */
+@theme inline {
+  --font-display: var(--ff-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-book: var(--ff-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--ff-instrument), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--ff-plex-mono), ui-monospace, Menlo, monospace;
+  --font-hand: var(--ff-hand), "Bradley Hand", cursive;
+}
+
+:root {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --sp-9: 96px;
+  --sp-10: 128px;
+  --sp-11: 192px;
+  --margin: clamp(20px, 2.5vw, 36px);
+  --section-y: clamp(64px, 4px + 8.5vw, 128px);
+  --max-page: 1368px;
+  --max-text: 66ch;
+  --max-book: 1120px;
+  --max-popup: 380px;
+  --pill-h: 48px;
+  --dur-instant: 120ms;
+  --dur-fast: 200ms;
+  --dur-spring: 500ms;
+  --dur-settle: 700ms;
+  --dur-page: 800ms;
+  --dur-scene: 900ms;
+
+  /* §3.1 family names, for CSS outside Tailwind utilities (SVG art, later scenes) */
+  --font-ui: var(--font-sans);
+
+  /* §5.0 pill baseline */
+  --pill-radius: 999px;
+  --pill-border: 2px solid var(--color-ink-900);
+  --pill-shadow: 0 4px 0 var(--color-ink-900);
+  --pill-shadow-hover: 0 5px 0 var(--color-ink-900);
+  --pill-shadow-pressed: 0 0 0 var(--color-ink-900);
+
+  /* §10.1 focus ring */
+  --focus-ring: 0 0 0 2px var(--color-ink-900), 0 0 0 5px var(--color-amber-300);
+
+  /* §2.1 lamp light */
+  --lamp-glow: radial-gradient(
+    closest-side,
+    rgb(246 197 102 / 0.55) 0%,
+    rgb(242 184 75 / 0.28) 35%,
+    rgb(201 128 58 / 0.1) 65%,
+    rgb(14 20 36 / 0) 100%
+  );
+
+  color-scheme: dark;
+}
+@media (max-width: 767px) {
+  :root {
+    --pill-h: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-spring: 150ms;
+    --dur-settle: 150ms;
+    --dur-page: 200ms;
+    --dur-scene: 200ms;
+    --ease-spring: var(--ease-out);
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  html {
+    background: var(--color-night-900);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-night-900);
+    color: var(--color-cream-100);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-variation-settings:
+      "SOFT" 50,
+      "WONK" 0;
+    text-wrap: balance;
+    hyphens: none;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-amber-400);
+    color: var(--color-ink-900);
+  }
+
+  /* §10.1 — two rings: ink inside, amber outside. Never removed. */
+  :focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* ==========================================================================
+   Components (server-rendered, CSS only)
+   ========================================================================== */
+
+@layer components {
+  /* Page frame: max 1368px content inside the outer margin */
+  .frame {
+    width: 100%;
+    max-width: calc(var(--max-page) + 2 * var(--margin));
+    margin-inline: auto;
+    padding-inline: var(--margin);
+  }
+
+  /* §10.2 skip link: first focusable, a cream pill top-left on focus */
+  .skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    transform: translateY(calc(-100% - 24px));
+    transition: transform var(--dur-fast) var(--ease-settle);
+  }
+  .skip-link:focus-visible,
+  .skip-link:focus {
+    transform: none;
+  }
+
+  /* §5.0 paper-token pill */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    min-height: var(--pill-h);
+    padding-inline: 22px;
+    border: var(--pill-border);
+    border-radius: var(--pill-radius);
+    background: var(--color-cream-100);
+    color: var(--color-ink-900);
+    box-shadow: var(--pill-shadow);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform var(--dur-fast) var(--ease-settle),
+      box-shadow var(--dur-fast) var(--ease-settle),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .pill:hover {
+    background: var(--color-cream-50);
+    transform: translateY(-1px);
+    box-shadow: var(--pill-shadow-hover);
+  }
+  .pill:focus-visible {
+    background: var(--color-cream-50);
+    transform: translateY(-1px);
+    box-shadow: var(--focus-ring), var(--pill-shadow-hover);
+  }
+  .pill:active {
+    background: var(--color-cream-200);
+    transform: translateY(4px);
+    box-shadow: var(--pill-shadow-pressed);
+    transition-duration: var(--dur-instant);
+  }
+  .pill[aria-disabled="true"] {
+    background: var(--color-cream-200);
+    color: var(--color-ink-500);
+    border-color: var(--color-ink-400);
+    box-shadow: 0 2px 0 var(--color-ink-400);
+    transform: none;
+    cursor: not-allowed;
+  }
+  .pill--amber {
+    background: var(--color-amber-400);
+  }
+  .pill--amber:hover,
+  .pill--amber:focus-visible {
+    background: var(--color-amber-300);
+  }
+  .pill--amber:active {
+    background: var(--color-amber-500);
+  }
+
+  /* Arrow nudge inside pills and rows (springy) */
+  .nudge {
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+  .pill:hover .nudge,
+  .pill:focus-visible .nudge,
+  .link-row:hover .nudge,
+  .link-row:focus-visible .nudge {
+    transform: translateX(4px);
+  }
+  .pill:hover .nudge-down,
+  .pill:focus-visible .nudge-down {
+    transform: translateY(3px);
+  }
+
+  /* §3.3 two-tone headline: one heading, two voices */
+  .tt-a {
+    display: block;
+    font-weight: 600;
+    font-style: normal;
+  }
+  .tt-b {
+    display: block;
+    font-weight: 400;
+    font-style: italic;
+  }
+  @media (min-width: 64rem) {
+    .tt-b--indent {
+      padding-inline-start: 1em;
+    }
+  }
+
+  /* §5.3 paper label */
+  .paper-label {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding-inline: 12px;
+    border: 1.5px solid var(--color-ink-900);
+    border-radius: var(--pill-radius);
+    background: var(--color-cream-50);
+    color: var(--color-ink-900);
+    box-shadow: var(--shadow-label);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* §2.2: links on night are amber and always underlined */
+  .link-night {
+    color: var(--color-link-night);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-thickness var(--dur-fast) var(--ease-out);
+    border-radius: 2px;
+  }
+  .link-night:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Mono caps label (§3.2 --fs-label) */
+  .label {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    letter-spacing: var(--text-label--letter-spacing);
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+
+  /* Hairline on night (§4.3: 1px night-600) */
+  .hairline {
+    border-color: var(--color-night-600);
+  }
+
+  /* Checkerboard motif strip (brief: recurring subtle checkerboard) */
+  .checker-rule {
+    height: 8px;
+    background-image: repeating-conic-gradient(var(--color-night-700) 0 25%, transparent 0 50%);
+    background-size: 16px 16px;
+    opacity: 0.9;
+  }
+}
+
+/* ==========================================================================
+   Statement sentence (§5.16 static form; §5.3 amber word pills + paper labels)
+   ========================================================================== */
+@layer components {
+  .statement {
+    text-wrap: balance;
+  }
+  .statement__key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.18em;
+    padding: 0 0.35em;
+    margin-inline: 0.02em;
+    border: 2px solid var(--color-ink-900);
+    border-radius: var(--pill-radius);
+    background: var(--color-amber-400);
+    color: var(--color-ink-900);
+    line-height: 1.12;
+    box-shadow: 0 3px 0 var(--color-ink-900);
+    white-space: nowrap;
+  }
+  .statement__icon {
+    width: 0.8em;
+    height: 0.8em;
+    flex: none;
+  }
+  .statement__tech {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: 0.18em;
+    height: 1.55em;
+    padding-inline: 0.55em;
+    margin-inline: 0.08em;
+    border: 1.5px solid var(--color-ink-900);
+    border-radius: var(--pill-radius);
+    background: var(--color-cream-50);
+    color: var(--color-ink-900);
+    box-shadow: var(--shadow-label);
+    font-family: var(--font-sans);
+    font-size: 0.5em;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* ========================================================================
+     Board diagram (§5.8 squares/dots, §5.9 chess-book diagram frame)
+     ======================================================================== */
+  .board-diagram {
+    margin: 0;
+    width: 100%;
+    max-width: 360px;
+  }
+  .board-diagram__mat {
+    padding: 8px;
+    border: 2px solid var(--color-ink-900);
+    background: var(--color-cream-50);
+    box-shadow: 0 4px 0 var(--color-night-950);
+  }
+  .board-diagram__grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    aspect-ratio: 1;
+    outline: 1px solid var(--color-ink-900);
+    /* a8 (top-left) light, b8 dark, a1 dark — one tile = 2×2 squares */
+    background: repeating-conic-gradient(var(--color-square-dark) 0 25%, var(--color-square-light) 0 50%) 0
+      0 / 25% 25%;
+  }
+  .board-diagram__piece,
+  .board-diagram__dot,
+  .board-diagram__from {
+    place-self: stretch;
+    display: grid;
+    place-items: center;
+  }
+  .board-diagram__from {
+    box-shadow: inset 0 0 0 3px var(--color-amber-400);
+  }
+  .board-diagram__coord {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-ink-900);
+    pointer-events: none;
+  }
+  .board-diagram__coord.is-dark {
+    color: var(--color-cream-100);
+  }
+  .board-diagram__coord--rank {
+    place-self: start start;
+    margin: 3px 0 0 3px;
+  }
+  .board-diagram__coord--file {
+    place-self: end end;
+    margin: 0 4px 3px 0;
+  }
+  .board-diagram__dot::before {
+    content: "";
+    width: 26%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--color-amber-400);
+    box-shadow: 0 0 0 1.5px var(--color-ink-900);
+  }
+  .board-diagram__caption {
+    margin-top: 14px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--color-mist-300);
+  }
+
+  /* §5.7 level bar: 6 squares of 14px, 4px apart; filled = amber, rest = night-600 */
+  .level-bar {
+    display: inline-block;
+    width: 104px;
+    height: 14px;
+    background: linear-gradient(
+      90deg,
+      var(--color-amber-400) calc(var(--filled) * 18px),
+      var(--color-night-600) 0
+    );
+    -webkit-mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px);
+    mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px);
+    border-radius: 3px;
+  }
+  .level-badge {
+    display: inline-flex;
+    height: 26px;
+    min-width: 40px;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 8px;
+    border-radius: var(--pill-radius);
+    background: var(--color-cream-100);
+    color: var(--color-ink-900);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .piece--board .piece-eye {
+    fill: var(--color-ink-900);
+  }
+  .piece--outline .piece-eye {
+    fill: currentColor;
+  }
+  .piece--board .piece-accent {
+    fill: var(--color-amber-400);
+  }
+
+  /* Full-width list rows (§4.3) */
+  .link-row {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .link-row:hover {
+    background: var(--color-night-700);
+  }
+}
+
+/* Windows High Contrast: keep borders, drop decorative glows (§10.2) */
+@media (forced-colors: active) {
+  .pill,
+  .paper-label {
+    border-color: ButtonText;
+  }
+  .lamp,
+  .checker-rule {
+    display: none;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* §5.13 print-friendly: cream page, ink text */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  html,
+  body {
+    background: #efe6d2 !important;
+    color: #1e1813 !important;
+  }
+  .no-print,
+  .skip-link,
+  .checker-rule,
+  .lamp {
+    display: none !important;
+  }
+  .print-ink,
+  .print-ink * {
+    color: #1e1813 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #7a6e5f !important;
+  }
+  a {
+    color: #234b82 !important;
+  }
+  a[href^="http"]::after,
+  a[href^="mailto:"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+  }
+  section {
+    break-inside: avoid-page;
+  }
+}
