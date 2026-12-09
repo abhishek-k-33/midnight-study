@@ -1,0 +1,734 @@
+/* ==========================================================================
+   Projects scene (DESIGN.md §5.8 chessboard, §5.17 scoresheet, §4.3 list rows,
+   §8.5 board flip veil). Layout per mode: stack (default), wide non-camera
+   (≥ 64rem: reduced motion or short windows), camera (CAMERA_QUERY, must match
+   lib/motion/modes.ts).
+   ========================================================================== */
+
+@layer components {
+  /* ---------------- the board ---------------- */
+  .cboard {
+    --frame: 14px;
+    width: var(--board, min(588px, calc(100vw - 8px)));
+    margin-inline: auto;
+  }
+  @media (max-width: 29.99rem) {
+    /* phones: a thinner frame keeps every square ≥ 44px (§10.2) */
+    .cboard {
+      --frame: 6px;
+    }
+  }
+  /* the frame is drawn (BoardFrameArt): wobbly wood, ink outline, amber lamp rim */
+  .cboard__frame {
+    isolation: isolate;
+    padding: var(--frame);
+    filter: drop-shadow(8px 12px 0 rgb(7 11 22 / 0.4));
+  }
+  .cboard__art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .cboard__grid {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    aspect-ratio: 1;
+    outline: 1.5px solid var(--color-ink-900);
+    outline-offset: 0;
+    touch-action: manipulation;
+  }
+  /* lamp light on the squares (§5.8, §6.1): warm from the top left, darker towards
+     the far corner, paper grain over all of it. --lit (camera arrival) brings the
+     light up; elsewhere it is simply on. Pieces sit above (z-index 1). */
+  .cboard__grid::before,
+  .cboard__grid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .cboard__grid::before {
+    background: radial-gradient(
+      110% 90% at 6% 0%,
+      rgb(246 197 102 / calc(0.26 * var(--lit, 1))),
+      rgb(246 197 102 / 0) 62%
+    );
+  }
+  .cboard__grid::after {
+    background: linear-gradient(
+      135deg,
+      rgb(7 11 22 / 0) 35%,
+      rgb(7 11 22 / calc(0.16 + 0.3 * (1 - var(--lit, 1))))
+    );
+    mix-blend-mode: multiply;
+  }
+  /* paper grain over the squares (and the printed pieces), as on the book's pages */
+  .cboard__coords::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("/art/grain.png") repeat;
+    opacity: 0.06;
+    mix-blend-mode: multiply;
+  }
+  .cboard__row {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .cboard__sq {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: var(--color-square-light);
+    outline: 2px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cboard__sq.is-dark {
+    background: var(--color-square-dark);
+  }
+  .cboard__sq.has-piece:not(.is-soon),
+  .cboard__sq.is-target {
+    cursor: pointer;
+  }
+  .cboard__sq.is-soon {
+    cursor: not-allowed;
+  }
+  /* §10.1: chess squares use the inset ring, so it never overlaps neighbours */
+  .cboard__sq:focus-visible {
+    z-index: 2;
+    box-shadow:
+      inset 0 0 0 3px var(--color-ink-900),
+      inset 0 0 0 6px var(--color-amber-300);
+  }
+  /* hover / selected: an inner 3px amber ring on the square */
+  .cboard__sq.is-active::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 3px var(--color-amber-400);
+    pointer-events: none;
+  }
+  .cboard__piece {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 78%;
+    height: 78%;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 0 rgb(7 11 22 / 0.35));
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+  .cboard__piece svg {
+    display: block;
+  }
+  .cboard__sq.is-active .cboard__piece {
+    transform: translateY(-6px);
+  }
+  /* §5.8 Queen: a tiny amber glow on the crown tip */
+  .cboard__piece.is-queen {
+    filter: drop-shadow(0 -1px 1.5px rgb(242 193 90 / 0.9)) drop-shadow(0 3px 0 rgb(7 11 22 / 0.35));
+  }
+  .cboard__sq.is-soon .cboard__piece {
+    opacity: 0.6;
+  }
+  .cboard[data-busy] .cboard__piece {
+    transition: none;
+  }
+  /* legal move: 26% dot, amber + 1.5px ink ring (works on both colours, §2.2) */
+  .cboard__dot {
+    position: absolute;
+    width: 26%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--color-amber-400);
+    box-shadow: 0 0 0 1.5px var(--color-ink-900);
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cboard__dot {
+      animation: cboard-dot 300ms var(--ease-spring) both;
+      animation-delay: calc(var(--ring, 1) * 30ms);
+    }
+  }
+  @keyframes cboard-dot {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  .cboard__frame {
+    position: relative;
+  }
+  .cboard__coords {
+    position: absolute;
+    inset: var(--frame);
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    pointer-events: none;
+  }
+  .cboard__coord {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-ink-900);
+  }
+  .cboard__coord.is-dark {
+    color: var(--color-cream-100);
+  }
+  .cboard__coord--rank {
+    place-self: start start;
+    margin: 3px 0 0 3px;
+  }
+  .cboard__coord--file {
+    place-self: end end;
+    margin: 0 4px 3px 0;
+  }
+  /* the label (§5.8): name + mono role, under the board (never over a move dot) */
+  .cboard__tag {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 18px 7px;
+    border: 2px solid var(--color-ink-900);
+    border-radius: var(--radius-pill);
+    background: var(--color-cream-100);
+    box-shadow: 0 3px 0 var(--color-ink-900);
+    color: var(--color-ink-900);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cboard__tag,
+    .cboard__open {
+      animation: cboard-tag var(--dur-spring) var(--ease-spring) both;
+    }
+  }
+  @keyframes cboard-tag {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+    }
+  }
+  .cboard__tag-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    text-align: left;
+  }
+  .cboard__tag-name {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+  .cboard__tag-role {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-500);
+  }
+  .cboard__open {
+    height: auto;
+    min-height: 52px;
+    padding-block: 6px;
+    max-width: 100%;
+  }
+  .cboard__open .cboard__tag-name {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cboard__open .cboard__tag-role {
+    color: var(--color-ink-700);
+  }
+  .cboard__below {
+    display: flex;
+    min-height: 56px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+  }
+  .cboard__hint {
+    font-size: var(--text-small);
+    color: var(--color-mist-400);
+    text-align: center;
+  }
+
+  /* ---------------- scoresheet (§5.8, §5.17 empty state) ---------------- */
+  .scoresheet {
+    position: relative;
+    width: var(--sheet, 240px);
+    padding: 16px 18px 18px;
+    border-radius: 3px;
+    background: var(--color-cream-100);
+    color: var(--color-ink-900);
+    box-shadow:
+      0 0 0 1px rgb(30 24 19 / 0.25),
+      6px 8px 0 rgb(7 11 22 / 0.4);
+    rotate: -1.5deg;
+  }
+  .scoresheet__head {
+    display: flex;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid var(--color-ink-900);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .scoresheet__rating {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 10px;
+  }
+  .scoresheet__rating dt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-500);
+  }
+  .scoresheet__rating dd {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-400);
+  }
+  .scoresheet__empty {
+    margin-top: 12px;
+    font-family: var(--font-hand);
+    font-size: 19px;
+    line-height: 1.25;
+    color: var(--color-ink-700);
+    rotate: -1deg;
+  }
+  .scoresheet__rows {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-ink-500);
+  }
+  .scoresheet__rows li {
+    display: grid;
+    grid-template-columns: 20px 1fr 1fr;
+    gap: 8px;
+    height: 24px;
+    align-items: end;
+    border-bottom: 1px solid rgb(30 24 19 / 0.22);
+  }
+  .scoresheet__rows li span + span {
+    height: 100%;
+    border-left: 1px solid rgb(30 24 19 / 0.12);
+  }
+  .scoresheet__tag {
+    margin-top: 14px;
+  }
+
+  /* ---------------- "All projects" list rows (§4.3) ---------------- */
+  .plist {
+    container-type: inline-size;
+  }
+  .plist__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+  }
+  .plist__title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-mist-400);
+  }
+  .plist__rows {
+    border-top: 1px solid var(--color-night-600);
+  }
+  .plist__row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 24px;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 8px;
+    min-height: 72px;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--color-night-600);
+    border-radius: 10px;
+  }
+  .plist__row:focus-within {
+    background: var(--color-night-700);
+  }
+  .plist__row:focus-within .nudge {
+    transform: translateX(4px);
+  }
+  .plist__n {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-mist-400);
+  }
+  .plist__main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .plist__link {
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--color-cream-100);
+    text-decoration: none;
+  }
+  /* the whole row is the link's hit area */
+  a.plist__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+  }
+  a.plist__link:focus-visible {
+    box-shadow: none;
+  }
+  a.plist__link:focus-visible::after {
+    box-shadow: var(--focus-ring);
+  }
+  .plist__line {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--text-small);
+    color: var(--color-mist-300);
+  }
+  .plist__tag {
+    display: flex;
+    grid-column: 2;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .plist__piece {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-mist-300);
+  }
+  .plist__arrow {
+    grid-column: 3;
+    grid-row: 1;
+    color: var(--color-amber-400);
+  }
+  /* wide lists: one shared column grid for every row (subgrid), so the one-liners,
+     tags and arrows line up; below 56rem a title would wrap to 3 lines: stacked rows */
+  @container (min-width: 56rem) {
+    .plist__rows {
+      display: grid;
+      grid-template-columns: 48px minmax(14rem, 1.1fr) minmax(0, 1.5fr) max-content 24px;
+      column-gap: 20px;
+    }
+    .plist__row {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    .plist__main {
+      display: contents;
+    }
+    .plist__line {
+      -webkit-line-clamp: 1;
+    }
+    .plist__tag {
+      grid-column: 4;
+      flex-wrap: nowrap;
+    }
+    .plist__arrow {
+      grid-column: 5;
+    }
+  }
+
+  /* ---------------- the scene: stack (default) ---------------- */
+  .scene--work .work {
+    display: grid;
+    gap: clamp(32px, 6vw, 56px);
+    padding-bottom: var(--section-y);
+  }
+  .scene--work .work__intro {
+    padding: clamp(32px, 7vw, 72px) var(--margin) 0;
+  }
+  .scene--work .scene__text {
+    padding-inline: 0;
+  }
+  .work__board {
+    min-width: 0;
+    justify-self: center;
+  }
+  .work__sheet {
+    justify-self: center;
+  }
+  /* tablets: the sheet lines up with the board's left edge (not alone in the middle) */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .work__sheet {
+      width: var(--board, min(588px, calc(100vw - 8px)));
+      margin-top: -8px;
+      padding-left: 4px;
+    }
+  }
+  .work__list {
+    padding-inline: calc(var(--margin) - 10px);
+  }
+
+  /* wide, not camera (reduced motion, short windows): text + sheet | board, list below */
+  @media (min-width: 64rem) {
+    .scene--work .work {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-areas:
+        "intro board"
+        "sheet board"
+        "list list";
+      align-items: start;
+      column-gap: 48px;
+      max-width: calc(var(--max-page) + 2 * var(--margin));
+      margin-inline: auto;
+      padding: var(--section-y) var(--margin);
+    }
+    .scene--work .work__intro {
+      grid-area: intro;
+      display: block;
+      padding: 0;
+    }
+    .work__board {
+      grid-area: board;
+      --board: min(588px, 100%);
+      width: 100%;
+    }
+    .work__sheet {
+      grid-area: sheet;
+      justify-self: start;
+      margin-left: 6px;
+    }
+    .work__list {
+      grid-area: list;
+      padding: 0;
+    }
+  }
+
+  /* ---------------- the board flip (§8.5, components/chess/flip.ts) ----------------
+     Fixed layers on <body>, above everything (the room's header included). */
+  .veil {
+    position: fixed;
+    z-index: 200;
+    pointer-events: none;
+    backface-visibility: hidden;
+  }
+  .veil--card > .cboard__frame {
+    height: 100%;
+  }
+  /* the book's first screen: .book (same padding and type as the real page) */
+  .veil--page {
+    --book-pad: 24px;
+    transform-origin: 50% 50%;
+  }
+  @media (min-width: 48rem) {
+    .veil--page {
+      --book-pad: 64px;
+    }
+  }
+  .veil__page.book {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 4px 4px 0 0;
+    box-shadow: 0 30px 60px -20px rgb(7 11 22 / 0.9);
+  }
+  /* going in, the title types in on the real page after the handover (§5.9.11);
+     coming back, the veil shows it as the page did */
+  .veil[data-dir="out"] .veil__title {
+    color: transparent;
+  }
+  .veil--desk {
+    z-index: 199;
+    background: var(--color-night-900);
+  }
+}
+
+/* ==================== CAMERA (CAMERA_QUERY, see room.css) ==================== */
+@media (min-width: 64rem) and (min-height: 40rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .scene--work {
+    --pad: max(var(--margin), calc((100vw - var(--max-page)) / 2));
+    --pw: min(25rem, 31vw);
+    --sheet: clamp(196px, 16vw, 240px);
+    --g: clamp(28px, 3vw, 48px);
+    --board: min(
+      600px,
+      calc(100svh - 74px - 16px - 40px),
+      calc(100vw - 2 * var(--pad) - var(--pw) - var(--sheet) - 2 * var(--g))
+    );
+  }
+  .scene--work .scene__hold.work {
+    display: grid;
+    grid-template-columns: var(--pw) var(--board) var(--sheet);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "intro board sheet"
+      "list board sheet";
+    align-content: center;
+    align-items: start;
+    justify-content: start;
+    gap: 12px var(--g);
+    max-width: none;
+    margin: 0;
+    padding: 74px var(--pad) 16px;
+  }
+  .scene--work .work__intro {
+    grid-area: intro;
+    align-self: end;
+    width: auto;
+    margin: 0;
+    padding: clamp(22px, 3.4svh, 34px) clamp(22px, 2.2vw, 32px);
+  }
+  .scene--work .scene__title {
+    font-size: clamp(30px, 2.5vw, 38px);
+  }
+  /* it stands on the side table: RoomMotion moves, scales and tilts it with the
+     world (no fade over the desk) */
+  .work__board {
+    grid-area: board;
+    align-self: center;
+    width: var(--board);
+    will-change: transform;
+  }
+  /* a flat contact shadow where the board meets the tabletop (not a cast shadow) */
+  .work__board::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: -3%;
+    bottom: -8px;
+    left: -1%;
+    height: 16px;
+    border-radius: 50%;
+    background: rgb(7 11 22 / 0.6);
+    filter: blur(2px);
+  }
+  .work__board .cboard__frame {
+    filter: none;
+  }
+  /* the label hangs just under the board, over the tabletop's front edge */
+  .work__board {
+    position: relative;
+  }
+  .work__board .cboard__below {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    margin-top: 10px;
+  }
+  .work__sheet {
+    grid-area: sheet;
+    align-self: center;
+    justify-self: start;
+    margin: 0;
+    opacity: calc(1 - var(--out, 0));
+  }
+  .work__list {
+    grid-area: list;
+    align-self: start;
+    padding: 12px 14px 8px;
+    border-radius: var(--radius-panel, 20px);
+    background: var(--color-night-800);
+    box-shadow:
+      0 0 0 1px rgb(239 230 210 / 0.06),
+      0 24px 60px -24px rgb(7 11 22 / 0.9);
+    opacity: calc(1 - var(--out, 0));
+  }
+  /* compact rows in the panel: title + piece + result; the one-liners are in the case studies */
+  .work__list .plist__head {
+    margin: 2px 0 4px 10px;
+  }
+  .work__list .plist__rows {
+    border-top: 0;
+  }
+  .work__list .plist__row {
+    min-height: 0;
+    padding: 7px 10px;
+    row-gap: 4px;
+  }
+  .work__list .plist__row:last-child {
+    border-bottom: 0;
+  }
+  .work__list .plist__line {
+    display: none;
+  }
+  .work__list .plist__link {
+    font-size: 17px;
+  }
+  .work__list .plist__piece {
+    font-size: 11px;
+  }
+  .work__list .plist__tag {
+    flex-wrap: nowrap;
+  }
+  /* the scrim and the panel fade cover the text column only */
+  .scene--work .scene__hold::before {
+    background: linear-gradient(
+      to right,
+      rgb(13 19 38 / 0.72),
+      rgb(13 19 38 / 0.5) calc(var(--pad) + var(--pw) * 0.6),
+      rgb(13 19 38 / 0) calc(var(--pad) + var(--pw) + 24px)
+    );
+  }
+}
+/* short camera windows: the list rows lose their piece names to keep the board big */
+@media (min-width: 64rem) and (min-height: 40rem) and (max-height: 47.99rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .work__list .plist__piece span {
+    display: none;
+  }
+  /* the lede repeats what the board and the list show: keep the list whole */
+  .scene--work .work__lede {
+    display: none;
+  }
+  .scene--work .work__intro {
+    padding: 18px 22px 20px;
+  }
+  .scene--work .work__intro .label {
+    margin-bottom: 10px;
+  }
+  .work__list .plist__row {
+    padding-block: 4px;
+    row-gap: 2px;
+  }
+  .work__list .plist__tag {
+    zoom: 0.82;
+  }
+}

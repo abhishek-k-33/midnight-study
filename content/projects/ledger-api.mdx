@@ -11,8 +11,36 @@ year: 2025
 role: Backend developer
 stack: [Node.js, PostgreSQL, Docker]
 summary: Placeholder. A small REST API with sign-in, rate limiting and a carefully indexed Postgres schema.
-caseStudy: false
+caseStudy: true
 placeholder: true
 ---
 
-_Placeholder._ Stands in for a solid backend or systems project (a Rook).
+
+<Move n="1" mark="!" title="Design the tables before the routes" position="Ra1 Qd1 Nf3 e4 c4" from="a1" to="c1" caption="The Rook on a1: solid, quiet, blocked in by the Queen. Placeholder.">
+
+Placeholder. A ledger is a list of facts that never change, so the schema came first: entries are only
+ever added, and every balance is computed from them.
+
+<Note>Placeholder margin note.</Note>
+
+</Move>
+
+<Move n="2" mark="!" title="Rate limits, sign-in, indexes" position="Rd1 Qd3 Nf3 e4 c4" from="d1" to="d2" caption="The Rook takes the open file. Placeholder.">
+
+Placeholder. Each endpoint got a limit, every query an index that matches it, and slow queries were
+measured with real data before launch.
+
+</Move>
+
+<FinalPosition>
+
+<Outcome request="A ledger you can trust" result="0 edited rows" />
+<Outcome request="Fast reads" result="Placeholder" />
+
+</FinalPosition>
+
+<Differently>
+
+- Placeholder: write the load test before the second endpoint.
+
+</Differently>

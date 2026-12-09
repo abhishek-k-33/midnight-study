@@ -516,6 +516,8 @@ Size 280×180 desktop, 100% × 200 mobile. Stack shows the top card plus two edg
 
 ### 5.9 Chess-book case-study page (`/work/[slug]`)
 
+> **As built (M3, 2026-12-10):** prose is **one column** on desktop (the pinned diagram column leaves too little room for two). One sticky diagram rail swaps diagrams per move (160ms crossfade). Book diagrams show the move as an ink **arrow from→to** plus an amber ring on the target; the legal-move dot cloud is kept only for `/quick`. The board in the Projects scene stands on the side table (no second drawn board).
+
 Background: night-900 with the lamp glow at top-left (40% strength). The book: cream-100 pages, `--max-book: 1120px`, two pages on desktop with a 2px darker gutter (cream-200 → cream-300 gradient 24px wide) and the page stack visible as 3 hairlines at the bottom edge. Page padding 64px (desktop), 24px (mobile). Grain overlay on paper at 5%.
 
 Top to bottom:

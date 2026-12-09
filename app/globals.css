@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./styles/header.css";
 @import "./styles/room.css";
+@import "./styles/chess.css";
+@import "./styles/book.css";
 
 /* ==========================================================================
    Design tokens — DESIGN.md §11 (palette C, locked 2026-12-06).
@@ -496,6 +498,31 @@
   }
   .board-diagram__from {
     box-shadow: inset 0 0 0 3px var(--color-amber-400);
+  }
+  /* the target of a move arrow: a soft amber ring (§5.9.7) */
+  .board-diagram__to {
+    place-self: stretch;
+    margin: 12%;
+    border: 2.5px solid var(--color-amber-600);
+    border-radius: 50%;
+  }
+  .board-diagram__arrow {
+    grid-area: 1 / 1 / -1 / -1;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .board-diagram__arrowline {
+    fill: none;
+    stroke: var(--color-amber-600);
+    stroke-width: 0.16;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.88;
+  }
+  .board-diagram__arrowhead {
+    fill: var(--color-amber-600);
   }
   .board-diagram__coord {
     font-family: var(--font-mono);

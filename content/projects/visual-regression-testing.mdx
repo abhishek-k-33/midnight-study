@@ -12,9 +12,74 @@ role: Designer and sole developer
 stack: [TypeScript, Node.js, Playwright, React, GitHub Actions, Docker]
 summary: Catches visual bugs before they ship. A CLI that screenshots pages and diffs them, a dashboard to review changes, a GitHub Action that comments on pull requests, and an npm package.
 links: {}
-caseStudy: false
+caseStudy: true
 placeholder: true
 ---
 
-_Placeholder case study._ The full annotated game (problem, role, design
-decisions, architecture, results) is written in milestone 3.
+
+<Move n="1" mark="!" title="Start with the bug nobody saw" position="Qd1 Ra1 Nf3 e4 c4" from="d1" to="d3" caption="The opening position. The Queen has room on the d-file and both diagonals.">
+
+A button moved four pixels after a dependency update. Every unit test still passed, the review looked fine,
+and the bug shipped. Tests check what code *does*; nothing was checking what the page *looks like*.
+
+So the first move was a question, not a tool: what does a reviewer need to see to catch a change like
+that in seconds? The answer was a before-and-after picture, with the difference painted on top.
+
+<Note>Placeholder note: the real first bug report goes here.</Note>
+
+</Move>
+
+<Move n="2" mark="!?" title="One engine, four ways in" position="Qd3 Ra1 Nf3 e4 c4" from="d3" to="d5" caption="The Queen steps to d3: every way to run the tool starts from one engine.">
+
+The core is a small engine: open each page in a real browser with Playwright, take a screenshot, compare it
+with the approved one, and save a diff image. Everything else is a different door into that engine.
+
+A command-line tool for local runs, a dashboard to review and approve changes, a GitHub Action that
+comments on the pull request, and a Docker image for CI machines that should not install browsers.
+
+</Move>
+
+<Move n="3" mark="?!" title="Pixel-perfect was the wrong goal" position="Qd3 Ra1 Nf3 e4 c4" from="d3" to="a3" caption="A tempting line: chase every pixel, and fonts make every run look different.">
+
+The first comparison was exact: one changed pixel meant a failed check. On a different machine, font
+smoothing alone changed hundreds of pixels, so every run failed and people stopped reading the results.
+
+The fix was a tolerance per page and a mask for things that always change (dates, avatars), plus running
+the browser in the same container everywhere.
+
+<Lesson>A check that cries wolf is worse than no check. Make the noise go away first, then make it strict.</Lesson>
+
+</Move>
+
+<Move n="4" mark="!!" title="Show what changed, not just where" position="Qd3 Ra1 Nf3 e4 c4" from="d3" to="d7" caption="The Queen lands on d7: the review panel names the change in plain words.">
+
+A red blob on a diff image tells you *where* something changed. Reviewers kept asking *what*. The
+dashboard now lists the computed style changes behind a highlighted element (colour, spacing, font) next
+to the picture.
+
+<Note>Placeholder note: a screenshot of the style-diff panel goes here.</Note>
+
+</Move>
+
+<Move n="5" mark="!" title="Ship it like a real package" position="Qd7 Ra1 Nf3 e4 c4" from="d7" caption="The final position, with the Queen developed and the other pieces in place.">
+
+Releases are automated: one workflow publishes the npm package with provenance, the Docker image and the
+GitHub release, so a version is never half-shipped.
+
+</Move>
+
+<FinalPosition>
+
+<Outcome request="Catch visual bugs before review" result="4 ways to run it" />
+<Outcome request="Make it easy to install" result="1 command" />
+<Outcome request="Ship it properly" result="3 releases" />
+
+</FinalPosition>
+
+<Differently>
+
+- Start with the tolerance and masks on day one instead of exact pixels.
+- Write the dashboard's empty states before its happy path.
+- Ask two real teams to try it before version 1.0. (Placeholder.)
+
+</Differently>

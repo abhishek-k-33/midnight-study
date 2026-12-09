@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as world from "./world";
 import {
   buildLegs,
   CEIL,
@@ -143,5 +144,17 @@ describe("camera world", () => {
     const [vw, vh] = [1440, 900];
     expect(inView(viewFor(HERO_REST, vw, vh), 1664, 1094, vw, vh)).toBe(true);
     expect(inView(sceneView(SCENES[4], vw, vh), 1664, 1094, vw, vh)).toBe(false);
+  });
+});
+
+describe("the board stands on the side table (seat framing)", () => {
+  it("puts the tabletop under the measured board, without a clamp shift at 1440×900", () => {
+    const { sceneDef, viewFor, TABLE_SEAT } = world;
+    const key = sceneDef("work").key;
+    const free = { l: 436, r: 1440, t: 74, b: 900, seat: { x: 836, y: 773, w: 588 } };
+    const v = viewFor(key, 1440, 900, free);
+    expect(TABLE_SEAT.x * v.S + v.tx).toBeCloseTo(836, 0);
+    expect(TABLE_SEAT.y * v.S + v.ty).toBeCloseTo(773, 0);
+    expect(v.S).toBeCloseTo(588 / TABLE_SEAT.w, 3);
   });
 });

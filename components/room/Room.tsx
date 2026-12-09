@@ -1,23 +1,17 @@
 import type { NAV } from "@/components/chrome/nav";
+import type { Project } from "@/lib/content";
 import type { Site } from "@/lib/content/schemas";
 import { HeroCopy, HeroFrame } from "./Hero";
 import { RoomMotion } from "./RoomMotion";
 import { Scene, type SceneCopy } from "./Scene";
 import { StatementScene } from "./StatementScene";
+import { WorkScene } from "./WorkScene";
 import { WorldBackdrop, WorldDefs } from "./WorldArt";
 
 type NavId = (typeof NAV)[number]["id"];
 
 /** Placeholder copy for the scenes that arrive in later milestones. */
-const COPY: Record<NavId, SceneCopy> = {
-  work: {
-    n: 1,
-    a: "Projects.",
-    b: "Every piece has a story.",
-    text: "The chessboard of projects is being set up. Until then, every game is in the quick view.",
-    href: "/quick#q-work",
-    m: 3,
-  },
+const COPY: Record<Exclude<NavId, "work">, SceneCopy> = {
   "how-i-work": {
     n: 2,
     a: "How I work.",
@@ -52,7 +46,7 @@ const COPY: Record<NavId, SceneCopy> = {
   },
 };
 
-const ORDER: NavId[] = ["work", "how-i-work", "about", "skills", "contact"];
+const ORDER = ["how-i-work", "about", "skills", "contact"] as const;
 
 /**
  * The room (DESIGN.md §4.4): one world, seven scenes in page order.
@@ -64,12 +58,13 @@ const ORDER: NavId[] = ["work", "how-i-work", "about", "skills", "contact"];
  *                     holding the world (backdrop + hero frame); its transform is
  *                     the camera. Stack / reduced: just the hero vignette.
  *    StatementScene   section #statement
- *    Scene × 5        #work … #contact (placeholders; vignettes in stack mode)
+ *    WorkScene        #work: the project chessboard (milestone 3)
+ *    Scene × 4        #how-i-work … #contact (placeholders; vignettes in stack mode)
  *    RoomMotion       the scroll brain (client)
  *
  * The DOM order is the reading order in every mode.
  */
-export function Room({ site }: { site: Site }) {
+export function Room({ site, projects }: { site: Site; projects: Project[] }) {
   return (
     <div className="room" data-pose="sleeping">
       <WorldDefs />
@@ -83,6 +78,7 @@ export function Room({ site }: { site: Site }) {
         </div>
       </div>
       <StatementScene parts={site.statement} />
+      <WorkScene projects={projects} />
       {ORDER.map((id) => (
         <Scene key={id} id={id} copy={COPY[id]} />
       ))}

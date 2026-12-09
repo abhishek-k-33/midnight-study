@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–2 are done: the hero room with Mero waking on scroll, and the whole page as one camera world with seven placeholder scenes and the scroll-filled statement. Milestone 3 (the chessboard of projects + case studies) is next. All copy is placeholder.
+> **Status:** in progress. Milestones 1–3 are done: the hero room with Mero waking on scroll, the whole page as one camera world, and the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`. Milestone 3b (How I work, on the desk monitor) is next. All copy is placeholder.
 
 ## Tech
 
@@ -41,10 +41,12 @@ CI runs lint, typecheck, test and build on every pull request and on pushes to `
 ## Project structure
 
 ```
-app/                 routes: / (home), /quick, layout, fonts, global styles + design tokens
+app/                 routes: / (home), /quick, /work/[slug] (case studies), not-found, fonts, styles + tokens
+proxy.ts             real 404 for unknown case studies, canonical redirects
 components/          room/ (code-drawn SVG room, scenes, camera motion), motion/ (mode provider),
                      chrome/ (header, skip link, hash links),
-                     cat/ (Mero), content/ (text pieces), chess/ (board diagram, piece icons)
+                     cat/ (Mero), chess/ (interactive board, flip, diagrams), book/ (case-study page),
+                     content/ (text pieces, project list, scoresheet)
 lib/chess/           board model, legal moves with blocking, board validation (+ tests)
 lib/content/         MDX + frontmatter loader, zod schemas, derived data (+ tests)
 lib/room/            camera world maths, hand-drawn line wobble (+ tests)
@@ -64,6 +66,7 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 - two projects share a square or a game number
 - there is not exactly one Queen (the flagship project)
 - a piece is boxed in and has no legal move
+- a case study's MDX breaks the rules (unknown component, wrong nesting, a move that isn't legal, missing Lesson after a `?` move, no Final position); the error names the file and line
 
 ## Docs
 
@@ -79,7 +82,8 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | 0 | Foundation: tokens, fonts, content pipeline, chess module, `/quick`, CI | done ([#1](https://github.com/abhishek-k-33/midnight-study/pull/1)) |
 | 1 | Prototype: room, lamp, cat wakes, header (go / no-go) | done (go given) |
 | 2 | Room shell + statement | done |
-| 3 | Chessboard + case studies | next |
-| 3b–10 | How I work, bookshelf, skills, music, live data, contact, cat, launch | planned |
+| 3 | Chessboard + case studies | done |
+| 3b | How I work (desk monitor stepper) | next |
+| 4–10 | Bookshelf, skills, music, live data, contact, cat, launch | planned |
 
 © 2026 Abhishek Kushwah. All rights reserved.
