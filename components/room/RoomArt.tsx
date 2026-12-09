@@ -1,4 +1,4 @@
-import { wellipse, wob, wrect, type Pt } from "@/lib/room/wobble";
+import { wellipse, wob, wrect } from "@/lib/room/wobble";
 
 /**
  * The hero frame of the night study (DESIGN.md §6), drawn in code.
@@ -14,7 +14,7 @@ import { wellipse, wob, wrect, type Pt } from "@/lib/room/wobble";
  * Decorative: `aria-hidden`. Every word a visitor needs is HTML elsewhere.
  */
 
-const C = {
+export const C = {
   n950: "#070B16",
   n900: "#0D1326",
   n800: "#151E38",
@@ -53,17 +53,18 @@ export const ROOM = {
 
 const ink = { stroke: C.ink, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
-export function RoomArt({ className = "" }: { className?: string }) {
+/**
+ * The hero frame as sprite parts, to sit inside the room's one hidden <defs>
+ * (components/room/WorldArt.tsx): drawn once, shown with <use> by every view
+ * (the stack vignette, the camera world, other scenes' crops).
+ *   #rm-frame-bg   wall, stripes, skirting  (the camera world draws its own, wider)
+ *   #rm-frame      everything in the room
+ *   #rm-frame-vig  corner vignette          (stack vignette only)
+ */
+export function RoomDefs() {
   const { portrait: P } = ROOM;
   return (
-    <svg
-      viewBox="0 0 1440 900"
-      preserveAspectRatio="none"
-      className={className}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <defs>
+    <>
         {/* §2.1 lamp glow, one shared definition */}
         <radialGradient id="rm-glow" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#F6C566" stopOpacity=".55" />
@@ -101,16 +102,19 @@ export function RoomArt({ className = "" }: { className?: string }) {
         <clipPath id="rm-screen-clip">
           <rect x="834" y="410" width="220" height="146" rx="4" />
         </clipPath>
-      </defs>
 
       {/* ---------------- Wall ---------------- */}
-      <rect width="1440" height="900" fill="url(#rm-wall)" />
-      <rect width="1440" height="900" fill="url(#rm-stripes)" />
-      <ellipse cx="1120" cy="470" rx="560" ry="430" fill="url(#rm-wall-lit)" opacity=".85" />
+      <g id="rm-frame-bg">
+        <rect width="1440" height="900" fill="url(#rm-wall)" />
+        <rect width="1440" height="900" fill="url(#rm-stripes)" />
+        {/* Skirting + floor (left of the desk) */}
+        <rect x="0" y="868" width="1440" height="32" fill={C.n950} />
+        <path d={wob([[0, 856], [800, 857], [800, 870], [0, 869]], 11)} fill={C.w800} {...ink} strokeWidth={2} />
+      </g>
 
-      {/* Skirting + floor (left of the desk) */}
-      <rect x="0" y="868" width="1440" height="32" fill={C.n950} />
-      <path d={wob([[0, 856], [800, 857], [800, 870], [0, 869]], 11)} fill={C.w800} {...ink} strokeWidth={2} />
+      <g id="rm-frame">
+      {/* lamp light on the wall (spills past the frame in the camera world) */}
+      <ellipse cx="1120" cy="470" rx="560" ry="430" fill="url(#rm-wall-lit)" opacity=".85" />
 
       {/* ---------------- Window (right wall) ---------------- */}
       <Window />
@@ -166,11 +170,23 @@ export function RoomArt({ className = "" }: { className?: string }) {
         <Mug />
       </g>
       <RecordPlayer />
-      <ChessBoard />
+      <DeskEnd />
       <Lamp />
+      </g>
 
       {/* Corners sink into night */}
-      <rect width="1440" height="900" fill="url(#rm-vignette)" />
+      <rect id="rm-frame-vig" width="1440" height="900" fill="url(#rm-vignette)" />
+    </>
+  );
+}
+
+/** The hero frame on its own (stack vignette): 1440 × 900, from the sprite parts. */
+export function RoomFrameArt({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="none" className={className} aria-hidden="true" focusable="false">
+      <use href="#rm-frame-bg" />
+      <use href="#rm-frame" />
+      <use href="#rm-frame-vig" />
     </svg>
   );
 }
@@ -180,8 +196,8 @@ export function RoomArt({ className = "" }: { className?: string }) {
 const DESK_TOP = wob(
   [
     [796, 648],
-    [1440, 646],
-    [1440, 740],
+    [1520, 646],
+    [1520, 740],
     [768, 742],
   ],
   51,
@@ -204,9 +220,9 @@ function Desk() {
         </g>
       </g>
       {/* front edge highlight */}
-      <path d={wob([[770, 742], [1440, 740]], 57, { closed: false })} stroke={C.a500} strokeOpacity=".55" strokeWidth={2} fill="none" />
+      <path d={wob([[770, 742], [1520, 740]], 57, { closed: false })} stroke={C.a500} strokeOpacity=".55" strokeWidth={2} fill="none" />
       {/* front apron */}
-      <path d={wob([[768, 742], [1440, 740], [1440, 900], [768, 900]], 58)} fill={C.w800} {...ink} strokeWidth={3} />
+      <path d={wob([[768, 742], [1520, 740], [1520, 900], [768, 900]], 58)} fill={C.w800} {...ink} strokeWidth={3} />
       {/* left pedestal drawers */}
       <path d={wrect(792, 762, 196, 52, 6, 59)} fill={C.w700} {...ink} strokeWidth={2} />
       <path d={wrect(792, 826, 196, 60, 6, 60)} fill={C.w700} {...ink} strokeWidth={2} />
@@ -418,37 +434,41 @@ function RecordPlayer() {
   );
 }
 
-function ChessBoard() {
-  // A small board in perspective on the right end of the desk: the edge of the
-  // Projects scene, cropped by the frame.
-  const tl: Pt = [1356, 676];
-  const tr: Pt = [1460, 676];
-  const br: Pt = [1474, 724];
-  const bl: Pt = [1342, 724];
-  const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const cells: string[] = [];
-  const n = 8;
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      if ((r + c) % 2 === 0) continue;
-      const p = (rr: number, cc: number) => lerp(lerp(tl, bl, rr / n), lerp(tr, br, rr / n), cc / n);
-      const [a, b, d, e] = [p(r, c), p(r, c + 1), p(r + 1, c + 1), p(r + 1, c)];
-      cells.push(`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}L${d[0].toFixed(1)} ${d[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}Z`);
-    }
-  }
+function DeskEnd() {
+  // Right end of the desk: a chess scoresheet and a pencil cup (the chessboard
+  // itself lives on the side table, the Projects scene). Lamp is to the left.
+  const pencils: [number, number, string, number][] = [
+    // [top x, top y, fill, seed]
+    [1428, 622, C.a400, 171],
+    [1446, 616, C.sbr, 172],
+    [1462, 630, C.cream200, 173],
+  ];
   return (
     <g>
-      <path d={wob([[1338, 684], [1440, 684], [1440, 734], [1326, 734]], 150)} fill={C.n950} opacity=".45" />
-      <path d={wob([tl, tr, [1474, 730], [1342, 730]], 151)} fill={C.w700} {...ink} strokeWidth={2.5} />
-      <path d={wob([tl, tr, br, bl], 152)} fill={C.sqLight} {...ink} strokeWidth={2} />
-      <path d={cells.join("")} fill={C.sqDark} />
-      {/* a king and a pawn, lit from the left (lamp) */}
-      <g {...ink} strokeWidth={2}>
-        <path d={wob([[1376, 700], [1378, 684], [1373, 680], [1381, 664], [1389, 680], [1384, 684], [1386, 700]], 153, { amp: 0.3 })} fill={C.cream100} />
-        <path d="M1381 664v-7M1377.5 660.5h7" fill="none" />
-        <path d={wob([[1404, 712], [1406, 700], [1402, 696], [1408, 688], [1414, 696], [1410, 700], [1412, 712]], 154, { amp: 0.3 })} fill={C.cream100} />
+      {/* scoresheet */}
+      <path d={wob([[1364, 700], [1430, 694], [1444, 732], [1356, 738]], 170)} fill={C.n950} opacity=".4" transform="translate(6 2)" />
+      <path d={wob([[1362, 696], [1430, 690], [1442, 728], [1354, 734]], 174)} fill={C.cream50} {...ink} strokeWidth={2} />
+      <g stroke={C.ink400} strokeOpacity=".6" strokeWidth={1.2} strokeLinecap="round">
+        <path d="M1366 704l58-5M1365 712l61-5M1363 720l64-5" />
+        <path d="M1392 699l-3 31" strokeOpacity=".4" />
       </g>
-      <path d="M1376 686l-1 12" stroke={C.a500} strokeWidth={1.5} strokeLinecap="round" />
+      <path d="M1370 703h14M1396 701h18M1369 711h12M1398 709h16" stroke={C.ink} strokeOpacity=".75" strokeWidth={1.2} strokeLinecap="round" />
+      {/* pencil cup: cast shadow to the right, rim light on the left */}
+      <path d={wob([[1446, 712], [1490, 712], [1500, 724], [1452, 724]], 175)} fill={C.n950} opacity=".45" />
+      {pencils.map(([px, py, fill, seed]) => (
+        <g key={seed}>
+          <path
+            d={wob([[px - 3.5, py + 6], [px + 3.5, py + 6], [1445 + (px - 1445) * 0.4 + 3.5, 676], [1445 + (px - 1445) * 0.4 - 3.5, 676]], seed, { amp: 0.2 })}
+            fill={fill}
+            {...ink}
+            strokeWidth={1.8}
+          />
+          <path d={`M${px - 3.5} ${py + 6}L${px} ${py - 4}L${px + 3.5} ${py + 6}Z`} fill={C.cream200} {...ink} strokeWidth={1.5} />
+        </g>
+      ))}
+      <path d={wob([[1424, 674], [1466, 674], [1462, 716], [1428, 716]], 176)} fill={C.teal} {...ink} strokeWidth={2.5} />
+      <path d={wellipse(1445, 674, 21, 5, 177, 0.3)} fill={C.n950} {...ink} strokeWidth={2} />
+      <path d="M1429 680L1432 712" stroke={C.a500} strokeOpacity=".8" strokeWidth={2} strokeLinecap="round" />
     </g>
   );
 }

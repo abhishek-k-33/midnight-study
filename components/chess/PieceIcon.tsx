@@ -8,7 +8,8 @@ import type { PieceType } from "@/lib/chess";
 
 const BASE = "M6.5 21v-1.4c0-.9.7-1.6 1.6-1.6h7.8c.9 0 1.6.7 1.6 1.6V21z";
 
-const SHAPES: Record<PieceType, React.ReactNode> = {
+/** The figurine paths (24px grid); also drawn as silhouettes on the room's cork board. */
+export const PIECE_SHAPES: Record<PieceType, React.ReactNode> = {
   pawn: (
     <>
       <circle cx="12" cy="7.2" r="3.1" />
@@ -82,7 +83,7 @@ export function PieceIcon({ type, variant = "outline", className, size = 20 }: P
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {SHAPES[type]}
+      {PIECE_SHAPES[type]}
     </svg>
   );
 }

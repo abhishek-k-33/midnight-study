@@ -409,34 +409,42 @@
    Statement sentence (§5.16 static form; §5.3 amber word pills + paper labels)
    ========================================================================== */
 @layer components {
+  /* line height: set on the paragraph with a `leading-[…]` utility (it must beat
+     text-display-m): max(1.38em, 1.1em + 13px) keeps ≥ 8px between rows of pills
+     at every size (their 2px borders do not shrink with the text) */
   .statement {
     text-wrap: balance;
   }
   .statement__key {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.18em;
-    padding: 0 0.35em;
+    /* inline-block, not inline-flex: flex items are blockified and break innerText into lines */
+    display: inline-block;
+    padding: 0.03em 0.35em 0.05em;
     margin-inline: 0.02em;
     border: 2px solid var(--color-ink-900);
     border-radius: var(--pill-radius);
     background: var(--color-amber-400);
     color: var(--color-ink-900);
-    line-height: 1.12;
+    line-height: 1;
     box-shadow: 0 3px 0 var(--color-ink-900);
     white-space: nowrap;
   }
   .statement__icon {
+    display: inline-block;
     width: 0.8em;
     height: 0.8em;
-    flex: none;
+    margin-right: 0.18em;
+    vertical-align: -0.08em;
   }
+  /* tech label: an inline-block (tilt, scrub) holding the chip and any punctuation after it */
   .statement__tech {
-    display: inline-flex;
-    align-items: center;
-    vertical-align: 0.18em;
-    height: 1.55em;
-    padding-inline: 0.55em;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  /* the paper chip itself: an inline box (not atomic, see Statement.tsx) */
+  .statement__chip {
+    display: inline;
+    vertical-align: 0.36em;
+    padding: 0.16em 0.55em 0.18em;
     margin-inline: 0.08em;
     border: 1.5px solid var(--color-ink-900);
     border-radius: var(--pill-radius);
@@ -448,7 +456,11 @@
     font-weight: 600;
     letter-spacing: 0;
     line-height: 1;
-    white-space: nowrap;
+  }
+  /* a comma for reading only ("React, Next.js, Postgres"): inline, so innerText has no line breaks */
+  .statement__sep {
+    font-size: 1px;
+    color: transparent;
   }
 
   /* ========================================================================

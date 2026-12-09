@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
-const projectId = (p: Project) => `game-${p.meta.slug}`;
+const projectId = (p: Project) => `q-game-${p.meta.slug}`;
 
 /**
  * /quick — plain, fast, single column (DESIGN.md §5.13, brief "Quick view").
@@ -45,7 +45,7 @@ export default function QuickPage() {
 
   return (
     <div className="relative isolate overflow-x-clip">
-      <SkipLink />
+      <SkipLink target="q-content" />
 
       <div
         aria-hidden="true"
@@ -84,9 +84,9 @@ export default function QuickPage() {
         </nav>
       </header>
 
-      <main id="content" tabIndex={-1} className="print-ink outline-none">
+      <main id="q-content" tabIndex={-1} className="print-ink outline-none">
         {/* ---------- Intro ---------- */}
-        <section aria-labelledby="intro-title">
+        <section aria-labelledby="q-intro-title">
           <div className="frame relative pb-(--section-y) pt-16 md:pt-24">
             <p className="label mb-8 text-mist-400 md:mb-10">
               The Midnight Study{" "}
@@ -97,7 +97,7 @@ export default function QuickPage() {
             </p>
             <TwoTone
               as="h1"
-              id="intro-title"
+              id="q-intro-title"
               a={site.headline.statement}
               b={site.headline.followUp}
               className="max-w-[17ch] text-display-xl lg:max-w-none"
@@ -106,7 +106,7 @@ export default function QuickPage() {
               <div className="lg:col-span-6">
                 <p className="max-w-[40ch] text-body-l text-mist-300">{site.subline}</p>
                 <div className="mt-8 flex flex-wrap gap-4">
-                  <HashLink target="work" className="pill pill--amber">
+                  <HashLink target="q-work" className="pill pill--amber">
                     See my work
                     <ArrowDown aria-hidden="true" className="nudge nudge-down size-5" strokeWidth={2.25} />
                   </HashLink>
@@ -132,9 +132,9 @@ export default function QuickPage() {
 
         <div className="flex flex-col gap-2 px-2 pb-2">
           {/* ---------- Statement ---------- */}
-          <Panel labelledBy="statement-title">
+          <Panel labelledBy="q-statement-title">
             <div className="mx-auto max-w-[30ch] py-(--section-y) text-center sm:max-w-[34ch] lg:max-w-[38ch]">
-              <h2 id="statement-title" className="label mb-8 font-mono font-medium text-mist-400">
+              <h2 id="q-statement-title" className="label mb-8 font-mono font-medium text-mist-400">
                 How I work, in one sentence
               </h2>
               <Statement parts={site.statement} />
@@ -142,13 +142,13 @@ export default function QuickPage() {
           </Panel>
 
           {/* ---------- Projects ---------- */}
-          <Panel id="work" labelledBy="work-title">
+          <Panel id="q-work" labelledBy="q-work-title">
             <div className="py-(--section-y)">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
                   <SectionNumber n={1} />
                   <TwoTone
-                    id="work-title"
+                    id="q-work-title"
                     a="Projects."
                     b="Every piece has a story."
                     className="text-display-l"
@@ -182,13 +182,13 @@ export default function QuickPage() {
           </Panel>
 
           {/* ---------- About ---------- */}
-          <Panel id="about" labelledBy="about-title">
+          <Panel id="q-about" labelledBy="q-about-title">
             <div className="py-(--section-y)">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
                   <SectionNumber n={2} />
                   <TwoTone
-                    id="about-title"
+                    id="q-about-title"
                     a="About."
                     b="Four chapters, one story."
                     className="text-display-l"
@@ -202,14 +202,14 @@ export default function QuickPage() {
                 {about.map((ch) => (
                   <article
                     key={ch.meta.slug}
-                    aria-labelledby={`ch-${ch.meta.slug}`}
+                    aria-labelledby={`q-ch-${ch.meta.slug}`}
                     className="grid gap-4 border-b hairline py-8 md:grid-cols-8 md:gap-5 lg:grid-cols-12 lg:gap-6 lg:py-10"
                   >
                     <p className="label pt-1.5 text-mist-400 md:col-span-1 lg:col-span-1">
                       Ch. {ch.meta.order}
                     </p>
                     <div className="md:col-span-7 lg:col-span-4">
-                      <h3 id={`ch-${ch.meta.slug}`} className="text-h3 font-semibold text-cream-100">
+                      <h3 id={`q-ch-${ch.meta.slug}`} className="text-h3 font-semibold text-cream-100">
                         {ch.meta.title}
                       </h3>
                       <p className="mt-2 font-display text-[1.0625rem] italic text-mist-400">
@@ -227,12 +227,12 @@ export default function QuickPage() {
           </Panel>
 
           {/* ---------- Skills ---------- */}
-          <Panel id="skills" labelledBy="skills-title">
+          <Panel id="q-skills" labelledBy="q-skills-title">
             <div className="py-(--section-y)">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
                   <SectionNumber n={3} />
-                  <TwoTone id="skills-title" a="Skills." b="Languages I speak." className="text-display-l" />
+                  <TwoTone id="q-skills-title" a="Skills." b="Languages I speak." className="text-display-l" />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
@@ -251,7 +251,7 @@ export default function QuickPage() {
                 {SKILL_GROUPS.map((group) => {
                   const list = skills.filter((s) => s.group === group);
                   if (list.length === 0) return null;
-                  const gid = `g-${group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+                  const gid = `q-g-${group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
                   return (
                     <section key={group} aria-labelledby={gid}>
                       <h3
@@ -303,12 +303,12 @@ export default function QuickPage() {
           </Panel>
 
           {/* ---------- Contact ---------- */}
-          <Panel id="contact" labelledBy="contact-title">
+          <Panel id="q-contact" labelledBy="q-contact-title">
             <div className="py-(--section-y)">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
                   <SectionNumber n={4} />
-                  <TwoTone id="contact-title" a="Your move." className="text-display-l" />
+                  <TwoTone id="q-contact-title" a="Your move." className="text-display-l" />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
@@ -365,7 +365,7 @@ export default function QuickPage() {
             Mero says goodnight.
           </p>
           <HashLink
-            target="content"
+            target="q-content"
             className="group inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-cream-100"
           >
             <span className="underline decoration-night-600 underline-offset-[0.3em] group-hover:decoration-amber-400">

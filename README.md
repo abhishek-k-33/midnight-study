@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestone 1 (the room prototype: hero room, lamp, Mero waking on scroll, glass header) is done; milestone 2 (room shell + statement) is next. All copy is placeholder.
+> **Status:** in progress. Milestones 1–2 are done: the hero room with Mero waking on scroll, and the whole page as one camera world with seven placeholder scenes and the scroll-filled statement. Milestone 3 (the chessboard of projects + case studies) is next. All copy is placeholder.
 
 ## Tech
 
@@ -12,10 +12,11 @@ You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. 
 |---|---|
 | Framework | Next.js 16 (App Router), React 19, TypeScript (strict) |
 | Styling | Tailwind CSS v4, design tokens as CSS variables |
+| Motion | Lenis (smooth scroll, desktop only) + one scroll script writing CSS variables; three modes: camera, stack, reduced motion |
 | Content | MDX + TypeScript files in `content/`, validated with zod at build time |
 | Project board | `lib/chess`: a small, dependency-free chess-move engine |
 | Tests and CI | Vitest, ESLint, `tsc`, GitHub Actions |
-| Planned | GSAP + ScrollTrigger + Lenis (motion), Supabase, Resend, Spotify Web API, Vercel |
+| Planned | Supabase, Resend, Spotify Web API, Vercel |
 
 ## Run it locally
 
@@ -41,11 +42,13 @@ CI runs lint, typecheck, test and build on every pull request and on pushes to `
 
 ```
 app/                 routes: / (home), /quick, layout, fonts, global styles + design tokens
-components/          room/ (hero + code-drawn SVG room + scroll motion), chrome/ (header, skip link),
+components/          room/ (code-drawn SVG room, scenes, camera motion), motion/ (mode provider),
+                     chrome/ (header, skip link, hash links),
                      cat/ (Mero), content/ (text pieces), chess/ (board diagram, piece icons)
 lib/chess/           board model, legal moves with blocking, board validation (+ tests)
 lib/content/         MDX + frontmatter loader, zod schemas, derived data (+ tests)
-lib/room/            seeded hand-drawn line wobble (+ tests)
+lib/room/            camera world maths, hand-drawn line wobble (+ tests)
+lib/motion/          motion modes
 assets/              Mero poses (rim light baked in) and the portrait engraving, optimised by next/image
 content/             projects/*.mdx, about/*.mdx, skills.ts, site.ts
 design/              design boards and mockups (HTML + PNG)
@@ -75,7 +78,8 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | D | Design spec | done |
 | 0 | Foundation: tokens, fonts, content pipeline, chess module, `/quick`, CI | done ([#1](https://github.com/abhishek-k-33/midnight-study/pull/1)) |
 | 1 | Prototype: room, lamp, cat wakes, header (go / no-go) | done (go given) |
-| 2 | Room shell + statement | next |
-| 3–10 | Chessboard + case studies, How I work, bookshelf, skills, music, live data, contact, cat, launch | planned |
+| 2 | Room shell + statement | done |
+| 3 | Chessboard + case studies | next |
+| 3b–10 | How I work, bookshelf, skills, music, live data, contact, cat, launch | planned |
 
 © 2026 Abhishek Kushwah. All rights reserved.
