@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–3 are done: the hero room with Mero waking on scroll, the whole page as one camera world, and the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`. Milestone 3b (How I work, on the desk monitor) is next. All copy is placeholder.
+> **Status:** in progress. Milestones 1–3b are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, and How I work, a five-step stepper that plays the Queen project on the desk monitor. Milestone 4 (the bookshelf) is next. All copy is placeholder.
 
 ## Tech
 
@@ -49,10 +49,10 @@ components/          room/ (code-drawn SVG room, scenes, camera motion), motion/
                      content/ (text pieces, project list, scoresheet)
 lib/chess/           board model, legal moves with blocking, board validation (+ tests)
 lib/content/         MDX + frontmatter loader, zod schemas, derived data (+ tests)
-lib/room/            camera world maths, hand-drawn line wobble (+ tests)
+lib/room/            camera world maths, How I work step maths, hand-drawn line wobble (+ tests)
 lib/motion/          motion modes
 assets/              Mero poses (rim light baked in) and the portrait engraving, optimised by next/image
-content/             projects/*.mdx, about/*.mdx, skills.ts, site.ts
+content/             projects/*.mdx, about/*.mdx, how-i-work.ts, skills.ts, site.ts
 design/              design boards and mockups (HTML + PNG)
 concepts/            concept art: cat poses, engraved portrait
 tools/               scripts for the portrait engraving and baking Mero's rim light
@@ -83,7 +83,7 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | 1 | Prototype: room, lamp, cat wakes, header (go / no-go) | done (go given) |
 | 2 | Room shell + statement | done |
 | 3 | Chessboard + case studies | done |
-| 3b | How I work (desk monitor stepper) | next |
+| 3b | How I work (desk monitor stepper) | done |
 | 4–10 | Bookshelf, skills, music, live data, contact, cat, launch | planned |
 
 © 2026 Abhishek Kushwah. All rights reserved.

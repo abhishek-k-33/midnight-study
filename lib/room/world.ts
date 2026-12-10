@@ -75,6 +75,18 @@ export interface Seat {
  */
 export const TABLE_SEAT: Seat = { x: 2510, y: 1150, w: 330 };
 
+/**
+ * The monitor's screen (RoomArt Monitor: frame 834, 410, 220 × 146) in world
+ * units. How I work seats its HTML screen on it: the shot puts this screen's
+ * bottom edge right under the measured HTML screen, at the same width.
+ */
+export const MONITOR_SCREEN = { x: 1554, y: 780, w: 220, h: 146 } as const;
+export const SCREEN_SEAT: Seat = {
+  x: MONITOR_SCREEN.x + MONITOR_SCREEN.w / 2,
+  y: MONITOR_SCREEN.y + MONITOR_SCREEN.h,
+  w: MONITOR_SCREEN.w,
+};
+
 /** The part of the viewport not covered by the scene's panel, px. */
 export interface Free {
   /** where the scene's HTML element stands while held (see Shot.seat), px */
@@ -119,8 +131,8 @@ export const HERO_PUSH: Keyframe = { wx: 1664.6, wy: 1054, fx: 0.45, ox: 296.6, 
  * plain wall (it must stay out of the hero view), not beside the shelf, and
  * Contact's text sits on the right (the left of that shot is the busy desk).
  * Lengths: §4.4 (1.5) plus a little where the pan out of a scene is long, so the
- * camera never outruns the scroll (see buildLegs). How I work: 2.0 until its
- * pinned steps land (then 5.0).
+ * camera never outruns the scroll (see buildLegs). How I work: 5.0 for its five
+ * pinned steps (STEP_COUNT in steps.ts) + 1.0 for the principle cards.
  */
 export const SCENES: readonly SceneDef[] = [
   { id: "top", len: 2.2, key: HERO_PUSH, side: "left" },
@@ -136,11 +148,16 @@ export const SCENES: readonly SceneDef[] = [
     side: "left",
     crop: [2236, 990, 560, 300],
   },
-  // close on the monitor: the stage of the How I work steps (milestone 3)
+  // close on the monitor: the HTML screen of the How I work steps is seated on
+  // its drawn screen (seat, measured by RoomMotion; the box is the fallback).
+  // 5 screens of pinned steps (§4.4) + 1 for the principle cards after them.
+  // The pan to About never eats into the steps (minHold 4 = the 5-screen track
+  // minus the screen it is seen in): it runs while the cards scroll past.
   {
     id: "how-i-work",
-    len: 2,
-    key: { box: [1536, 758, 262, 240], s: 2.4, ay: 0.3 },
+    len: 6,
+    minHold: 4,
+    key: { box: [1536, 758, 262, 240], s: 2.4, ay: 0.3, seat: SCREEN_SEAT },
     side: "left",
     crop: [1460, 730, 420, 300],
   },

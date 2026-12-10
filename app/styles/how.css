@@ -1,0 +1,1264 @@
+/* ==========================================================================
+   How I work (DESIGN.md §5.5 sticky notes, §5.6 index cards, §5.14 stepper,
+   §8.3 choreography). Markup: components/room/HowIWorkScene.tsx.
+
+   Three layouts (lib/motion/modes.ts):
+     stack    (default)          head, then five static frames, each with its
+                                 own monitor vignette; the cards.
+     reduced  html[data-motion="reduced"]   head + tab panel, the stepper tabs,
+                                 one monitor (static); a tab swaps the frame.
+     camera   CAMERA_QUERY       a pinned hold 5 screens long: panel left,
+                                 the HTML screen seated on the drawn monitor
+                                 (RoomMotion), notes stuck around it, pills
+                                 along the bottom. Then the cards.
+
+   Step state: `data-step` (0–4) on the hold (.hiw) or a frame (.hiw-frame)
+   becomes variables, so the nearest one wins:
+     --s1 … --s4   step ≥ 1 … 4 (0 / 1)     --e3   step = 3 (Ship)
+     --scan        the scan line, 0 → 1 (camera: written by RoomMotion)
+     --live        the notes are up (camera: once the camera has arrived)
+   Transitions on those variables' users do the animating; reduced motion has
+   none (they are static frames).
+   ========================================================================== */
+
+@layer components {
+  :is(.hiw, .hiw-frame) {
+    --s1: 0;
+    --s2: 0;
+    --s3: 0;
+    --s4: 0;
+    --e3: 0;
+    --scan: 0;
+    --live: 1;
+  }
+  :is(.hiw, .hiw-frame)[data-step="1"] {
+    --s1: 1;
+  }
+  /* a static frame of Design & Code shows the sweep half way (wireframe below, UI above) */
+  :is(.hiw, .hiw-frame)[data-step="2"] {
+    --s1: 1;
+    --s2: 1;
+    --scan: 0.5;
+  }
+  :is(.hiw, .hiw-frame)[data-step="3"] {
+    --s1: 1;
+    --s2: 1;
+    --s3: 1;
+    --e3: 1;
+    --scan: 1;
+  }
+  :is(.hiw, .hiw-frame)[data-step="4"] {
+    --s1: 1;
+    --s2: 1;
+    --s3: 1;
+    --s4: 1;
+    --scan: 1;
+  }
+
+  /* ---------------- section shell (stack) ---------------- */
+  .scene--hiw .hiw__head {
+    padding: var(--section-y) var(--margin) var(--sp-7, 48px);
+  }
+  .scene--hiw .hiw__lede {
+    margin-top: var(--sp-5, 24px);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  /* stack: the head only; the frames carry the steps */
+  .scene--hiw .hiw__box,
+  .hiw__panels,
+  .hiw__tabs,
+  .hiw-stage--live {
+    display: none;
+  }
+
+  /* ---------------- the monitor (vignette + HTML screen) ---------------- */
+  .hiw-stage {
+    position: relative;
+  }
+  .hiw-mon {
+    position: relative;
+    width: 100%;
+  }
+  .hiw-mon__art {
+    max-width: none;
+    border-radius: 12px;
+  }
+  .scr {
+    position: absolute;
+    left: var(--sl);
+    top: var(--st);
+    width: var(--sw);
+    height: var(--sh);
+    overflow: hidden;
+    border-radius: 1.8% / 2.7%;
+    background: var(--color-night-900);
+    box-shadow: inset 0 0 0 1.5px rgb(7 11 22 / 0.9);
+    container-type: inline-size;
+    font-family: var(--font-mono);
+    color: var(--color-cream-100);
+    line-height: 1.5;
+  }
+  .scr p {
+    margin: 0;
+    text-wrap: nowrap;
+  }
+
+  /* Listen: the bug report */
+  .scr__brief {
+    position: absolute;
+    inset: 0;
+    padding: 6cqw 6.5cqw;
+    /* readable on a phone's small vignette too (the lines still fit at 375) */
+    font-size: max(9px, 3.5cqw);
+    opacity: calc(1 - var(--s1));
+  }
+  .scr__brief p + p {
+    margin-top: 1.4cqw;
+  }
+  .scr__file {
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+    margin-bottom: 4cqw !important;
+    font-size: 2.7cqw;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-mist-400);
+  }
+  .scr__dot {
+    width: 1.6cqw;
+    height: 1.6cqw;
+    border-radius: 50%;
+    background: var(--color-amber-400);
+  }
+  .scr__mark {
+    color: var(--color-amber-400);
+  }
+  .scr__caret {
+    display: inline-block;
+    width: 0.9cqw;
+    height: 3.8cqw;
+    margin-left: 1cqw;
+    vertical-align: -0.6cqw;
+    background: var(--color-amber-400);
+  }
+
+  /* Think: the wireframe (dashed, on the dark screen) */
+  .scr__wire {
+    position: absolute;
+    inset: 0;
+    opacity: var(--s1);
+  }
+  .wf {
+    position: absolute;
+    display: block;
+    border: 0.45cqw dashed rgb(207 192 160 / 0.6);
+    border-radius: 1cqw;
+  }
+  .wf--bar {
+    left: 4cqw;
+    right: 4cqw;
+    top: 4cqw;
+    height: 7cqw;
+  }
+  .wf--shot {
+    top: 15cqw;
+    width: 44cqw;
+    height: 31cqw;
+    background:
+      linear-gradient(
+        to top right,
+        transparent calc(50% - 0.25cqw),
+        rgb(207 192 160 / 0.35) 0 calc(50% + 0.25cqw),
+        transparent 0
+      ),
+      linear-gradient(
+        to bottom right,
+        transparent calc(50% - 0.25cqw),
+        rgb(207 192 160 / 0.35) 0 calc(50% + 0.25cqw),
+        transparent 0
+      );
+  }
+  .wf--a {
+    left: 4cqw;
+  }
+  .wf--b {
+    right: 4cqw;
+  }
+  .wf--line {
+    left: 4cqw;
+    height: 2.4cqw;
+    border-radius: 9cqw;
+  }
+  .wf--l1 {
+    top: 51cqw;
+    width: 46cqw;
+  }
+  .wf--l2 {
+    top: 56.5cqw;
+    width: 30cqw;
+  }
+  .wf--btn {
+    right: 4cqw;
+    top: 51cqw;
+    width: 20cqw;
+    height: 8cqw;
+    border-radius: 9cqw;
+  }
+
+  /* Design & Code: the finished dashboard, revealed top-down by the scan.
+     Transform only: the clip box slides down, the UI counter-slides up. */
+  .scr__clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform: translateY(calc((var(--scan) - 1) * 100%));
+  }
+  .scr__ui {
+    position: absolute;
+    inset: 0;
+    transform: translateY(calc((1 - var(--scan)) * 100%));
+    background: var(--color-cream-50);
+    color: var(--color-ink-900);
+    font-family: var(--font-sans);
+  }
+  .ui__bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 9.5cqw;
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    padding-inline: 4cqw;
+    background: var(--color-ink-900);
+    color: var(--color-cream-100);
+    font-size: 3.2cqw;
+    font-weight: 600;
+  }
+  .ui__logo {
+    width: 3cqw;
+    height: 3cqw;
+    border-radius: 50%;
+    background: var(--color-amber-400);
+    box-shadow:
+      inset 0 0 0 0.5cqw var(--color-ink-900),
+      0 0 0 0.4cqw var(--color-amber-400);
+  }
+  .ui__pr {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 2.6cqw;
+    font-weight: 500;
+    color: var(--color-cream-200);
+  }
+  .ui__shots {
+    position: absolute;
+    left: 4cqw;
+    right: 4cqw;
+    top: 13cqw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4cqw;
+  }
+  .ui__cap {
+    display: block;
+    margin-bottom: 1.2cqw;
+    font-family: var(--font-mono);
+    font-size: 2.3cqw;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-500);
+  }
+  .ui__page {
+    position: relative;
+    display: block;
+    height: 27cqw;
+    padding: 3cqw;
+    border: 0.4cqw solid var(--color-cream-300);
+    border-radius: 1.2cqw;
+    background: var(--color-cream-100);
+  }
+  .ui__ln {
+    display: block;
+    width: 78%;
+    height: 2cqw;
+    margin-bottom: 2cqw;
+    border-radius: 2cqw;
+    background: rgb(92 81 69 / 0.35);
+  }
+  .ui__ln--s {
+    width: 52%;
+  }
+  .ui__btn {
+    position: absolute;
+    left: 3cqw;
+    bottom: 3.4cqw;
+    width: 14cqw;
+    height: 5cqw;
+    border-radius: 5cqw;
+    background: var(--color-ink-900);
+  }
+  .ui__btn--moved {
+    left: 5cqw;
+  }
+  .ui__diff {
+    position: absolute;
+    left: 3.4cqw;
+    bottom: 2cqw;
+    width: 17.4cqw;
+    height: 7.8cqw;
+    border: 0.45cqw solid var(--color-mark-bad);
+    border-radius: 1cqw;
+  }
+  .ui__diff b {
+    position: absolute;
+    right: -1cqw;
+    top: -4.2cqw;
+    padding: 0.4cqw 1.2cqw;
+    border-radius: 3cqw;
+    background: var(--color-mark-bad);
+    color: var(--color-cream-50);
+    font-family: var(--font-mono);
+    font-size: 2.2cqw;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .ui__foot {
+    position: absolute;
+    left: 4cqw;
+    right: 4cqw;
+    bottom: 4.4cqw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2cqw;
+  }
+  /* the numbers only exist once there is something to measure (Measure) */
+  .ui__stats {
+    opacity: var(--s4);
+    font-size: 2.6cqw;
+    color: var(--color-ink-500);
+    white-space: nowrap;
+  }
+  .ui__stats b {
+    display: inline-block;
+    margin: 0 0.4cqw 0 1.2cqw;
+    padding: 0 1cqw;
+    border-radius: 3cqw;
+    font-family: var(--font-display);
+    font-size: 4.2cqw;
+    font-weight: 700;
+    color: var(--color-ink-900);
+    background: rgb(242 193 90 / var(--s4));
+    box-shadow: 0 0 0 0.35cqw rgb(30 24 19 / var(--s4));
+  }
+  .ui__stats b:first-child {
+    margin-left: 0;
+  }
+  .ui__ok {
+    padding: 1.3cqw 3.4cqw;
+    border: 0.4cqw solid var(--color-ink-900);
+    border-radius: 6cqw;
+    background: var(--color-amber-400);
+    box-shadow: 0 0.6cqw 0 var(--color-ink-900);
+    font-size: 2.8cqw;
+    font-weight: 600;
+  }
+
+  /* the scan line: an amber pencil line with a soft trail, only mid-sweep */
+  .scr__scan {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translateY(calc(var(--scan) * 100%));
+    opacity: min(1, calc(var(--scan) * 25), calc((1 - var(--scan)) * 25));
+  }
+  .scr__scan::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 10cqw;
+    background: linear-gradient(to top, rgb(246 197 102 / 0.3), rgb(246 197 102 / 0));
+  }
+  .scr__scan::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -0.35cqw;
+    height: 0.7cqw;
+    background: var(--color-amber-300);
+    /* a glow, so a still frame mid-sweep reads as a scan line, not a glitch */
+    box-shadow:
+      0 0 0 1px rgb(246 197 102 / 0.5),
+      0 0 10px rgb(246 197 102 / 0.7);
+  }
+
+  /* Ship: the release terminal slides up, "deployed" types out */
+  .scr__term {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 3.4cqw 5cqw 4cqw;
+    background: var(--color-night-950);
+    font-size: max(8px, 3cqw);
+    transform: translateY(calc((1 - var(--e3)) * 105%));
+  }
+  .scr__term p + p {
+    margin-top: 1cqw;
+  }
+  .scr__type {
+    position: relative;
+    display: inline-block;
+  }
+  .scr__ok {
+    color: var(--color-mark-good-night);
+    font-weight: 600;
+  }
+  .scr__cover {
+    position: absolute;
+    inset: -0.5cqw -1cqw;
+    background: rgb(7 11 22);
+    transform-origin: 100% 50%;
+    transform: scaleX(calc(1 - var(--e3)));
+  }
+
+  /* ---------------- sticky notes (§5.5) ---------------- */
+  /* stack / reduced: the notes lie on the desk, just under the monitor */
+  .hiw-notes {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px 10px;
+    margin: -28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .snote {
+    --nw: 96px;
+    position: relative;
+    width: var(--nw);
+    aspect-ratio: 1;
+    padding: 19px 9px 8px;
+    background: linear-gradient(rgb(201 128 58 / 0.12) 0 15px, transparent 15px), var(--color-sticky);
+    color: var(--color-ink-900);
+    font-family: var(--font-hand);
+    font-size: 14.5px;
+    line-height: 1.16;
+    rotate: var(--r);
+    box-shadow: var(--shadow-cast);
+    opacity: var(--live);
+    transform: translateY(calc((1 - var(--live)) * 14px)) scale(calc(0.92 + 0.08 * var(--live)));
+  }
+  .snote__text {
+    position: relative;
+    display: block;
+    overflow-wrap: break-word;
+  }
+  /* Think: an amber-pencil line draws across, then the note dims (55%) */
+  .snote--dropped {
+    opacity: calc(var(--live) * (1 - 0.45 * var(--s1)));
+  }
+  /* over the text box: a slanted line from the first line to the last */
+  .snote__strike {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  /* non-scaling stroke: Chrome lays dashes out in screen px, so the dash is
+     longer than any note is wide (not pathLength units) */
+  .snote__strike path {
+    fill: none;
+    stroke: var(--color-amber-800);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 400 400;
+    stroke-dashoffset: calc((1 - var(--s1)) * 400);
+  }
+  /* Measure: the result as an amber pill on the note's top corner */
+  /* stack / reduced: centred over the note's top edge (a chip wider than a
+     96px note never pokes past the screen edge) */
+  .snote__result {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 1;
+    padding: 4px 9px 5px;
+    border: 1.5px solid var(--color-ink-900);
+    border-radius: 999px;
+    background: var(--color-amber-400);
+    color: var(--color-ink-900);
+    box-shadow: 0 2px 0 var(--color-ink-900);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    rotate: calc(var(--r) * -1);
+    opacity: var(--s4);
+    transform: scale(calc(0.4 + 0.6 * var(--s4)));
+  }
+  /* threads only where the notes sit around the screen (camera) */
+  .hiw-threads {
+    display: none;
+  }
+
+  /* ---------------- stack frames ---------------- */
+  .hiw-frames {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0 var(--margin);
+    list-style: none;
+  }
+  .hiw-frame {
+    position: relative;
+    display: grid;
+    gap: var(--sp-5, 24px);
+    padding-block: var(--sp-5, 24px) var(--sp-7, 48px);
+  }
+  /* the dashed connector of the stepper, between one frame and the next */
+  .hiw-frame + .hiw-frame::before {
+    content: "";
+    position: absolute;
+    left: 22px;
+    top: calc(-1 * var(--sp-7, 48px) + 8px);
+    height: calc(var(--sp-7, 48px) + var(--sp-5, 24px) - 16px);
+    border-left: 2px dashed rgb(207 192 160 / 0.6);
+  }
+  .hiw-frame__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    height: 44px;
+    margin: 0 0 var(--sp-4, 16px);
+    padding: 0 18px 0 5px;
+    border: var(--pill-border);
+    border-radius: 999px;
+    background: var(--color-cream-100);
+    color: var(--color-ink-900);
+    box-shadow: var(--shadow-pill);
+  }
+  .hiw-frame__n {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--color-amber-400);
+    border: 1.5px solid var(--color-ink-900);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .hiw-frame__word {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .hiw-frame__phase {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-style: italic;
+    color: var(--color-ink-500);
+  }
+  .hiw__step-title {
+    margin: 0;
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+    letter-spacing: var(--text-h3--letter-spacing);
+    font-weight: 600;
+  }
+  .hiw__step-text {
+    margin: var(--sp-3, 12px) 0 0;
+    max-width: 46ch;
+  }
+  .hiw-frame .hiw-mon {
+    max-width: 520px;
+    margin-inline: auto;
+  }
+  @media (min-width: 48rem) {
+    .hiw-frame {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      column-gap: var(--sp-7, 48px);
+    }
+    .snote {
+      --nw: 116px;
+      font-size: 16px;
+    }
+  }
+
+  /* ---------------- index cards (§5.6) ---------------- */
+  .hiw-cards {
+    padding: var(--sp-6, 32px) var(--margin) var(--section-y);
+  }
+  .hiw-cards__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-bottom: var(--sp-7, 48px);
+  }
+  .hiw-cards__title {
+    margin: 0;
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    letter-spacing: var(--text-h2--letter-spacing);
+    font-weight: 600;
+  }
+  .hiw-cards__list {
+    display: grid;
+    gap: 28px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 40rem) {
+    .hiw-cards__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .hiw-cards__list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .icard {
+    position: relative;
+    min-height: 200px;
+    height: 100%;
+    padding: 26px 22px 24px 46px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: 3px;
+    background:
+      linear-gradient(90deg, transparent 31px, rgb(163 58 42 / 0.5) 31px 32px, transparent 32px),
+      repeating-linear-gradient(transparent 0 27px, rgb(44 76 140 / 0.12) 27px 28px), var(--color-cream-50);
+    background-position:
+      0 0,
+      0 26px,
+      0 0;
+    color: var(--color-ink-900);
+    box-shadow: 0 3px 0 rgb(30 24 19 / 0.8);
+    rotate: var(--tilt, 0deg);
+  }
+  .icard__icon {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    fill: none;
+    stroke: var(--color-ink-900);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* at least as tall as the icon beside it: the text starts below the icon */
+  .icard__title {
+    min-height: 32px;
+    margin: 0;
+    padding-right: 48px;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+  }
+  .icard__text {
+    margin: 0;
+    font-size: 16px;
+    line-height: 28px;
+    color: var(--color-ink-700);
+  }
+
+  /* ==================== the stepper (reduced + camera) ==================== */
+  .hiw-tab {
+    position: relative;
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink-900);
+    font: inherit;
+    cursor: pointer;
+    border-radius: 999px;
+  }
+  .hiw-tab:focus-visible {
+    box-shadow: none;
+  }
+  /* a tab brought into view by focus clears the sticky header (same 96px as the sections) */
+  .hiw-tab {
+    scroll-margin-top: 96px;
+  }
+  .hiw-tab__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 16px 0 7px;
+    border: 2px solid var(--color-ink-900);
+    border-radius: 999px;
+    background: var(--color-cream-100);
+    box-shadow: 0 3px 0 var(--color-ink-900);
+    white-space: nowrap;
+    transition:
+      rotate var(--dur-spring) var(--ease-spring),
+      transform var(--dur-fast) var(--ease-settle),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-settle);
+  }
+  .hiw-tab:focus-visible .hiw-tab__pill {
+    box-shadow:
+      var(--focus-ring),
+      0 3px 0 var(--color-ink-900);
+  }
+  .hiw-tab:hover .hiw-tab__pill {
+    transform: translateY(-1px);
+  }
+  .hiw-tab:active .hiw-tab__pill {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--color-ink-900);
+    transition-duration: var(--dur-instant);
+  }
+  .hiw-tab__word {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .hiw-tab__phase {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-style: italic;
+    color: var(--color-ink-500);
+  }
+  /* the step number; a check once the step is done (same width: the row never shifts) */
+  .hiw-tab__n {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid var(--color-ink-900);
+    border-radius: 50%;
+    background: var(--color-cream-50);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .hiw-tab__n svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--color-ink-900);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .hiw-tab[data-state="done"] .hiw-tab__n {
+    background: var(--color-amber-400);
+  }
+  .hiw-tab[data-state="next"] .hiw-tab__n {
+    background: transparent;
+  }
+  .hiw-tab[data-state="active"] .hiw-tab__pill {
+    background: var(--color-amber-400);
+    rotate: -3deg;
+  }
+  /* upcoming: pencilled in. A dashed cream outline on a dark fill (it can sit
+     over the lit room art), no shadow; cream-200 / mist-300 text on night
+     (≥ 9:1 on night-900). Same 2px border: the row never shifts. */
+  .hiw-tab[data-state="next"] .hiw-tab__pill {
+    background: rgb(13 19 38 / 0.82);
+    border-style: dashed;
+    border-color: var(--color-cream-300);
+    box-shadow: none;
+    color: var(--color-cream-200);
+  }
+  .hiw-tab[data-state="next"] .hiw-tab__phase {
+    color: var(--color-mist-300);
+  }
+  .hiw-tab[data-state="next"] .hiw-tab__n {
+    border-color: var(--color-cream-300);
+    color: var(--color-cream-200);
+  }
+  /* the focus ring wins over every state's own shadow (after them on purpose) */
+  .hiw-tab[data-state]:focus-visible .hiw-tab__pill {
+    box-shadow:
+      var(--focus-ring),
+      0 3px 0 var(--color-ink-900);
+  }
+  .hiw-tab[data-state="next"]:focus-visible .hiw-tab__pill {
+    box-shadow: var(--focus-ring);
+  }
+  .hiw__tabs {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+  }
+  /* the dashed connectors between pills (§5.14: 24px, cream-300 at 60%) */
+  .hiw-tab + .hiw-tab::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: 24px;
+    border-top: 2px dashed rgb(207 192 160 / 0.6);
+  }
+
+  /* the ring is the box-shadow below; the transparent outline shows in forced colors */
+  .hiw__tabpanel {
+    outline: 2px solid transparent;
+    outline-offset: 4px;
+  }
+  .hiw__tabpanel:focus-visible {
+    border-radius: 6px;
+    box-shadow:
+      0 0 0 4px var(--color-night-800),
+      0 0 0 6px var(--color-amber-300);
+  }
+  .hiw__count {
+    margin: 0 0 var(--sp-3, 12px);
+  }
+  /* every panel shares one cell: the box keeps the tallest height (no jump between steps) */
+  .hiw__panels {
+    grid-template-areas: "p";
+  }
+  .hiw__tabpanel[data-off] {
+    visibility: hidden;
+  }
+  .hiw__panels > .hiw__tabpanel {
+    grid-area: p;
+  }
+
+  /* ---------------- reduced: tabs + one static monitor ----------------
+     By media query, not html[data-motion]: the layout must already be right
+     when RoomMotion restores the scroll on a mode switch (it runs before
+     MotionProvider updates the attribute). Without JS, a <noscript> style in
+     HowIWorkScene puts the stacked frames back. */
+  @media (prefers-reduced-motion: reduce) {
+    .scene--hiw .hiw {
+      display: grid;
+      gap: var(--sp-6, 32px);
+      padding: 0 0 var(--sp-6, 32px);
+    }
+    .scene--hiw .hiw__head {
+      padding-bottom: 0;
+    }
+    /* one row; on narrow screens it scrolls sideways (connectors stay between
+       pills), the edges fade so a cut pill reads as "more this way" */
+    .scene--hiw .hiw__tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 8px var(--margin) 12px;
+      scroll-padding-inline: 28px;
+      scrollbar-width: thin;
+    }
+    .scene--hiw .hiw__panels {
+      display: grid;
+      padding-inline: var(--margin);
+    }
+    .scene--hiw .hiw-stage--live {
+      display: block;
+      padding-inline: var(--margin);
+    }
+    .hiw-stage--live .hiw-mon {
+      max-width: 520px;
+      margin-inline: auto;
+    }
+    .scene--hiw .hiw-frames {
+      display: none;
+    }
+  }
+  /* reduced: with the phases the row overflows (768), scrolls a lot (375) or
+     wraps beside the monitor (wide): the phase goes from the pills (still read
+     out: visually hidden, not removed; the panel shows "Step n of 5 · phase") */
+  @media (prefers-reduced-motion: reduce) {
+    .scene--hiw .hiw__tabs .hiw-tab__phase {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .scene--hiw .hiw__tabs .hiw-tab__pill {
+      padding-right: 18px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) and (max-width: 47.99rem) {
+    .scene--hiw .hiw__tabs {
+      mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 28px), transparent);
+    }
+    /* the monitor right under the tabs: the change a tab makes is in view */
+    .scene--hiw .hiw-stage--live {
+      order: 1;
+    }
+    .scene--hiw .hiw__panels {
+      order: 2;
+    }
+  }
+  /* reduced, wide: head, pills and step text on the left, the monitor beside
+     them from the top (the change a tab makes is in view, not below the fold) */
+  @media (prefers-reduced-motion: reduce) and (min-width: 64rem) {
+    .scene--hiw .hiw {
+      grid-template-columns: minmax(0, 1fr) 440px;
+      grid-template-rows: auto auto 1fr;
+      column-gap: var(--sp-7, 48px);
+      row-gap: var(--sp-6, 32px);
+      max-width: calc(var(--max-page) + 2 * var(--margin));
+      margin-inline: auto;
+      padding-inline: var(--margin);
+    }
+    .scene--hiw .hiw__head {
+      grid-column: 1;
+      grid-row: 1;
+      padding-inline: 0;
+    }
+    .scene--hiw .hiw__tabs {
+      grid-column: 1;
+      grid-row: 2;
+      /* room for the focus ring inside the scroller, the pills still on the text edge */
+      margin-inline: -8px;
+      padding-inline: 8px;
+    }
+    .scene--hiw .hiw__panels {
+      grid-column: 1;
+      grid-row: 3;
+      align-self: start;
+      padding-inline: 0;
+    }
+    .scene--hiw .hiw-stage--live {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      align-self: start;
+      margin-top: var(--section-y);
+      padding: 0;
+    }
+    .hiw-stage--live .hiw-mon {
+      max-width: none;
+    }
+    .scene--hiw .hiw-cards {
+      max-width: calc(var(--max-page) + 2 * var(--margin));
+      margin-inline: auto;
+    }
+  }
+
+  /* ==================== CAMERA (CAMERA_QUERY, see room.css) ==================== */
+  @media (min-width: 64rem) and (min-height: 40rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    /* the section is --len screens (room.css); the pinned part is --steps of them
+       (sceneUnit() in lib/room/world.ts), the cards take the rest */
+    .scene--hiw {
+      display: flex;
+      flex-direction: column;
+    }
+    .hiw__track {
+      position: relative;
+      flex: none;
+      height: calc(var(--steps) * max(100svh, 62.5vw));
+    }
+    .hiw-frames {
+      display: none;
+    }
+    .scene--hiw .scene__hold.hiw {
+      --nw: clamp(120px, 10.4vw, 156px);
+      display: grid;
+      /* rows: space, head, step text, space, pills */
+      grid-template-columns: min(25rem, 31vw) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr) auto;
+      column-gap: clamp(32px, 3.4vw, 56px);
+      padding: 84px max(var(--margin), calc((100vw - var(--max-page)) / 2)) clamp(18px, 3.4svh, 34px);
+    }
+    /* the night panel (scene__panel: background, fade on --out) behind head + step text */
+    .scene--hiw .hiw__box {
+      display: block;
+      grid-column: 1;
+      grid-row: 2 / 4;
+      align-self: stretch;
+      width: auto;
+      margin: 0;
+      padding: 0;
+    }
+    .scene--hiw .hiw__head,
+    .scene--hiw .hiw__panels {
+      --pad: clamp(24px, 2.4vw, 36px);
+      position: relative;
+      grid-column: 1;
+      opacity: calc(1 - var(--out, 0));
+    }
+    .scene--hiw .hiw__head {
+      grid-row: 2;
+      padding: clamp(24px, 3.6svh, 36px) var(--pad) 0;
+    }
+    .scene--hiw .scene__title {
+      font-size: clamp(30px, 2.6vw, 40px);
+    }
+    .scene--hiw .hiw__lede {
+      margin-top: 14px;
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+    }
+    .scene--hiw .hiw__panels {
+      grid-row: 3;
+      display: grid;
+      margin: clamp(18px, 3svh, 28px) var(--pad) 0;
+      padding: clamp(16px, 2.6svh, 24px) 0 clamp(24px, 3.6svh, 36px);
+      border-top: 1px solid var(--color-night-600);
+    }
+    .scene--hiw .hiw__tabs {
+      position: relative;
+      z-index: 2;
+      grid-column: 1 / -1;
+      grid-row: 5;
+      margin-top: clamp(12px, 2svh, 22px);
+      display: flex;
+      flex-wrap: nowrap;
+      /* from the panel's left edge: the row reads on from the step text */
+      justify-content: flex-start;
+      /* gone before the hold has scrolled far (RoomMotion --exit) or the camera
+         has turned far (--out): never sweeping over the monitor */
+      opacity: max(0, 1 - max(var(--exit, 0), var(--out, 0) * 4));
+    }
+
+    /* the stage = the screen's box; the art behind it is the live world */
+    .scene--hiw .hiw-stage--live {
+      grid-column: 2;
+      grid-row: 1 / 5;
+      display: block;
+      justify-self: center;
+      align-self: center;
+      /* room for a note each side plus >= 24px to the panel and the edge */
+      width: min(540px, 100% - 2 * var(--nw) - 48px, (100svh - 250px) * 1.16);
+      aspect-ratio: 220 / 146;
+      margin-bottom: 6svh;
+      z-index: 1;
+      /* the screen and its notes switch off as the hold leaves (--exit) and the
+         camera turns to About (--out), all within the first quarter of the move */
+      opacity: max(0, 1 - max(var(--exit, 0), var(--out, 0) * 4));
+    }
+    .hiw-stage--live .hiw-mon {
+      position: absolute;
+      inset: 0;
+    }
+    .hiw-stage--live .hiw-mon__art {
+      display: none;
+    }
+    .hiw-stage--live .scr {
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+    /* the notes, stuck on the bezel and the wall around the screen */
+    .hiw-stage--live .hiw-notes {
+      position: absolute;
+      inset: 0;
+      display: block;
+      padding: 0;
+    }
+    .hiw-stage--live .snote {
+      --nw: inherit;
+      position: absolute;
+      padding: 26px 12px 12px;
+      background: linear-gradient(rgb(201 128 58 / 0.12) 0 20px, transparent 20px), var(--color-sticky);
+      font-size: clamp(16px, 1.36vw, 20px);
+    }
+    .hiw-stage--live .snote--0 {
+      right: calc(100% + 2px);
+      top: -16%;
+    }
+    .hiw-stage--live .snote--1 {
+      right: calc(100% + 14px);
+      top: 40%;
+    }
+    .hiw-stage--live .snote--2 {
+      left: calc(100% + 6px);
+      top: -20%;
+    }
+    .hiw-stage--live .snote--3 {
+      left: calc(100% + 16px);
+      top: 28%;
+    }
+    .hiw-stage--live .snote--4 {
+      left: calc(100% + 2px);
+      top: 74%;
+    }
+    /* around the screen: the pill on a top corner (left notes: their right one) */
+    .hiw-stage--live .snote__result {
+      left: auto;
+      right: -12px;
+      translate: none;
+    }
+    /* right-hand notes: the pill on the corner facing the screen */
+    .hiw-stage--live :is(.snote--2, .snote--3, .snote--4) .snote__result {
+      right: auto;
+      left: -14px;
+    }
+    /* Measure: threads from the result pills to the numbers on the screen
+       (over the screen, under the notes; stage %, see HowIWorkScene) */
+    .hiw-threads {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      opacity: var(--s4);
+    }
+    /* non-scaling stroke: dashes are laid out in screen px, longer than any thread */
+    .hiw-threads path {
+      fill: none;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+      stroke-dasharray: 1200 1200;
+      stroke-dashoffset: calc((1 - var(--s4)) * 1200);
+    }
+    .hiw-threads__case {
+      stroke: var(--color-ink-900);
+      stroke-width: 4.5;
+    }
+    .hiw-threads__line {
+      stroke: var(--color-amber-400);
+      stroke-width: 2;
+    }
+
+    .hiw-cards {
+      position: relative;
+      z-index: 2;
+      width: min(100% - 2 * var(--margin), var(--max-page));
+      margin: auto;
+      padding: 44px 40px 52px;
+      border-radius: var(--radius-panel, 20px);
+      background: var(--color-night-800);
+      box-shadow:
+        0 0 0 1px rgb(239 230 210 / 0.06),
+        0 24px 60px -24px rgb(7 11 22 / 0.9);
+    }
+  }
+
+  /* camera at 1024–1199: smaller notes (the screen keeps a usable size) */
+  @media (min-width: 64rem) and (max-width: 74.99rem) and (min-height: 40rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .scene--hiw .scene__hold.hiw {
+      --nw: 112px;
+    }
+    .hiw-stage--live .snote {
+      padding: 24px 10px 10px;
+      font-size: 15px;
+    }
+  }
+  /* camera at 1024–1279 or short: drop the lede, tighter pills */
+  @media (min-width: 64rem) and (max-width: 79.99rem) and (min-height: 40rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .scene--hiw .hiw__lede {
+      display: none;
+    }
+    .hiw__tabs {
+      gap: 12px 16px;
+    }
+    .hiw-tab + .hiw-tab::before {
+      width: 16px;
+    }
+    .hiw-tab__pill {
+      padding: 0 12px 0 6px;
+      gap: 6px;
+    }
+  }
+  @media (min-width: 64rem) and (min-height: 40rem) and (max-height: 50rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .scene--hiw .hiw__lede {
+      display: none;
+    }
+  }
+
+  /* ==================== motion (not reduced) ==================== */
+  @media (prefers-reduced-motion: no-preference) {
+    .scr__brief,
+    .scr__wire {
+      transition: opacity 360ms var(--ease-out);
+    }
+    .scr__term {
+      transition: transform var(--dur-spring) var(--ease-settle);
+    }
+    /* types out after the terminal is up */
+    .scr__cover {
+      transition: transform 900ms steps(22, end) 380ms;
+    }
+    .ui__stats b {
+      transition:
+        background-color var(--dur-fast) var(--ease-out) 300ms,
+        box-shadow var(--dur-fast) var(--ease-out) 300ms;
+    }
+    .snote {
+      transition:
+        opacity 300ms var(--ease-out),
+        transform var(--dur-spring) var(--ease-spring);
+      transition-delay: calc(var(--i) * 60ms);
+    }
+    /* the line draws (400ms), then the note dims */
+    .snote--dropped {
+      transition:
+        opacity 300ms var(--ease-out) 380ms,
+        transform var(--dur-spring) var(--ease-spring) calc(var(--i) * 60ms);
+    }
+    .snote__strike path {
+      transition: stroke-dashoffset 400ms var(--ease-settle);
+    }
+    .snote__result {
+      transition:
+        opacity 160ms var(--ease-out),
+        transform var(--dur-spring) var(--ease-spring);
+      transition-delay: calc(240ms + var(--i) * 80ms);
+    }
+    .hiw-threads {
+      transition: opacity 160ms var(--ease-out) 300ms;
+    }
+    .hiw-threads path {
+      transition: stroke-dashoffset 600ms var(--ease-settle) calc(320ms + var(--i) * 100ms);
+    }
+    .ui__stats {
+      transition: opacity 300ms var(--ease-out) 200ms;
+    }
+    .hiw__tabpanel:not([data-off]) {
+      animation: hiw-in 360ms var(--ease-settle);
+    }
+  }
+  @keyframes hiw-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+}
+
+/* Camera: once the hold has scrolled away the pills and the screen are faded
+   out (--exit); they must not take a click or a hover there either. Tabs stay
+   focusable (a focused tab brings the camera back, RoomMotion). */
+.hiw[data-gone] :is(.hiw__tabs, .hiw-stage--live) {
+  pointer-events: none;
+}
+
+/* Camera mode with JS: the notes go up when the camera arrives (no JS: always shown). */
+html[data-motion="camera"] .hiw:not([data-live]) {
+  --live: 0;
+}
+
+@media (forced-colors: active) {
+  .hiw-threads,
+  .scr__scan {
+    display: none;
+  }
+}
