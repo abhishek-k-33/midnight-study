@@ -2,6 +2,7 @@ import type { NAV } from "@/components/chrome/nav";
 import type { Project } from "@/lib/content";
 import type { Site } from "@/lib/content/schemas";
 import { HeroCopy, HeroFrame } from "./Hero";
+import { HowIWorkScene } from "./HowIWorkScene";
 import { RoomMotion } from "./RoomMotion";
 import { Scene, type SceneCopy } from "./Scene";
 import { StatementScene } from "./StatementScene";
@@ -11,15 +12,7 @@ import { WorldBackdrop, WorldDefs } from "./WorldArt";
 type NavId = (typeof NAV)[number]["id"];
 
 /** Placeholder copy for the scenes that arrive in later milestones. */
-const COPY: Record<Exclude<NavId, "work">, SceneCopy> = {
-  "how-i-work": {
-    n: 2,
-    a: "How I work.",
-    b: "One real project, five phases.",
-    text: "Listen, think, design and code, ship, measure. The monitor on the desk will show it step by step.",
-    href: "/quick#q-statement-title",
-    m: 3,
-  },
+const COPY: Record<Exclude<NavId, "work" | "how-i-work">, SceneCopy> = {
   about: {
     n: 3,
     a: "About.",
@@ -46,7 +39,7 @@ const COPY: Record<Exclude<NavId, "work">, SceneCopy> = {
   },
 };
 
-const ORDER = ["how-i-work", "about", "skills", "contact"] as const;
+const ORDER = ["about", "skills", "contact"] as const;
 
 /**
  * The room (DESIGN.md §4.4): one world, seven scenes in page order.
@@ -59,7 +52,8 @@ const ORDER = ["how-i-work", "about", "skills", "contact"] as const;
  *                     the camera. Stack / reduced: just the hero vignette.
  *    StatementScene   section #statement
  *    WorkScene        #work: the project chessboard (milestone 3)
- *    Scene × 4        #how-i-work … #contact (placeholders; vignettes in stack mode)
+ *    HowIWorkScene    #how-i-work: the stepper on the desk monitor (milestone 3b)
+ *    Scene × 3        #about … #contact (placeholders; vignettes in stack mode)
  *    RoomMotion       the scroll brain (client)
  *
  * The DOM order is the reading order in every mode.
@@ -79,6 +73,7 @@ export function Room({ site, projects }: { site: Site; projects: Project[] }) {
       </div>
       <StatementScene parts={site.statement} />
       <WorkScene projects={projects} />
+      <HowIWorkScene />
       {ORDER.map((id) => (
         <Scene key={id} id={id} copy={COPY[id]} />
       ))}

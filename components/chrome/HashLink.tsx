@@ -23,14 +23,52 @@ export function focusTarget(id: string) {
 
 /** The pending afterHash loop: a newer click cancels the older one. */
 let pending = 0;
+/** Stops listening for the visitor taking over (see afterHash). */
+let unhook = () => {};
+const SCROLL_KEYS = new Set(["Home", "End", "PageUp", "PageDown", " ", "ArrowUp", "ArrowDown"]);
 
-/** Run `fn` once the URL shows `#id` (the router pushes the entry a moment after the click). */
+/**
+ * Run `fn` once the URL shows `#id` (the router pushes the entry a moment after
+ * the click). If the visitor scrolls first (wheel, touch, a scroll key), they
+ * have taken over: the pending glide is dropped, so it cannot override them.
+ */
 function afterHash(id: string, fn: () => void) {
   cancelAnimationFrame(pending);
+  unhook();
   const start = performance.now();
+  // The visitor took over: no glide, but focus still moves to the target once
+  // the hash lands (without scrolling), as a native fragment link would.
+  const drop = () => {
+    cancelAnimationFrame(pending);
+    unhook();
+    const focusLater = () => {
+      if (location.hash === `#${id}` || performance.now() - start > 1000) {
+        pending = 0;
+        document.getElementById(id)?.focus({ preventScroll: true });
+      } else pending = requestAnimationFrame(focusLater);
+    };
+    focusLater();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (
+      SCROLL_KEYS.has(e.key) &&
+      !(e.target as Element | null)?.closest("input, textarea, select, [contenteditable], [role=tablist]")
+    )
+      drop();
+  };
+  window.addEventListener("wheel", drop, { capture: true, passive: true });
+  window.addEventListener("touchstart", drop, { capture: true, passive: true });
+  window.addEventListener("keydown", onKey, true);
+  unhook = () => {
+    window.removeEventListener("wheel", drop, true);
+    window.removeEventListener("touchstart", drop, true);
+    window.removeEventListener("keydown", onKey, true);
+    unhook = () => {};
+  };
   const wait = () => {
     if (location.hash === `#${id}` || performance.now() - start > 1000) {
       pending = 0;
+      unhook();
       fn();
     } else pending = requestAnimationFrame(wait);
   };

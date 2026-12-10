@@ -9,9 +9,11 @@ import { HandNote } from "@/components/content/HandNote";
 import { LevelBar } from "@/components/content/LevelBar";
 import { Mdx } from "@/components/content/Mdx";
 import { PlaceholderTag } from "@/components/content/PlaceholderTag";
+import { PrincipleCard } from "@/components/content/PrincipleCard";
 import { ResultChip } from "@/components/content/ResultChip";
 import { Statement } from "@/components/content/Statement";
 import { TwoTone } from "@/components/content/TwoTone";
+import { howNotes, howPrinciples, howSteps } from "@/content/how-i-work";
 import { PIECE_INFO, type Square } from "@/lib/chess";
 import {
   LEVEL_WORDS,
@@ -181,12 +183,85 @@ export default function QuickPage() {
             </div>
           </Panel>
 
+          {/* ---------- How I work ---------- */}
+          <Panel id="q-how-i-work" labelledBy="q-how-i-work-title">
+            <div className="py-(--section-y)">
+              <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
+                <div className="lg:col-span-5">
+                  <SectionNumber n={2} />
+                  <TwoTone
+                    id="q-how-i-work-title"
+                    a="How I work."
+                    b="One real project, five phases."
+                    className="text-display-l"
+                  />
+                </div>
+                <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
+                  <p className="max-w-[46ch] text-body text-mist-300">
+                    In the room this plays on the desk monitor. The project is the Queen, the visual regression
+                    testing tool.
+                  </p>
+                  <PlaceholderTag className="mt-4">Placeholder copy</PlaceholderTag>
+                </div>
+              </div>
+
+              <ol className="mt-16 border-t hairline md:mt-20">
+                {howSteps.map((s, k) => (
+                  <li
+                    key={s.id}
+                    className="grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-2 border-b hairline py-7 md:grid-cols-[3rem_minmax(0,4fr)_minmax(0,7fr)] md:gap-x-6"
+                  >
+                    <p className="pt-1 font-mono text-[13px] font-medium tabular-nums text-amber-400">{pad2(k + 1)}</p>
+                    <h3 className="text-h3 font-semibold text-cream-100">
+                      {s.word} <span className="font-normal italic text-mist-400">· {s.phase}</span>
+                    </h3>
+                    <div className="col-start-2 md:col-start-3 md:row-start-1">
+                      <p className="font-semibold text-cream-100">{s.title}</p>
+                      <p className="mt-1 max-w-[60ch] text-body text-mist-300">{s.text}</p>
+                      {k === 0 && (
+                        <ul className="mt-3 flex flex-wrap gap-2" aria-label="First ideas">
+                          {howNotes.map((n) => (
+                            <li key={n.id} className="rounded-[4px] bg-sticky px-3 py-1.5 font-hand text-[17px] text-ink-900">
+                              {n.text}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {k === 4 && (
+                        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-small text-mist-300" aria-label="Results">
+                          {howNotes
+                            .filter((n): n is (typeof howNotes)[number] & { result: string } => "result" in n)
+                            .map((n) => (
+                              <li key={n.id}>
+                                {n.text}: <span className="font-semibold text-amber-400">{n.result}</span>
+                              </li>
+                            ))}
+                        </ul>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              <h3 id="q-hiw-principles" className="mt-16 text-h3 font-semibold text-cream-100">
+                Four rules I keep on the desk
+              </h3>
+              <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-labelledby="q-hiw-principles">
+                {howPrinciples.map((p) => (
+                  <li key={p.title}>
+                    <PrincipleCard principle={p} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Panel>
+
           {/* ---------- About ---------- */}
           <Panel id="q-about" labelledBy="q-about-title">
             <div className="py-(--section-y)">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
-                  <SectionNumber n={2} />
+                  <SectionNumber n={3} />
                   <TwoTone
                     id="q-about-title"
                     a="About."
@@ -231,7 +306,7 @@ export default function QuickPage() {
             <div className="py-(--section-y)">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
-                  <SectionNumber n={3} />
+                  <SectionNumber n={4} />
                   <TwoTone id="q-skills-title" a="Skills." b="Languages I speak." className="text-display-l" />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
@@ -307,7 +382,7 @@ export default function QuickPage() {
             <div className="py-(--section-y)">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
-                  <SectionNumber n={4} />
+                  <SectionNumber n={5} />
                   <TwoTone id="q-contact-title" a="Your move." className="text-display-l" />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">

@@ -501,6 +501,10 @@ html.lenis body {
       display: block;
       /* px per world unit: cover-fit of the 1440 × 900 frame (= unitPx() in lib/room/world.ts) */
       --wu: max(calc(100vw / 1440), calc(100svh / 900));
+      /* seated HTML (the board, the How I work stage) is moved with transforms
+         toward spots that can lie off screen: never let that scroll the page
+         sideways (clip, not hidden: no scroll container, sticky still works) */
+      overflow-x: clip;
       --cx: 0;
       --cy: 0;
       --cw: 1440;
@@ -598,6 +602,11 @@ html.lenis body {
     }
     .hero__token--wide {
       display: block;
+    }
+    /* the tokens belong to the hero shot: gone once the camera leaves it
+       (else they float beside the monitor in How I work) */
+    .hero__tokens {
+      opacity: calc(1 - var(--away, 0));
     }
     .room-note {
       --nx: var(--nx-w);

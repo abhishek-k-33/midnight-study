@@ -3,12 +3,14 @@
 import { useEffect, useRef } from "react";
 import { useMotion } from "@/components/motion/MotionProvider";
 import { REDUCED_QUERY, resolveMode, WIDE_QUERY, type MotionMode } from "@/lib/motion/modes";
+import { scanAt, stepAt, stepScrollY } from "@/lib/room/steps";
 import {
   buildLegs,
   clamp01,
   HEADER_PX,
   inView,
   SCENES,
+  SCREEN_SEAT,
   sceneUnit,
   settle,
   smooth,
@@ -17,6 +19,7 @@ import {
   viewAt,
   type Free,
   type Leg,
+  type Seat,
   type SceneId,
 } from "@/lib/room/world";
 
@@ -42,11 +45,16 @@ import {
  *   is-moving      will-change only while the camera travels
  * On each scene: --out (0 → 1) fades its panel as the camera leaves for the next one;
  *   --in (0 → 1) fades its text-side scrim in as it arrives.
- * The board (camera mode): stands on the side table. While the camera travels to
- *   and away from it, a transform keeps it on the tabletop (it moves and scales
- *   with the world instead of fading over the desk), and it tilts up from lying
- *   back 50° to facing the visitor as the camera arrives (§8.3). --lit on it:
- *   the lamp's light on the squares (0 → 1 with the arrival).
+ * Seated elements (camera mode): HTML that stands on a spot in the world.
+ *   The board stands on the side table; the How I work stage (its screen and
+ *   the sticky notes) sits on the desk monitor's screen. While the camera
+ *   travels to and away from them, a transform keeps them on that spot (they
+ *   move and scale with the world instead of floating over it). The board also
+ *   tilts up from lying back 50° to facing the visitor as the camera arrives
+ *   (§8.3); --lit on it: the lamp's light on the squares (0 → 1 with the arrival).
+ * How I work (camera mode, §5.14): on its hold, data-step (0–4) from the scroll
+ *   through the pinned track, --scan (the Design & Code scan line, 0 → 1) and
+ *   data-live (the camera has arrived: the notes go up). StepTabs reads data-step.
  * On <html>: data-mero = asleep | awake (header avatar eyes, §5.1).
  * Mero is she/her.
  */
@@ -59,7 +67,7 @@ const MERO_WORLD = { x: 1664, y: 1094 } as const;
  * reduced motion switched on/off): the page height differs per mode, so the
  * new mode scrolls back to the same scene and progress through it.
  */
-let place: { mode: MotionMode; scene: number; f: number; at: number } | null = null;
+let place: { mode: MotionMode; scene: number; f: number; step?: number; at: number } | null = null;
 
 export function RoomMotion() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -77,20 +85,67 @@ export function RoomMotion() {
     const sections = SCENES.map((s) => room.querySelector<HTMLElement>(`[data-scene="${s.id}"]`));
     const panels = sections.map((s) => s?.querySelector<HTMLElement>(".scene__panel, .paper-sheet") ?? null);
 
-    // where the visitor is, in this mode's layout (for the next mode, see `place`)
-    const workI = SCENES.findIndex((s) => s.id === "work");
-    const work = sections[workI];
-    const board = work?.querySelector<HTMLElement>(".work__board") ?? null;
-    const boardFrame = board?.querySelector<HTMLElement>(".cboard__frame") ?? null;
-    const hold = work?.querySelector<HTMLElement>(".scene__hold") ?? null;
-    /** the board's bottom-centre while held (px, viewport) + the hold geometry */
-    let seat: { x: number; y: number; w: number } | undefined;
-    let holdGeo = { stuck: 0, off: 0, h: 0, secTop: 0, secH: 0 };
+    /**
+     * HTML seated on a world spot (see the header). `frame`: the part whose
+     * bottom-centre sits on `world`; `hold`: its sticky parent.
+     */
+    interface Seated {
+      i: number;
+      el: HTMLElement;
+      frame: HTMLElement;
+      hold: HTMLElement;
+      world: Seat;
+      tilt: boolean;
+      /** bottom-centre of `frame` while held (px, viewport) */
+      seat?: Seat;
+      geo: { stuck: number; off: number; h: number; secTop: number; secH: number };
+    }
+    const seated: Seated[] = [];
+    const seatOn = (
+      id: SceneId,
+      el: Element | null | undefined,
+      frame: string,
+      hold: string,
+      world: Seat,
+      tilt: boolean,
+    ) => {
+      const i = SCENES.findIndex((s) => s.id === id);
+      const f = el?.querySelector<HTMLElement>(frame);
+      const h = el?.closest<HTMLElement>(hold);
+      if (el instanceof HTMLElement && f && h)
+        seated.push({
+          i,
+          el,
+          frame: f,
+          hold: h,
+          world,
+          tilt,
+          geo: { stuck: 0, off: 0, h: 0, secTop: 0, secH: 0 },
+        });
+    };
+    const sceneEl = (id: SceneId) => sections[SCENES.findIndex((s) => s.id === id)];
+    seatOn(
+      "work",
+      sceneEl("work")?.querySelector(".work__board"),
+      ".cboard__frame",
+      ".scene__hold",
+      TABLE_SEAT,
+      true,
+    );
+    // How I work: the pinned hold inside its track, the stage seated on the monitor
+    const hiwI = SCENES.findIndex((s) => s.id === "how-i-work");
+    const hiwHold = sections[hiwI]?.querySelector<HTMLElement>(".hiw") ?? null;
+    const hiwTrack = hiwHold?.parentElement ?? null;
+    seatOn("how-i-work", hiwHold?.querySelector(".hiw-stage--live"), ".scr", ".hiw", SCREEN_SEAT, false);
+    let hiwTrackAt = { top: 0, span: 1 };
 
     let marks: { top: number; h: number }[] = [];
+    let hiwMarks: { cards: number; frames: number[] } = { cards: Infinity, frames: [] };
     let markedAt = "";
-    /** where the visitor is, once this run has seen it in its own layout */
-    let last: { scene: number; f: number } | null = null;
+    /** where the visitor is, once this run has seen it in its own layout
+     *  (step: in How I work's steps, the one on screen; the layouts differ so
+     *  much per mode that a fraction of the section would land on another) */
+    let last: { scene: number; f: number; step?: number } | null = null;
     let resizedAt = 0;
     const size = () => `${window.innerWidth}x${window.innerHeight}`;
     // Is this effect's mode still the page's mode? The viewport (and the CSS
@@ -105,6 +160,15 @@ export function RoomMotion() {
       marks = sections.map((s) =>
         s ? { top: s.getBoundingClientRect().top + y, h: s.offsetHeight } : { top: 0, h: 1 },
       );
+      // How I work: where its cards and (stack) its frames start, page px
+      const sec = sections[hiwI];
+      const cards = sec?.querySelector(".hiw-cards");
+      hiwMarks = {
+        cards: cards ? cards.getBoundingClientRect().top + y : Infinity,
+        frames: sec
+          ? [...sec.querySelectorAll(".hiw-frame")].map((f) => f.getBoundingClientRect().top + y)
+          : [],
+      };
     };
     const track = (y: number) => {
       // The viewport may already have changed (and with it the layout, maybe the
@@ -119,12 +183,53 @@ export function RoomMotion() {
       });
       const m = marks[scene];
       // progress through its hold (0 for a section shorter than the screen)
-      last = { scene, f: m.h > vh ? clamp01((y - m.top) / (m.h - vh)) : 0 };
+      last = {
+        scene,
+        f: m.h > vh ? clamp01((y - m.top) / (m.h - vh)) : 0,
+        step: scene === hiwI ? hiwStepNow(y) : undefined,
+      };
+    };
+    /** How I work: the step on screen at scroll y (undefined once the cards are
+     *  up); from the cached marks, no layout reads per frame */
+    const hiwStepNow = (y: number) => {
+      const vh = window.innerHeight;
+      if (!hiwHold || hiwMarks.cards - y < 0.5 * vh) return undefined;
+      if (mode !== "stack") return Number(hiwHold.dataset.step) || 0;
+      let k = 0;
+      hiwMarks.frames.forEach((top, i) => {
+        if (top - y <= 0.4 * vh) k = i;
+      });
+      return k;
+    };
+    /** the step to carry into the next mode: a tab can change it without a scroll */
+    const keptStep = () =>
+      last?.step !== undefined && mode !== "stack" && hiwHold
+        ? Number(hiwHold.dataset.step) || 0
+        : last?.step;
+    /** How I work: the scroll spot that shows step k in this mode's layout */
+    const hiwStepY = (k: number) => {
+      const sec = sections[hiwI]!;
+      const Y = window.scrollY;
+      if (mode === "camera" && hiwTrack) {
+        const top = hiwTrack.getBoundingClientRect().top + Y;
+        return stepScrollY(k, top, hiwTrack.offsetHeight - window.innerHeight);
+      }
+      if (mode === "stack") {
+        const fr = sec.querySelectorAll(".hiw-frame")[k];
+        if (fr) return fr.getBoundingClientRect().top + Y - HEADER_PX - 16;
+      }
+      // reduced: the section top (head, tabs and the frame below them)
+      return sec.getBoundingClientRect().top + Y - (parseFloat(getComputedStyle(sec).scrollMarginTop) || 0);
     };
     const restore = () => {
       if (!place || place.mode === mode || performance.now() - place.at > 1500 || !live()) return;
       const el = sections[place.scene];
-      if (el) {
+      if (el && place.scene === hiwI && place.step !== undefined && hiwHold) {
+        // keep the step itself (Q2): the hold carries it into reduced; camera
+        // scrolls to its spot in the track; stack to its frame
+        hiwHold.dataset.step = String(place.step);
+        window.scrollTo({ top: hiwStepY(place.step), behavior: "instant" });
+      } else if (el) {
         const top = el.getBoundingClientRect().top + window.scrollY;
         const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
         const hold = Math.max(0, el.offsetHeight - window.innerHeight);
@@ -161,13 +266,29 @@ export function RoomMotion() {
       mark();
       track(window.scrollY);
       const onStill = () => track(window.scrollY);
+      // Re-measure once a resize (or a layout change such as fonts loading) has
+      // settled, so tracking and the remembered step do not freeze on old marks.
+      let remark = 0;
       const onStillResize = () => {
         resizedAt = performance.now();
+        clearTimeout(remark);
+        remark = window.setTimeout(() => {
+          mark();
+          track(window.scrollY);
+        }, 450);
       };
+      let observed = false;
+      const ro = new ResizeObserver(() => {
+        if (observed) onStillResize();
+        observed = true; // the first callback is the initial size, already marked
+      });
+      ro.observe(room);
       window.addEventListener("scroll", onStill, { passive: true });
       window.addEventListener("resize", onStillResize);
       return () => {
-        if (last) place = { mode, ...last, at: performance.now() };
+        if (last) place = { mode, ...last, step: keptStep(), at: performance.now() };
+        clearTimeout(remark);
+        ro.disconnect();
         window.removeEventListener("scroll", onStill);
         window.removeEventListener("resize", onStillResize);
         delete room.dataset.pose;
@@ -201,6 +322,8 @@ export function RoomMotion() {
       tops = sections.map((s) => (s ? s.getBoundingClientRect().top + y : 0));
       heroLen = sections[0]?.offsetHeight ?? vh;
       mark();
+      if (hiwTrack)
+        hiwTrackAt = { top: hiwTrack.getBoundingClientRect().top + y, span: hiwTrack.offsetHeight - vh };
       if (camera) {
         // the real panel edges (they do not move horizontally while held)
         const frees: (Free | undefined)[] = panels.map((p, i) => {
@@ -210,51 +333,79 @@ export function RoomMotion() {
             ? { l: r.right, r: vw, t: HEADER_PX, b: vh }
             : { l: 0, r: r.left, t: HEADER_PX, b: vh };
         });
-        // the board's spot while held, measured without its transform
-        if (board && boardFrame && hold && work && frees[workI]) {
-          board.style.transform = "";
-          const f = boardFrame.getBoundingClientRect();
-          const b = board.getBoundingClientRect();
-          const h = hold.getBoundingClientRect();
-          const sec = work.getBoundingClientRect();
-          const stuck = parseFloat(getComputedStyle(hold).top) || 0;
-          holdGeo = { stuck, off: h.top - sec.top, h: h.height, secTop: sec.top + y, secH: sec.height };
-          seat = { x: f.left + f.width / 2, y: f.bottom - h.top + stuck, w: f.width };
-          board.style.transformOrigin = `${f.left + f.width / 2 - b.left}px ${f.bottom - b.top}px`;
-          frees[workI] = { ...frees[workI]!, seat };
+        // each seated element's spot while held, measured without its transform
+        for (const s of seated) {
+          if (!frees[s.i]) continue;
+          s.el.style.transform = "";
+          const f = s.frame.getBoundingClientRect();
+          const b = s.el.getBoundingClientRect();
+          const h = s.hold.getBoundingClientRect();
+          // the hold sticks inside its parent (the section, or How I work's track)
+          const sec = (s.hold.parentElement ?? s.hold).getBoundingClientRect();
+          const stuck = parseFloat(getComputedStyle(s.hold).top) || 0;
+          s.geo = { stuck, off: h.top - sec.top, h: h.height, secTop: sec.top + y, secH: sec.height };
+          s.seat = { x: f.left + f.width / 2, y: f.bottom - h.top + stuck, w: f.width };
+          s.el.style.transformOrigin = `${f.left + f.width / 2 - b.left}px ${f.bottom - b.top}px`;
+          frees[s.i] = { ...frees[s.i]!, seat: s.seat };
         }
         legs = buildLegs(tops, heroLen, vw, vh, frees);
       }
     };
 
-    /** Keep the board on the tabletop while the camera travels to / from it. */
-    const placeBoard = (y: number, v: { S: number; tx: number; ty: number }) => {
-      if (!board || !seat) return;
-      const into = legs[workI];
-      const away = legs[workI + 1];
+    /** Keep a seated element on its world spot while the camera travels to / from it. */
+    const seatAt = (s: Seated, y: number, v: { S: number; tx: number; ty: number }) => {
+      const seat = s.seat;
+      if (!seat) return;
+      const into = legs[s.i];
+      const away = legs[s.i + 1];
       if (y < into.y0 - 1 || (away && y > away.y1 + 1)) {
-        // far from the table (it is off screen or another scene is up): not shown
-        // (opacity, not visibility: its squares stay in the Tab order, and focus
-        // brings the camera here)
-        board.style.opacity = "0";
+        // far from its spot (it is off screen or another scene is up): not shown
+        // (opacity, not visibility: the board's squares stay in the Tab order,
+        // and focus brings the camera here)
+        s.el.style.opacity = "0";
+        // and back in its own place: a transform toward a far spot would make
+        // the page scroll sideways (overflow-x is clipped too, room.css)
+        s.el.style.transform = "";
         return;
       }
-      board.style.opacity = "";
-      // where the tabletop is now, and where the board would be without a transform
-      const sx = TABLE_SEAT.x * v.S + v.tx;
-      const sy = TABLE_SEAT.y * v.S + v.ty;
+      s.el.style.opacity = "";
+      // where the spot is now, and where the element would be without a transform
+      const sx = s.world.x * v.S + v.tx;
+      const sy = s.world.y * v.S + v.ty;
       const Y = window.scrollY;
-      const g = holdGeo;
+      const g = s.geo;
       const holdTop = Math.min(Math.max(g.stuck, g.secTop + g.off - Y), g.secTop + g.secH - Y - g.h);
       const ny = seat.y - g.stuck + holdTop;
       const k = v.S / into.b.S;
-      // symmetric ease: the board is still visibly tilted while it comes into view
-      const arrive = smooth(clamp01((y - into.y0) / (0.9 * Math.max(1, into.y1 - into.y0))));
-      const tilt = 50 * (1 - arrive);
-      board.style.transform = `translate(${(sx - seat.x).toFixed(1)}px, ${(sy - ny).toFixed(1)}px) scale(${k.toFixed(
-        4,
-      )}) perspective(1200px) rotateX(${tilt.toFixed(2)}deg)`;
-      board.style.setProperty("--lit", arrive.toFixed(3));
+      let t = `translate(${(sx - seat.x).toFixed(1)}px, ${(sy - ny).toFixed(1)}px) scale(${k.toFixed(4)})`;
+      if (s.tilt) {
+        // symmetric ease: the board is still visibly tilted while it comes into view
+        const arrive = smooth(clamp01((y - into.y0) / (0.9 * Math.max(1, into.y1 - into.y0))));
+        t += ` perspective(1200px) rotateX(${(50 * (1 - arrive)).toFixed(2)}deg)`;
+        s.el.style.setProperty("--lit", arrive.toFixed(3));
+      }
+      s.el.style.transform = t;
+    };
+
+    /** How I work: the step, the scan line and the notes, from the scroll through the pinned track. */
+    const steps = (y: number) => {
+      // only in its own layout: right after a mode switch this run can still
+      // scroll-handle the new, shorter page (it would write a wrong step)
+      if (!hiwHold || !live()) return;
+      const f = (y - hiwTrackAt.top) / Math.max(1, hiwTrackAt.span);
+      const k = String(stepAt(f));
+      if (hiwHold.dataset.step !== k) hiwHold.dataset.step = k;
+      hiwHold.style.setProperty("--scan", scanAt(f).toFixed(3));
+      // the hold unpins and scrolls away: the pills and the screen fade over the
+      // first 15% of a screen of that (they would sweep over the monitor)
+      const exit = clamp01((y - hiwTrackAt.top - hiwTrackAt.span) / (0.15 * vh));
+      hiwHold.style.setProperty("--exit", exit.toFixed(3));
+      hiwHold.toggleAttribute("data-gone", exit >= 0.98);
+      // the notes go up as the camera arrives, and come down as the hold leaves
+      hiwHold.toggleAttribute(
+        "data-live",
+        y >= hiwTrackAt.top - 0.25 * vh && y <= hiwTrackAt.top + hiwTrackAt.span + 0.2 * vh,
+      );
     };
 
     const pose = (awake: number, wakeAt: number, helloAt: number, left: boolean) => {
@@ -279,7 +430,8 @@ export function RoomMotion() {
         room.style.setProperty("--away", clamp01((y - legs[1].y0) / (0.4 * vh)).toFixed(4));
         const v = viewAt(y, legs, vw, vh);
         if (world) world.style.transform = toTransform(v, vw, vh);
-        placeBoard(y, v);
+        for (const s of seated) seatAt(s, y, v);
+        steps(y);
         room.toggleAttribute("data-offscreen", !inView(v, MERO_WORLD.x, MERO_WORLD.y, vw, vh, 160));
         // each held panel fades over the first 40% of the camera's move away from it
         for (let i = 2; i < legs.length; i++) {
@@ -372,11 +524,27 @@ export function RoomMotion() {
       if (!el || el === e.target) return;
       const i = SCENES.findIndex((s) => s.id === (el.dataset.scene as SceneId));
       if (i < 0) return;
-      const [a, b] = settledRange(i);
       const y = window.scrollY;
-      if (y >= a && y <= b) return;
-      if (lenis) lenis.scrollTo(a + 2, { duration: 0.7, easing: settle });
-      else window.scrollTo({ top: a + 2 });
+      let to: number;
+      if (i === hiwI && hiwHold?.contains(e.target as Node)) {
+        // the stepper: anywhere in the pinned hold is settled; from outside,
+        // go to the focused tab's step, else (the tab panel, e.g. Shift+Tab
+        // back from About) the step already shown, so that panel stays up
+        if (y >= hiwTrackAt.top - 2 && y <= hiwTrackAt.top + hiwTrackAt.span + 2) return;
+        const k = Number((e.target as HTMLElement).dataset.k);
+        const shown = Number(hiwHold.dataset.step);
+        to = stepScrollY(
+          Number.isInteger(k) ? k : Number.isInteger(shown) ? shown : 0,
+          hiwTrackAt.top,
+          hiwTrackAt.span,
+        );
+      } else {
+        const [a, b] = settledRange(i);
+        if (y >= a && y <= b) return;
+        to = a + 2;
+      }
+      if (lenis) lenis.scrollTo(to, { duration: 0.7, easing: settle });
+      else window.scrollTo({ top: to });
     };
 
     // Stack: pause Mero's loops when the vignette is off screen (camera mode uses the view).
@@ -405,7 +573,7 @@ export function RoomMotion() {
     }
 
     return () => {
-      if (last) place = { mode, ...last, at: performance.now() };
+      if (last) place = { mode, ...last, step: keptStep(), at: performance.now() };
       cancelAnimationFrame(raf);
       cancelAnimationFrame(praf);
       window.clearTimeout(movingTimer);
@@ -418,11 +586,21 @@ export function RoomMotion() {
       room.classList.remove("is-moving");
       room.removeAttribute("data-offscreen");
       if (world) world.style.transform = "";
-      if (board) {
-        board.style.transform = "";
-        board.style.transformOrigin = "";
-        board.style.opacity = "";
-        board.style.removeProperty("--lit");
+      for (const s of seated) {
+        s.el.style.transform = "";
+        s.el.style.transformOrigin = "";
+        s.el.style.opacity = "";
+        s.el.style.removeProperty("--lit");
+      }
+      if (hiwHold) {
+        hiwHold.style.removeProperty("--scan");
+        hiwHold.style.removeProperty("--exit");
+        hiwHold.removeAttribute("data-gone");
+        // left elsewhere (e.g. About): the next mode opens How I work on its
+        // first step, not on the Measure the scroll left behind (a kept step
+        // is put back by restore())
+        if (place?.scene !== hiwI) hiwHold.dataset.step = "0";
+        hiwHold.removeAttribute("data-live");
       }
       for (const v of ["--p", "--cam", "--copy-out", "--after", "--away", "--mx", "--my"])
         room.style.removeProperty(v);

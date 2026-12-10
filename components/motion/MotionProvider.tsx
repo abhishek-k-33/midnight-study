@@ -70,10 +70,15 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     // Lenis ignores native scrolling while it glides (a nav click, a focus move):
     // a scroll key pressed mid-glide stops the glide, so the key's own scroll wins.
     const KEYS = new Set(["Home", "End", "PageUp", "PageDown", " ", "ArrowUp", "ArrowDown"]);
+    const TAB_KEYS = new Set(["Home", "End", " ", "ArrowUp", "ArrowDown"]);
     const onKey = (e: KeyboardEvent) => {
       if (!instance || instance.isScrolling !== "smooth" || !KEYS.has(e.key)) return;
       const t = e.target as Element | null;
+      // form fields use the keys themselves
       if (t?.closest("input, textarea, select, [contenteditable]")) return;
+      // a tablist (How I work) uses these to move focus or pick a tab: they
+      // must not stop the glide a tab started (Page Up/Down still do)
+      if (TAB_KEYS.has(e.key) && t?.closest("[role=tablist]")) return;
       // reset(): stop where we are and sync to the page, without swallowing the key's scroll
       instance.reset();
     };
