@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HashLink } from "@/components/chrome/HashLink";
 import { SkipLink } from "@/components/chrome/SkipLink";
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, FileText, Mail } from "@/components/icons";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, FileText, Mail } from "@/components/icons";
 import { BoardDiagram } from "@/components/chess/BoardDiagram";
 import { PieceIcon } from "@/components/chess/PieceIcon";
 import { HandNote } from "@/components/content/HandNote";
@@ -218,7 +218,7 @@ export default function QuickPage() {
                       {ch.meta.placeholder && <PlaceholderTag className="mt-4" />}
                     </div>
                     <div className="max-w-[60ch] text-body text-mist-300 md:col-span-7 md:col-start-2 lg:col-span-6 lg:col-start-7">
-                      <Mdx source={ch.body} />
+                      <Mdx source={ch.body} file={ch.file} />
                     </div>
                   </article>
                 ))}
@@ -443,6 +443,17 @@ function ProjectRow({ project: p }: { project: Project }) {
           </span>
         </span>
         <ResultChip result={m.result} />
+        {m.caseStudy ? (
+          <Link
+            href={`/work/${m.slug}`}
+            className="link-night inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold"
+          >
+            Read the game<span className="sr-only">: {m.title}</span>
+            <ArrowRight aria-hidden="true" className="size-4" strokeWidth={2.25} />
+          </Link>
+        ) : (
+          <span className="text-small text-mist-400">Case study coming soon</span>
+        )}
       </div>
     </li>
   );

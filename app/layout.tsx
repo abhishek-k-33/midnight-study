@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { fontVariables } from "./fonts";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // absolute canonical / og:url only where the real origin is known (lib/site-url.ts)
+  metadataBase: SITE_URL,
   title: {
     default: "Abhishek Kushwah — Full-stack developer, design-first",
     template: "%s · Abhishek Kushwah",

@@ -11,6 +11,8 @@ import {
   SCENES,
   sceneUnit,
   settle,
+  smooth,
+  TABLE_SEAT,
   toTransform,
   viewAt,
   type Free,
@@ -40,6 +42,11 @@ import {
  *   is-moving      will-change only while the camera travels
  * On each scene: --out (0 → 1) fades its panel as the camera leaves for the next one;
  *   --in (0 → 1) fades its text-side scrim in as it arrives.
+ * The board (camera mode): stands on the side table. While the camera travels to
+ *   and away from it, a transform keeps it on the tabletop (it moves and scales
+ *   with the world instead of fading over the desk), and it tilts up from lying
+ *   back 50° to facing the visitor as the camera arrives (§8.3). --lit on it:
+ *   the lamp's light on the squares (0 → 1 with the arrival).
  * On <html>: data-mero = asleep | awake (header avatar eyes, §5.1).
  * Mero is she/her.
  */
@@ -71,6 +78,15 @@ export function RoomMotion() {
     const panels = sections.map((s) => s?.querySelector<HTMLElement>(".scene__panel, .paper-sheet") ?? null);
 
     // where the visitor is, in this mode's layout (for the next mode, see `place`)
+    const workI = SCENES.findIndex((s) => s.id === "work");
+    const work = sections[workI];
+    const board = work?.querySelector<HTMLElement>(".work__board") ?? null;
+    const boardFrame = board?.querySelector<HTMLElement>(".cboard__frame") ?? null;
+    const hold = work?.querySelector<HTMLElement>(".scene__hold") ?? null;
+    /** the board's bottom-centre while held (px, viewport) + the hold geometry */
+    let seat: { x: number; y: number; w: number } | undefined;
+    let holdGeo = { stuck: 0, off: 0, h: 0, secTop: 0, secH: 0 };
+
     let marks: { top: number; h: number }[] = [];
     let markedAt = "";
     /** where the visitor is, once this run has seen it in its own layout */
@@ -194,8 +210,51 @@ export function RoomMotion() {
             ? { l: r.right, r: vw, t: HEADER_PX, b: vh }
             : { l: 0, r: r.left, t: HEADER_PX, b: vh };
         });
+        // the board's spot while held, measured without its transform
+        if (board && boardFrame && hold && work && frees[workI]) {
+          board.style.transform = "";
+          const f = boardFrame.getBoundingClientRect();
+          const b = board.getBoundingClientRect();
+          const h = hold.getBoundingClientRect();
+          const sec = work.getBoundingClientRect();
+          const stuck = parseFloat(getComputedStyle(hold).top) || 0;
+          holdGeo = { stuck, off: h.top - sec.top, h: h.height, secTop: sec.top + y, secH: sec.height };
+          seat = { x: f.left + f.width / 2, y: f.bottom - h.top + stuck, w: f.width };
+          board.style.transformOrigin = `${f.left + f.width / 2 - b.left}px ${f.bottom - b.top}px`;
+          frees[workI] = { ...frees[workI]!, seat };
+        }
         legs = buildLegs(tops, heroLen, vw, vh, frees);
       }
+    };
+
+    /** Keep the board on the tabletop while the camera travels to / from it. */
+    const placeBoard = (y: number, v: { S: number; tx: number; ty: number }) => {
+      if (!board || !seat) return;
+      const into = legs[workI];
+      const away = legs[workI + 1];
+      if (y < into.y0 - 1 || (away && y > away.y1 + 1)) {
+        // far from the table (it is off screen or another scene is up): not shown
+        // (opacity, not visibility: its squares stay in the Tab order, and focus
+        // brings the camera here)
+        board.style.opacity = "0";
+        return;
+      }
+      board.style.opacity = "";
+      // where the tabletop is now, and where the board would be without a transform
+      const sx = TABLE_SEAT.x * v.S + v.tx;
+      const sy = TABLE_SEAT.y * v.S + v.ty;
+      const Y = window.scrollY;
+      const g = holdGeo;
+      const holdTop = Math.min(Math.max(g.stuck, g.secTop + g.off - Y), g.secTop + g.secH - Y - g.h);
+      const ny = seat.y - g.stuck + holdTop;
+      const k = v.S / into.b.S;
+      // symmetric ease: the board is still visibly tilted while it comes into view
+      const arrive = smooth(clamp01((y - into.y0) / (0.9 * Math.max(1, into.y1 - into.y0))));
+      const tilt = 50 * (1 - arrive);
+      board.style.transform = `translate(${(sx - seat.x).toFixed(1)}px, ${(sy - ny).toFixed(1)}px) scale(${k.toFixed(
+        4,
+      )}) perspective(1200px) rotateX(${tilt.toFixed(2)}deg)`;
+      board.style.setProperty("--lit", arrive.toFixed(3));
     };
 
     const pose = (awake: number, wakeAt: number, helloAt: number, left: boolean) => {
@@ -220,6 +279,7 @@ export function RoomMotion() {
         room.style.setProperty("--away", clamp01((y - legs[1].y0) / (0.4 * vh)).toFixed(4));
         const v = viewAt(y, legs, vw, vh);
         if (world) world.style.transform = toTransform(v, vw, vh);
+        placeBoard(y, v);
         room.toggleAttribute("data-offscreen", !inView(v, MERO_WORLD.x, MERO_WORLD.y, vw, vh, 160));
         // each held panel fades over the first 40% of the camera's move away from it
         for (let i = 2; i < legs.length; i++) {
@@ -358,6 +418,12 @@ export function RoomMotion() {
       room.classList.remove("is-moving");
       room.removeAttribute("data-offscreen");
       if (world) world.style.transform = "";
+      if (board) {
+        board.style.transform = "";
+        board.style.transformOrigin = "";
+        board.style.opacity = "";
+        board.style.removeProperty("--lit");
+      }
       for (const v of ["--p", "--cam", "--copy-out", "--after", "--away", "--mx", "--my"])
         room.style.removeProperty(v);
       sections.forEach((s) => {

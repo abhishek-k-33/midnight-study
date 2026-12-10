@@ -21,3 +21,4 @@ export function getContent(): Content {
   cache ??= load();
   return cache;
 }
+export * from "./casestudy";

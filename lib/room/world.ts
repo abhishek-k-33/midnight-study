@@ -51,10 +51,34 @@ export interface Shot {
   s: number;
   /** where the box sits vertically in the free area: 0 top … 1 bottom (default .5) */
   ay?: number;
+  /**
+   * A world surface an HTML element stands on (the board on the side table): when
+   * the free area carries that element's measured spot (`Free.seat`), the shot is
+   * framed so the surface lies right under it instead of using `box`.
+   */
+  seat?: Seat;
 }
+
+/** A point + width: in world units on a Shot, in px (bottom-centre of the element) on a Free. */
+export interface Seat {
+  x: number;
+  y: number;
+  w: number;
+}
+
+/**
+ * The side table's top (WorldArt SideTable): the board's bottom edge sits on the
+ * middle of the top surface; `w` is how much of the top the board covers (the
+ * rest shows on both sides, so it reads as standing on the table). Small enough
+ * that the zoom keeps the world's right edge past the viewport at 1440px (else
+ * clampView would push the board off its layout spot, into the scoresheet).
+ */
+export const TABLE_SEAT: Seat = { x: 2510, y: 1150, w: 330 };
 
 /** The part of the viewport not covered by the scene's panel, px. */
 export interface Free {
+  /** where the scene's HTML element stands while held (see Shot.seat), px */
+  seat?: Seat;
   l: number;
   r: number;
   t: number;
@@ -102,11 +126,13 @@ export const SCENES: readonly SceneDef[] = [
   { id: "top", len: 2.2, key: HERO_PUSH, side: "left" },
   // the paper sheet (HTML) on the left; Mero, awake on the keyboard, and the mug beside it
   { id: "statement", len: 2.4, minHold: 1, key: { box: [1552, 872, 290, 232], s: 1.9 }, side: "left" },
-  // the chess side table, right of the desk; low in the frame (little floor)
+  // the chess side table, right of the desk. The real board (HTML) stands on it:
+  // RoomMotion measures the board and the shot puts the tabletop under it (seat);
+  // the box is the fallback before the first measure
   {
     id: "work",
     len: 1.8,
-    key: { box: [2282, 1030, 460, 214], s: 1.8, ay: 0.68 },
+    key: { box: [2282, 1030, 760, 214], s: 1.5, ay: 0.68, seat: TABLE_SEAT },
     side: "left",
     crop: [2236, 990, 560, 300],
   },
@@ -194,6 +220,10 @@ export function viewFor(k: Keyframe | Shot, vw: number, vh: number, free?: Free)
   const u = unitPx(vw, vh);
   if (isShot(k)) {
     const f = free ?? defaultFree("left", vw, vh);
+    if (k.seat && f.seat) {
+      const S = Math.max(f.seat.w / k.seat.w, Math.max(vw / WORLD.W, vh / (WORLD.H + CEIL)));
+      return clampView({ S, tx: f.seat.x - k.seat.x * S, ty: f.seat.y - k.seat.y * S }, vw, vh);
+    }
     const [x, y, w, h] = k.box;
     const availW = Math.max(1, f.r - f.l - 2 * GAP);
     const availH = Math.max(1, f.b - f.t - GAP);

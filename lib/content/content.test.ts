@@ -246,6 +246,20 @@ describe("loadContent rejects bad content", () => {
 });
 
 describe("schemas and helpers", () => {
+  it("only caseStudy: true projects get the case-study lint, with file line numbers", () => {
+    // a plain project body may use capitalised tags (not a case study): not linted
+    const plain = { slug: "tool", piece: "pawn", square: "e2", gameNo: 2, body: "Uses <Chart /> here." };
+    expect(() => loadContent(fixture([VALID[0], plain]), { skills, site })).not.toThrow();
+    // a case study with a bad mark: 14 frontmatter lines + a blank line, so the body starts on 16
+    const cs = {
+      ...plain,
+      extra: "caseStudy: true\n",
+      body: '<Move n="1" mark="!!!" title="t" position="e2" caption="c">\n\nx\n\n</Move>',
+    };
+    const errs = problemsFor(fixture([VALID[0], cs]));
+    expect(errs[0]).toMatch(/^projects\/tool\.mdx: line 16: <Move> mark:/);
+  });
+
   it("splitFrontmatter rejects non-mapping YAML", () => {
     expect(() => splitFrontmatter("---\n- a\n- b\n---\nbody")).toThrow(/mapping/);
     expect(() => splitFrontmatter("---\nkey: [unclosed\n---\nbody")).toThrow(/invalid YAML/);
@@ -327,8 +341,9 @@ describe("schemas and helpers", () => {
     expect(splitFrontmatter("\uFEFF---\ntitle: x\n---\nbody")).toEqual({
       data: { title: "x" },
       body: "body",
+      line: 4,
     });
-    expect(splitFrontmatter("---\n---\nbody")).toEqual({ data: {}, body: "body" });
+    expect(splitFrontmatter("---\n---\nbody")).toEqual({ data: {}, body: "body", line: 3 });
   });
 
   it("skill levels are CEFR only (no JLPT)", () => {

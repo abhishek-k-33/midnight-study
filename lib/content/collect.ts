@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { assertValidBoard, InvalidBoardError } from "@/lib/chess";
+import { lintCaseStudy } from "./casestudy";
 import { piecesFromProjects } from "./derive";
 import { splitFrontmatter } from "./frontmatter";
 import {
@@ -26,6 +27,8 @@ export interface Entry<T> {
   body: string;
   /** Path relative to the content root, for error messages. */
   file: string;
+  /** File line the body starts on (after the frontmatter), for lint line numbers. */
+  line: number;
 }
 
 export type Project = Entry<ProjectFrontmatter>;
@@ -73,7 +76,7 @@ function readCollection<S extends z.ZodType>(
   const out: Entry<z.output<S>>[] = [];
   for (const name of names) {
     const file = `${folder}/${name}`;
-    let split: { data: unknown; body: string };
+    let split: ReturnType<typeof splitFrontmatter>;
     try {
       split = splitFrontmatter(readFileSync(path.join(dir, name), "utf8"));
     } catch (err) {
@@ -93,7 +96,7 @@ function readCollection<S extends z.ZodType>(
     if (split.body.trim().length === 0) {
       problems.push(`${file}: body is empty`);
     }
-    out.push({ meta, body: split.body, file });
+    out.push({ meta, body: split.body, file, line: split.line });
   }
   return out;
 }
@@ -112,6 +115,14 @@ export function checkProjects(projects: Project[], problems: string[]): void {
   }
   for (const d of duplicates(projects.map((p) => p.meta.slug))) {
     problems.push(`projects: slug "${d}" is used more than once`);
+  }
+  // Case-study bodies (the chess-book page): checked before rendering, so a
+  // mistake names its file and line instead of failing deep inside a render.
+  for (const p of projects) {
+    // only real case studies get the full book rules (a plain project body may use
+    // other components or none); render-time errors still name the file (mdxError)
+    if (!p.meta.caseStudy) continue;
+    problems.push(...lintCaseStudy(p.body, p.line).map((msg) => `${p.file}: ${msg}`));
   }
   // A project file that failed its own checks is missing from the board, so board errors
   // (e.g. "found 0 queens") would be misleading. Fix the file errors first.

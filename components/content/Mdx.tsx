@@ -1,11 +1,12 @@
-import { MDXRemote } from "next-mdx-remote/rsc";
-import type { ComponentProps } from "react";
+import { compileMDX } from "next-mdx-remote/rsc";
+import { mdxError } from "@/lib/content/casestudy";
 
-type MDXComponents = NonNullable<ComponentProps<typeof MDXRemote>["components"]>;
+type MDXComponents = NonNullable<Parameters<typeof compileMDX>[0]["components"]>;
 
 /**
- * Renders an MDX body on the server (no client JS). Styling for the plain
- * night context of /quick; the chess-book components arrive in milestone 3.
+ * Renders an MDX body on the server (no client JS), styled for the plain night
+ * context of /quick. The chess-book components live in components/book/BookMdx.
+ * A compile error names the content file.
  */
 const night: MDXComponents = {
   p: (props) => <p className="mb-4 last:mb-0" {...props} />,
@@ -14,6 +15,11 @@ const night: MDXComponents = {
   a: (props) => <a className="link-night" {...props} />,
 };
 
-export function Mdx({ source }: { source: string }) {
-  return <MDXRemote source={source} components={night} />;
+export async function Mdx({ source, file }: { source: string; file: string }) {
+  try {
+    const { content } = await compileMDX({ source, components: night });
+    return content;
+  } catch (err) {
+    throw mdxError(file, err);
+  }
 }

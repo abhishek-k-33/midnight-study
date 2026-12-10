@@ -529,49 +529,12 @@ function CorkBoard() {
   );
 }
 
-/** Projects (§5.8, §6.3): a small chess side table right of the desk. The real board is HTML (milestone 3). */
+/**
+ * Projects (§5.8, §6.3): a small chess side table right of the desk, bare: the
+ * real board (HTML) stands on it in camera mode (RoomMotion keeps it on the
+ * tabletop, TABLE_SEAT in lib/room/world.ts).
+ */
 function SideTable() {
-  const tl = [2386, 1062] as const;
-  const tr = [2634, 1062] as const;
-  const br = [2676, 1140] as const;
-  const bl = [2344, 1140] as const;
-  const n = 8;
-  const cells: string[] = [];
-  const at = (r: number, c: number) => {
-    const ly = (a: readonly [number, number], b: readonly [number, number], t: number) => [
-      a[0] + (b[0] - a[0]) * t,
-      a[1] + (b[1] - a[1]) * t,
-    ];
-    const L = ly(tl, bl, r / n);
-    const R = ly(tr, br, r / n);
-    return ly(L as [number, number], R as [number, number], c / n);
-  };
-  for (let r = 0; r < n; r++)
-    for (let c = 0; c < n; c++) {
-      if ((r + c) % 2 === 0) continue;
-      const p = [at(r, c), at(r, c + 1), at(r + 1, c + 1), at(r + 1, c)];
-      cells.push(`M${p.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L")}Z`);
-    }
-  const piece = (x: number, y: number, s: number, fill: string, seed: number) => (
-    <path
-      d={wob(
-        [
-          [x - 7 * s, y],
-          [x - 5 * s, y - 14 * s],
-          [x - 8 * s, y - 18 * s],
-          [x, y - 30 * s],
-          [x + 8 * s, y - 18 * s],
-          [x + 5 * s, y - 14 * s],
-          [x + 7 * s, y],
-        ],
-        seed,
-        { amp: 0.3 },
-      )}
-      fill={fill}
-      {...ink}
-      strokeWidth={2}
-    />
-  );
   return (
     <g id="sc-table">
       {/* hard floor shadow, cast away from the lamp (right) */}
@@ -659,7 +622,7 @@ function SideTable() {
         strokeWidth={2.5}
         fill="none"
       />
-      {/* rim light on the lamp side (left) of the legs and the board */}
+      {/* rim light on the lamp side (left) of the legs */}
       <path
         d="M2316 1170L2320 1238"
         stroke={C.a500}
@@ -667,28 +630,6 @@ function SideTable() {
         strokeWidth={2}
         strokeLinecap="round"
       />
-      {/* board */}
-      <path
-        d={wob([tl, tr, [br[0], br[1] + 8], [bl[0], bl[1] + 8]], 4006)}
-        fill={C.w500}
-        {...ink}
-        strokeWidth={2.5}
-      />
-      <path d={wob([tl, tr, br, bl], 4007)} fill={C.sqLight} {...ink} strokeWidth={2} />
-      <path d={cells.join("")} fill={C.sqDark} />
-      <path
-        d="M2384 1065L2343 1142"
-        stroke={C.a500}
-        strokeOpacity=".8"
-        strokeWidth={2}
-        strokeLinecap="round"
-      />
-      {/* a few pieces, lit from the left (the lamp) */}
-      {piece(2430, 1086, 1, C.cream100, 4010)}
-      {piece(2512, 1104, 1.15, C.ink, 4011)}
-      {piece(2590, 1084, 0.95, C.cream100, 4012)}
-      {piece(2620, 1130, 1.1, C.ink, 4013)}
-      <path d="M2424 1084l-1 -10M2506 1100l-1 -12" stroke={C.a500} strokeWidth={1.5} strokeLinecap="round" />
     </g>
   );
 }
