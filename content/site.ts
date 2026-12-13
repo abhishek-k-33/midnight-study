@@ -35,7 +35,7 @@ export const site = {
   // PLACEHOLDER: set to "/resume.pdf" once the PDF is in /public.
   resumeUrl: null,
   github: "https://github.com/abhishek-k-33",
-  // PLACEHOLDER: LinkedIn URL still to be supplied.
-  linkedin: null,
+  linkedin: "https://www.linkedin.com/in/abhishek-kushwah-538174325/",
+  leetcode: "https://leetcode.com/u/MiniMystical/",
   placeholder: { email: true, resume: true },
 } satisfies SiteInput;

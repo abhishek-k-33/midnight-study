@@ -20,7 +20,7 @@ describe("real content in content/", () => {
     expect(c.about.map((a) => a.meta.title)).toEqual([
       "Origins",
       "Education",
-      "Experience",
+      "What I've built",
       "What I believe about design",
     ]);
     // sorted by gameNo
@@ -38,10 +38,10 @@ describe("real content in content/", () => {
     expect(loadContent(CONTENT, { skills, site }).reading).toBeNull();
   });
 
-  it("the Queen is the visual regression testing tool", () => {
+  it("the Queen is Visual CI", () => {
     const c = loadContent(CONTENT, { skills, site });
     const queen = c.projects.find((p) => p.meta.piece === "queen");
-    expect(queen?.meta.slug).toBe("visual-regression-testing");
+    expect(queen?.meta.slug).toBe("visual-ci");
     expect(queenMoves(c.projects).length).toBeGreaterThan(0);
   });
 
@@ -49,10 +49,27 @@ describe("real content in content/", () => {
     expect(site.email).toBe("hello@example.com");
   });
 
+  it("the board holds the four real projects, in game order", () => {
+    const c = loadContent(CONTENT, { skills, site });
+    expect(c.projects.map((p) => `${p.meta.piece}:${p.meta.slug}`)).toEqual([
+      "queen:visual-ci",
+      "knight:boardscan",
+      "rook:ankur",
+      "bishop:miniblogs",
+    ]);
+  });
+
+  it("every skill is still marked as a level to confirm", () => {
+    expect(skills.every((s) => s.placeholder)).toBe(true);
+  });
+
   it("computes skill proof from project stacks, including aliases", () => {
     const c = loadContent(CONTENT, { skills, site });
     const pg = c.skills.find((s) => s.name === "PostgreSQL")!;
-    expect(projectsUsingSkill(pg, c.projects).map((p) => p.meta.slug)).toContain("ledger-api");
+    // miniblogs lists "Supabase" and "PostgreSQL"; the alias must not count it twice
+    expect(projectsUsingSkill(pg, c.projects).map((p) => p.meta.slug)).toEqual(["miniblogs"]);
+    const i18n = c.skills.find((s) => s.name === "i18n")!;
+    expect(projectsUsingSkill(i18n, c.projects).map((p) => p.meta.slug)).toEqual(["ankur"]);
   });
 });
 

@@ -1,0 +1,74 @@
+---
+# REAL PROJECT (the Knight). Facts come from Abhishek's résumé. The story wording between the
+# facts is drafted for him ("Draft wording" tag): Abhishek checks it, then sets placeholder: false.
+title: BoardScan
+slug: boardscan
+opening: The Réti Opening
+piece: knight
+square: f3
+gameNo: 2
+result: 1-0
+year: 2026
+role: Designer and sole developer
+stack: [Python, OpenCV, PyTorch, Stockfish, Streamlit, pytest]
+summary: Turns one photo of a real chessboard, taken from any angle, into the position (FEN) and a Stockfish evaluation.
+links:
+  repo: https://github.com/abhishek-k-33/boardscan
+caseStudy: true
+placeholder: true
+---
+
+
+<Move n="1" mark="!" title="Find the board before reading it" position="Nf3 Qd1 Ra1 Bc4" from="f3" to="e5" caption="The Knight jumps to the centre: first, find the board in the photo.">
+
+A photo of a real board is taken from an angle, so the squares are not neat little boxes. Before
+any piece can be read, the board has to be found and flattened.
+
+I did this with classical computer vision in OpenCV: Canny edge detection, Hough lines to find
+the grid, and a homography that turns the tilted board into a flat, top-down one.
+
+<Note>Draft wording: a before-and-after picture of a flattened board goes here.</Note>
+
+</Move>
+
+<Move n="2" mark="!" title="Thirteen answers per square" position="Ne5 Qd1 Ra1 Bc4" from="e5" to="c6" caption="The Knight hops again: each square becomes one small question.">
+
+Once the board is flat, each of the 64 squares is a small picture with one of 13 answers: empty,
+or one of the six white or six black pieces.
+
+I trained a CNN in PyTorch for this. It reaches 89% per-square accuracy, and the model is only
+829 KB, so it runs on an ordinary CPU.
+
+</Move>
+
+<Move n="3" mark="!?" title="Make training data" position="Nc6 Qd1 Ra1 Bc4" from="c6" to="d4" caption="The Knight comes back to the centre: a generator for more training data.">
+
+A model needs many labelled examples, and labelling photos by hand is slow. So I added a
+synthetic data generator that makes training images for me.
+
+<Note>Draft wording: how the generated images look, and how much they helped.</Note>
+
+</Move>
+
+<Move n="4" mark="!" title="Let people fix a square" position="Nd4 Qd1 Ra1 Bc4" from="d4" caption="The final position: the Knight sits in the centre, the result in the user's hands.">
+
+89% per square still means mistakes. So the Streamlit demo shows the position it read and lets
+you fix any square by hand. The corrected position goes to Stockfish for an evaluation.
+
+A pytest suite checks the pipeline.
+
+</Move>
+
+<FinalPosition>
+
+<Outcome request="Read a real board from one photo" result="89% per square" />
+<Outcome request="Run without a big GPU" result="829 KB CPU model" />
+<Outcome request="Fix what the model misreads" result="Any square, by hand" />
+
+</FinalPosition>
+
+<Differently>
+
+- Draft wording: Abhishek adds what he would do differently next time.
+
+</Differently>

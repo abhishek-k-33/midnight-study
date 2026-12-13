@@ -1,0 +1,86 @@
+---
+# REAL PROJECT (the Queen). Facts come from Abhishek's résumé. The story wording between the
+# facts is drafted for him ("Draft wording" tag): Abhishek checks it, then sets placeholder: false.
+title: Visual CI
+slug: visual-ci
+opening: The Queen's Gambit
+piece: queen
+square: d1
+gameNo: 1
+result: 1-0
+year: 2026
+role: Designer and sole developer
+stack: [JavaScript, Node.js, Playwright, SQLite, Docker, GitHub Actions, WCAG AA]
+summary: An open-source visual regression testing tool. It screenshots a site at every screen size, compares each shot with an approved one, and flags layouts that broke.
+links:
+  repo: https://github.com/abhishek-k-33/Visual_Regression_Testing
+  live: https://abhishek-k-33.github.io/Visual_Regression_Testing/
+  npm: https://www.npmjs.com/package/visual-regression-ci
+caseStudy: true
+placeholder: true
+---
+
+
+<Move n="1" mark="!" title="Tests that cannot see the page" position="Qd1 Ra1 Nf3 Bc4" from="d1" to="d3" caption="The opening position. The Queen has room on the d-file and both diagonals.">
+
+Unit tests check what code *does*. They do not check what a page *looks like*. A layout can
+break at one screen size while every test still passes.
+
+So the goal was simple to say: look at the page the way a person does, at every screen size,
+and say clearly when something moved.
+
+<Note>Draft wording: the first broken layout that started this project goes here.</Note>
+
+</Move>
+
+<Move n="2" mark="!" title="Every screen size, every pixel" position="Qd3 Ra1 Nf3 Bc4" from="d3" to="d5" caption="The Queen steps up the d-file: one engine that takes and compares the screenshots.">
+
+The core is one engine. Playwright opens each page in a real browser at every screen size and
+takes a screenshot. Each shot is compared with an approved version using pixel diffing, and the
+tool flags the layouts that broke.
+
+It runs on Node.js. SQLite and Docker are part of the stack, so a run behaves the same on my
+laptop and on a CI machine.
+
+</Move>
+
+<Move n="3" mark="!" title="A dashboard people can actually review in" position="Qd5 Ra1 Nf3 Bc4" from="d5" to="b7" caption="The Queen swings to the long diagonal: the review dashboard.">
+
+A diff is only useful if someone can read it quickly. I designed the review dashboard for that:
+dark and light themes, a layout that works on a phone, WCAG AA contrast, and a comparison slider
+to drag between the old and the new screenshot.
+
+</Move>
+
+<Move n="4" mark="!!" title="Say what changed, not just where" position="Qb7 Ra1 Nf3 Bc4" from="b7" to="d7" caption="The Queen lands on d7: the “what changed” panel.">
+
+A patch of red pixels tells you *where* something changed. A reviewer also wants to know *what*.
+The "what changed" panel groups the changed pixels and explains which element changed and how.
+
+<Note>Draft wording: a screenshot of the "what changed" panel goes here.</Note>
+
+</Move>
+
+<Move n="5" mark="!" title="Ship it like real software" position="Qd7 Ra1 Nf3 Bc4" from="d7" caption="The final position, with the Queen developed and the other pieces in place.">
+
+Visual CI is released three ways: as an npm package, as a Docker image, and as a GitHub Action
+that comments on pull requests. The current version is v1.1.0.
+
+The tool is tested like production software: more than 1,100 automated tests, and CI runs on
+every pull request.
+
+</Move>
+
+<FinalPosition>
+
+<Outcome request="Catch broken layouts before review" result="Every screen size" />
+<Outcome request="Easy to add to any project" result="3 ways to install" />
+<Outcome request="Test it like production software" result="1,100+ automated tests" />
+
+</FinalPosition>
+
+<Differently>
+
+- Draft wording: Abhishek adds what he would do differently next time.
+
+</Differently>

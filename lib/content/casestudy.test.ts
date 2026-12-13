@@ -147,9 +147,11 @@ describe("lintCaseStudy", () => {
 describe("real case studies", () => {
   const { projects } = loadContent(CONTENT, { skills, site });
 
-  it("every project has a valid case study (lint runs inside loadContent)", () => {
-    expect(projects.every((p) => p.meta.caseStudy)).toBe(true);
-    for (const p of projects) expect(lintCaseStudy(p.body), p.file).toEqual([]);
+  const open = projects.filter((p) => p.meta.caseStudy);
+
+  it("every case study is valid (lint runs inside loadContent)", () => {
+    expect(open.map((p) => p.meta.slug)).toEqual(["visual-ci", "boardscan", "ankur"]);
+    for (const p of open) expect(lintCaseStudy(p.body), p.file).toEqual([]);
   });
 
   it("every body compiles as MDX", async () => {
@@ -168,16 +170,15 @@ describe("real case studies", () => {
 
   it("board labels read as one sentence", () => {
     const queen = projects.find((p) => p.meta.piece === "queen")!;
-    expect(boardLabel(queen)).toBe(
-      "Queen on d1: Visual Regression Testing tool, flagship full-stack project, 1–0 shipped",
-    );
+    expect(boardLabel(queen)).toBe("Queen on d1: Visual CI, flagship full-stack project, 1–0 shipped");
   });
 
-  it("next game wraps around in game order", () => {
-    const order = projects.map((p) => p.meta.slug);
+  it('next game wraps around in game order, skipping "Coming soon" projects', () => {
+    const order = open.map((p) => p.meta.slug);
     expect(nextGame(projects, order[0])?.meta.slug).toBe(order[1]);
     expect(nextGame(projects, order.at(-1)!)?.meta.slug).toBe(order[0]);
     expect(nextGame(projects, "nope")).toBeUndefined();
+    expect(nextGame(projects, "miniblogs")).toBeUndefined();
   });
 });
 

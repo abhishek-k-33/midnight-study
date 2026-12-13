@@ -159,8 +159,8 @@ export default function QuickPage() {
                 <div className="lg:col-span-6 lg:col-start-7">
                   <p className="max-w-[46ch] text-body text-mist-300">
                     In the room, every project is a piece on a chessboard. The Queen is the flagship; rooks
-                    are solid backend work, knights the creative experiments, pawns the small tools. Each one
-                    is written up like a game from an annotated chess book.
+                    are systems, knights the creative experiments, bishops the design-led builds. Each one is
+                    written up like a game from an annotated chess book.
                   </p>
                   <div className="mt-10">
                     <BoardDiagram
@@ -358,7 +358,7 @@ export default function QuickPage() {
                   </p>
                   {skills.some((s) => s.placeholder) && (
                     <p className="mt-4 flex items-center gap-3 text-small text-mist-400">
-                      <PlaceholderTag /> Levels are examples until confirmed.
+                      <PlaceholderTag /> Levels are suggestions, still to confirm.
                     </p>
                   )}
                 </div>
@@ -454,11 +454,23 @@ export default function QuickPage() {
                 />
                 <ContactRow
                   label="LinkedIn"
-                  value={site.linkedin ? site.linkedin.replace(/^https:\/\/(www\.)?/, "") : "Coming soon"}
+                  value={
+                    site.linkedin
+                      ? site.linkedin.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")
+                      : "Coming soon"
+                  }
                   href={site.linkedin ?? undefined}
                   icon={<ArrowUpRight aria-hidden="true" className="size-5" />}
                   placeholder={!site.linkedin}
                 />
+                {site.leetcode && (
+                  <ContactRow
+                    label="LeetCode"
+                    value={site.leetcode.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}
+                    href={site.leetcode}
+                    icon={<ArrowUpRight aria-hidden="true" className="size-5" />}
+                  />
+                )}
                 <ContactRow
                   label="Résumé"
                   value={site.resumeUrl ? "PDF" : "PDF · coming soon"}

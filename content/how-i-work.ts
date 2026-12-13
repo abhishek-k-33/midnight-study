@@ -1,10 +1,11 @@
 /**
  * How I work (DESIGN.md §5.5, §5.6, §5.14): five steps of one real project, the
- * Queen (the visual regression testing tool), shown on the desk monitor.
+ * Queen (Visual CI, a visual regression testing tool), shown on the desk monitor.
  *
- * PLACEHOLDER COPY: real project, wording to be replaced by Abhishek. The notes,
- * results and principles are examples written to match the Queen's case study
- * (content/projects/visual-regression-testing.mdx); keep the two in step.
+ * PLACEHOLDER COPY: real project, drafted wording for Abhishek to check. The kept
+ * notes and their results are facts from his résumé; the crossed-out notes and the
+ * principles are drafted examples. Keep this in step with the Queen's case study
+ * (content/projects/visual-ci.mdx).
  *
  * Rules (checked in lib/room/steps.test.ts):
  *  - exactly 5 steps, in this order: Listen, Think, Design & Code, Ship, Measure
@@ -48,28 +49,28 @@ export const howSteps = [
     word: "Listen",
     phase: "Preparation",
     title: "Every first idea goes on a note",
-    text: "A button moved four pixels after an update and nobody noticed until users did. Before any code, I wrote down every idea for catching that, good or bad.",
+    text: "Unit tests check what code does, not what a page looks like. Before any code, I wrote down every idea for catching broken layouts, good or bad.",
   },
   {
     id: "think",
     word: "Think",
     phase: "Opening",
-    title: "Cross out the clever ones",
-    text: "Pixel-perfect diffs sounded strict but would fail on every machine. A browser extension was fun but nobody asked for it. Both got a pencil line.",
+    title: "Cross out the weak ones",
+    text: "Checking screenshots by eye does not scale, and one screen size misses most breaks. Both got a pencil line.",
   },
   {
     id: "design",
     word: "Design & Code",
     phase: "Middlegame",
     title: "From wireframe to working screen",
-    text: "A rough wireframe first, then the real review dashboard built over it: before and after, the change painted on top, and one button to approve.",
+    text: "A rough wireframe first, then the real review dashboard built over it: before and after, a comparison slider, and a panel that says what changed.",
   },
   {
     id: "ship",
     word: "Ship",
     phase: "Endgame",
-    title: "One command ships everything",
-    text: "One release workflow publishes the npm package, the Docker image and the GitHub release together, so a version is never half shipped.",
+    title: "Ship it three ways",
+    text: "Visual CI is released as an npm package, a Docker image and a GitHub Action that comments on pull requests.",
   },
   {
     id: "measure",
@@ -81,11 +82,11 @@ export const howSteps = [
 ] as const satisfies readonly HowStep[];
 
 export const howNotes = [
-  { id: "catch", text: "Catch visual bugs before review", result: "4 ways to run it" },
-  { id: "pixel", text: "Pixel-perfect or nothing", dropped: true },
-  { id: "install", text: "Install with one command", result: "1 command" },
-  { id: "extension", text: "A browser extension too?", dropped: true },
-  { id: "release", text: "Ship it like a real package", result: "3 releases" },
+  { id: "sizes", text: "Check every screen size", result: "every size" },
+  { id: "eyeball", text: "Just eyeball the screenshots", dropped: true },
+  { id: "install", text: "Easy to add to any project", result: "3 ways in" },
+  { id: "desktop", text: "Only test the desktop size", dropped: true },
+  { id: "tests", text: "Test it like real software", result: "1,100+ tests" },
 ] as const satisfies readonly HowNote[];
 
 export const howPrinciples = [

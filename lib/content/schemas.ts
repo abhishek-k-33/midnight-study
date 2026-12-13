@@ -115,7 +115,7 @@ export const LEVEL_WORDS: Record<Level, string> = {
   Native: "Native",
 };
 
-export const SKILL_GROUPS = ["Languages", "Frontend", "Backend & data", "Tools"] as const;
+export const SKILL_GROUPS = ["Languages", "Frontend & design", "AI & vision", "Backend & tools"] as const;
 
 export const skillSchema = z.strictObject({
   name: z.string().min(1).max(40),
@@ -158,6 +158,8 @@ export const siteSchema = z.strictObject({
   github: z.httpUrl(),
   /** null until Abhishek supplies it. */
   linkedin: z.httpUrl().nullable(),
+  /** null until Abhishek supplies it. */
+  leetcode: z.httpUrl().nullable(),
   placeholder: z.strictObject({ email: z.boolean(), resume: z.boolean() }),
 });
 export type Site = z.infer<typeof siteSchema>;

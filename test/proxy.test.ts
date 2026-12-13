@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { isCaseStudy, route, slugOf } from "@/proxy";
 
 describe("proxy: /work/<slug>", () => {
-  const slugs = new Set(["visual-regression-testing", "tiny-timer"]);
+  const slugs = new Set(["visual-ci", "boardscan"]);
 
   it("decodes the slug", () => {
-    expect(slugOf("/work/tiny-timer")).toBe("tiny-timer");
-    expect(slugOf("/work/tiny%2Dtimer")).toBe("tiny-timer");
-    expect(isCaseStudy("/work/tiny%2Dtimer", slugs)).toBe(true);
+    expect(slugOf("/work/boardscan")).toBe("boardscan");
+    expect(slugOf("/work/board%73can")).toBe("boardscan");
+    expect(isCaseStudy("/work/board%73can", slugs)).toBe(true);
   });
 
   it("a broken %-escape is not a case study (404), never a thrown error (500)", () => {
@@ -23,9 +23,9 @@ describe("proxy: /work/<slug>", () => {
   });
 
   it("routes: canonical games through, other spellings redirect once, /work to the board", () => {
-    expect(route("/work/tiny-timer", slugs)).toEqual({ to: "next" });
-    expect(route("/work/%74iny-timer", slugs)).toEqual({ to: "redirect", path: "/work/tiny-timer" });
-    expect(route("/work/tiny%2Dtimer", slugs)).toEqual({ to: "redirect", path: "/work/tiny-timer" });
+    expect(route("/work/boardscan", slugs)).toEqual({ to: "next" });
+    expect(route("/work/%62oardscan", slugs)).toEqual({ to: "redirect", path: "/work/boardscan" });
+    expect(route("/work/board%73can", slugs)).toEqual({ to: "redirect", path: "/work/boardscan" });
     expect(route("/work", slugs)).toEqual({ to: "redirect", path: "/#work" });
     expect(route("/work/", slugs)).toEqual({ to: "redirect", path: "/#work" });
     expect(route("/work/nope", slugs)).toEqual({ to: "404" });
