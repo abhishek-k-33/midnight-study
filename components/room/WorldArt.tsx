@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { rng, wellipse, wob, wrect } from "@/lib/room/wobble";
 import { PIECE_SHAPES } from "@/components/chess/PieceIcon";
-import { BOOKSHELF, CEIL, FRAME, WORLD } from "@/lib/room/world";
+import { BOOKSHELF, CEIL, FRAME, SHELF_BOARDS, SHELF_INNER, WORLD } from "@/lib/room/world";
 import { C, RoomDefs } from "./RoomArt";
 
 /**
@@ -162,19 +162,26 @@ export function Vignette({
 
 const BOOK_FILLS = [C.teal, C.oxblood, C.sbr, C.cream200, C.n700, C.w500, C.oxblood, C.teal];
 
-/** About (§5.10, §6.3): a tall bookshelf on the left wall. Placeholder spines; real ones in milestone 4. */
+/**
+ * About (§5.10, §6.3): a tall bookshelf on the left wall. The top compartment
+ * is left empty: the real books (HTML spines, components/room/Bookshelf.tsx)
+ * stand on its board (SHELF_SEAT). The three rows below hold drawn books.
+ */
 function Bookshelf() {
   const { x, y, w, h } = BOOKSHELF;
-  const shelves = [790, 930, 1070, 1210];
+  const shelves = SHELF_BOARDS;
   const rand = rng(4242);
   const books: string[] = [];
   const rims: string[] = [];
   const fills: { d: string; fill: string }[] = [];
   shelves.forEach((base, si) => {
+    // the top row is the real one (HTML)
+    if (si === 0) return;
+    const room = base - (shelves[si - 1] + 14);
     let bx = x + 26 + Math.floor(rand() * 10);
     while (bx < x + w - 50) {
       const bw = 14 + Math.floor(rand() * 13);
-      const bh = 70 + Math.floor(rand() * 46);
+      const bh = Math.round(room * (0.62 + rand() * 0.3));
       const lean = rand() < 0.12 ? 12 : 0;
       const d = wrect(bx, base - bh, bw, bh, 2, 2000 + si * 50 + books.length, { amp: 0.4 });
       const fill = BOOK_FILLS[Math.floor(rand() * BOOK_FILLS.length)];
@@ -204,6 +211,19 @@ function Bookshelf() {
       />
       <path d={wrect(x, y, w, h, 6, 1991)} fill={C.w700} {...ink} strokeWidth={3} />
       <path d={wrect(x + 18, y + 18, w - 36, h - 30, 3, 1992)} fill={C.w800} {...ink} strokeWidth={2} />
+      {/* the top compartment catches a little lamp light (the real books stand there) */}
+      <path
+        d={wrect(
+          SHELF_INNER.x + 2,
+          SHELF_INNER.top + 2,
+          SHELF_INNER.w - 4,
+          shelves[0] - SHELF_INNER.top - 2,
+          3,
+          1994,
+        )}
+        fill="url(#rw-pool)"
+        opacity=".35"
+      />
       {fills.map((b, i) => (
         <g key={i} transform={books[i] || undefined}>
           <path d={b.d} fill={b.fill} {...ink} strokeWidth={2} />
@@ -246,7 +266,7 @@ function Bookshelf() {
         fill="none"
       />
       <path d={`M${x + w / 2} ${y - 15}H${x + w + 8}`} stroke={C.a500} strokeOpacity=".7" strokeWidth={2} />
-      <Plant x={x + w - 92} y={y - 14} />
+      <Plant x={x + 70} y={y - 14} />
       {/* hatching on the shaded side */}
       <g stroke={C.ink400} strokeOpacity=".5" strokeWidth={1.5} strokeLinecap="round">
         <path d={`M${x + 6} ${y + 120}l-4 12M${x + 6} ${y + 300}l-4 12M${x + 6} ${y + 480}l-4 12`} />

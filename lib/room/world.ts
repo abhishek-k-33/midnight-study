@@ -22,6 +22,26 @@ export const CEIL = 300;
 export const FRAME = { x: 720, y: 370, w: 1440, h: 900 } as const;
 /** The bookshelf on the left wall (About), world units; drawn in WorldArt. */
 export const BOOKSHELF = { x: 250, y: 640, w: 420, h: 600 } as const;
+/** Inside the case (between its side boards), world units. */
+export const SHELF_INNER = { x: BOOKSHELF.x + 18, w: BOOKSHELF.w - 36, top: BOOKSHELF.y + 18 } as const;
+/**
+ * Top edges of the four shelf boards (14 units thick), world units. The top
+ * compartment is the tall one (200 units): the real books (HTML) stand in it;
+ * the three below hold drawn books.
+ */
+export const SHELF_BOARDS = [858, 975, 1092, 1210] as const;
+/** Height of the top compartment, where the real books stand. */
+export const SHELF_ROW_H = SHELF_BOARDS[0] - SHELF_INNER.top;
+/**
+ * The top shelf board (About): the HTML row of book spines stands on it. The
+ * shot puts this board right under the measured row, at the row's width, so
+ * one world unit = row width / 384 px (the "book unit" in shelf.css).
+ */
+export const SHELF_SEAT: Seat = {
+  x: SHELF_INNER.x + SHELF_INNER.w / 2,
+  y: SHELF_BOARDS[0],
+  w: SHELF_INNER.w,
+};
 
 export interface Keyframe {
   wx: number;
@@ -161,11 +181,12 @@ export const SCENES: readonly SceneDef[] = [
     side: "left",
     crop: [1460, 730, 420, 300],
   },
-  // the bookshelf on the left wall; text on the right
+  // the bookshelf on the left wall; text on the right. The real books (HTML)
+  // stand on its top shelf board (seat, measured by RoomMotion; the box is the fallback)
   {
     id: "about",
     len: 1.8,
-    key: { box: [BOOKSHELF.x - 22, BOOKSHELF.y - 90, BOOKSHELF.w + 44, 708], s: 1.3 },
+    key: { box: [BOOKSHELF.x - 22, BOOKSHELF.y - 90, BOOKSHELF.w + 44, 708], s: 1.3, seat: SHELF_SEAT },
     side: "right",
     crop: [BOOKSHELF.x - 40, 600, 500, 380],
   },

@@ -659,7 +659,7 @@
     align-self: center;
     justify-self: start;
     margin: 0;
-    opacity: calc(1 - var(--out, 0));
+    opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
   }
   .work__list {
     grid-area: list;
@@ -670,7 +670,7 @@
     box-shadow:
       0 0 0 1px rgb(239 230 210 / 0.06),
       0 24px 60px -24px rgb(7 11 22 / 0.9);
-    opacity: calc(1 - var(--out, 0));
+    opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
   }
   /* compact rows in the panel: title + piece + result; the one-liners are in the case studies */
   .work__list .plist__head {

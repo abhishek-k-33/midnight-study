@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useMotion } from "@/components/motion/MotionProvider";
 import { REDUCED_QUERY, resolveMode, WIDE_QUERY, type MotionMode } from "@/lib/motion/modes";
+import { SHOW_SCENE_EVENT } from "@/lib/room/shelf";
 import { scanAt, stepAt, stepScrollY } from "@/lib/room/steps";
 import {
   buildLegs,
@@ -11,6 +12,7 @@ import {
   inView,
   SCENES,
   SCREEN_SEAT,
+  SHELF_SEAT,
   sceneUnit,
   settle,
   smooth,
@@ -131,6 +133,15 @@ export function RoomMotion() {
       ".scene__hold",
       TABLE_SEAT,
       true,
+    );
+    // About: the row of book spines stands on the drawn shelf's top board
+    seatOn(
+      "about",
+      sceneEl("about")?.querySelector(".shelf"),
+      ".shelf__books",
+      ".scene__hold",
+      SHELF_SEAT,
+      false,
     );
     // How I work: the pinned hold inside its track, the stage seated on the monitor
     const hiwI = SCENES.findIndex((s) => s.id === "how-i-work");
@@ -337,11 +348,15 @@ export function RoomMotion() {
         for (const s of seated) {
           if (!frees[s.i]) continue;
           s.el.style.transform = "";
+          // measured in the hold's own place, not where it is stuck right now
+          // (a resize while the scene is up would store the stuck offset)
+          s.hold.style.position = "relative";
           const f = s.frame.getBoundingClientRect();
           const b = s.el.getBoundingClientRect();
           const h = s.hold.getBoundingClientRect();
           // the hold sticks inside its parent (the section, or How I work's track)
           const sec = (s.hold.parentElement ?? s.hold).getBoundingClientRect();
+          s.hold.style.position = "";
           const stuck = parseFloat(getComputedStyle(s.hold).top) || 0;
           s.geo = { stuck, off: h.top - sec.top, h: h.height, secTop: sec.top + y, secH: sec.height };
           s.seat = { x: f.left + f.width / 2, y: f.bottom - h.top + stuck, w: f.width };
@@ -363,12 +378,15 @@ export function RoomMotion() {
         // (opacity, not visibility: the board's squares stay in the Tab order,
         // and focus brings the camera here)
         s.el.style.opacity = "0";
+        // nor clickable (it is out of sight anyway; this is a safety net)
+        s.el.style.pointerEvents = "none";
         // and back in its own place: a transform toward a far spot would make
         // the page scroll sideways (overflow-x is clipped too, room.css)
         s.el.style.transform = "";
         return;
       }
       s.el.style.opacity = "";
+      s.el.style.pointerEvents = "";
       // where the spot is now, and where the element would be without a transform
       const sx = s.world.x * v.S + v.tx;
       const sy = s.world.y * v.S + v.ty;
@@ -387,6 +405,8 @@ export function RoomMotion() {
       s.el.style.transform = t;
     };
 
+    /** How far the How I work hold has scrolled away (0..1, steps() sets it). */
+    let hiwExit = 0;
     /** How I work: the step, the scan line and the notes, from the scroll through the pinned track. */
     const steps = (y: number) => {
       // only in its own layout: right after a mode switch this run can still
@@ -400,12 +420,21 @@ export function RoomMotion() {
       // first 15% of a screen of that (they would sweep over the monitor)
       const exit = clamp01((y - hiwTrackAt.top - hiwTrackAt.span) / (0.15 * vh));
       hiwHold.style.setProperty("--exit", exit.toFixed(3));
-      hiwHold.toggleAttribute("data-gone", exit >= 0.98);
+      hiwExit = exit;
       // the notes go up as the camera arrives, and come down as the hold leaves
       hiwHold.toggleAttribute(
         "data-live",
         y >= hiwTrackAt.top - 0.25 * vh && y <= hiwTrackAt.top + hiwTrackAt.span + 0.2 * vh,
       );
+      // the four cards scroll on after the hold; the camera is already turning
+      // to About by then, so they fade as they near the top of the screen
+      // (they would lie over the bookshelf's crown), from the cached mark
+      const sec = sections[hiwI];
+      if (sec && Number.isFinite(hiwMarks.cards)) {
+        const c = clamp01((hiwMarks.cards - y + 0.05 * vh) / (0.2 * vh));
+        sec.style.setProperty("--cards", c.toFixed(3));
+        sec.toggleAttribute("data-cards-gone", c < 0.4);
+      }
     };
 
     const pose = (awake: number, wakeAt: number, helloAt: number, left: boolean) => {
@@ -424,7 +453,10 @@ export function RoomMotion() {
         room.style.setProperty("--p", p.toFixed(4));
         room.style.setProperty("--cam", settle(clamp01(p / 0.65)).toFixed(4));
         // the headline leaves before the end line arrives (no overlap)
-        room.style.setProperty("--copy-out", clamp01((p - 0.42) / 0.14).toFixed(4));
+        const copyOut = clamp01((p - 0.42) / 0.14);
+        room.style.setProperty("--copy-out", copyOut.toFixed(4));
+        // the headline and its button take no clicks once mostly faded (room.css)
+        room.toggleAttribute("data-copy-gone", copyOut > 0.6);
         room.style.setProperty("--after", clamp01((p - 0.6) / 0.16).toFixed(4));
         // hero notes bow out as the camera leaves the hero
         room.style.setProperty("--away", clamp01((y - legs[1].y0) / (0.4 * vh)).toFixed(4));
@@ -433,13 +465,26 @@ export function RoomMotion() {
         for (const s of seated) seatAt(s, y, v);
         steps(y);
         room.toggleAttribute("data-offscreen", !inView(v, MERO_WORLD.x, MERO_WORLD.y, vw, vh, 160));
-        // each held panel fades over the first 40% of the camera's move away from it
-        for (let i = 2; i < legs.length; i++) {
+        // Hand-offs: each held panel fades within the first quarter screen of the
+        // camera's move away from it, and the next one (with its text-side scrim)
+        // only comes up once the camera is ~70% of the way there, so two
+        // scenes' text never stand over the art at once.
+        for (let i = 1; i < legs.length; i++) {
           const leg = legs[i];
-          const out = clamp01((y - leg.y0) / (0.4 * (leg.y1 - leg.y0)));
-          sections[i - 1]?.style.setProperty("--out", out.toFixed(3));
-          // its text-side scrim fades in as the panel arrives (no dark band rising with it)
-          sections[i]?.style.setProperty("--in", clamp01((y - (tops[i] - 0.3 * vh)) / (0.3 * vh)).toFixed(3));
+          const next = legs[i + 1];
+          const out = next ? clamp01((y - next.y0) / (0.25 * vh)) : 0;
+          const fin = i < 2 ? 1 : clamp01(((y - leg.y0) / Math.max(1, leg.y1 - leg.y0) - 0.6) / 0.4);
+          const sec = sections[i];
+          if (!sec) continue;
+          sec.style.setProperty("--out", out.toFixed(3));
+          if (i >= 2) sec.style.setProperty("--in", fin.toFixed(3));
+          // a panel takes clicks only while it is mostly visible (room.css): the
+          // same product as its opacity in CSS
+          sec.toggleAttribute("data-faded", fin * (1 - out) < 0.4);
+          // the pills and the monitor screen fade by max(--exit, --out × 4)
+          // (how.css): no clicks once that leaves them under 40% opacity
+          if (hiwHold && sec.contains(hiwHold))
+            hiwHold.toggleAttribute("data-gone", Math.max(hiwExit, out * 4) > 0.6);
         }
         setPose(pose(p, 0.04, 0.2, y > legs[1].y0 + 0.3 * vh));
         // statement: fills from just before its paper is held, done 0.45vh into the hold (§5.16)
@@ -491,9 +536,31 @@ export function RoomMotion() {
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
+    let sizedAs = size();
     const onResize = () => {
       resizedAt = performance.now();
+      // where the visitor was, in the old layout (track() is paused just after a resize)
+      const keep = sizedAs !== size() ? last : null;
+      sizedAs = size();
       measure();
+      // a new window size moves every scene's spot (the legs depend on it):
+      // stay on the same scene and progress (an open book locks the page; it
+      // asks for its scene when it closes, SHOW_SCENE_EVENT)
+      if (keep && !document.querySelector("dialog[open]")) {
+        const m = marks[keep.scene];
+        if (m) window.scrollTo({ top: m.top + keep.f * Math.max(0, m.h - vh), behavior: "instant" });
+      }
+      target = cur = window.scrollY;
+      apply(cur);
+    };
+    const onShow = (e: Event) => {
+      const i = SCENES.findIndex((s) => s.id === (e as CustomEvent<SceneId>).detail);
+      if (i < 1) return;
+      measure();
+      const to = settledRange(i)[0] + 2;
+      // (native, like restore(): Lenis follows a native jump; its own limit can
+      // still be the locked page's)
+      window.scrollTo({ top: to, behavior: "instant" });
       target = cur = window.scrollY;
       apply(cur);
     };
@@ -520,8 +587,9 @@ export function RoomMotion() {
     };
     const onFocusIn = (e: FocusEvent) => {
       const el = (e.target as Element | null)?.closest<HTMLElement>("[data-scene]");
-      // focus on the section itself is HashLink's (it scrolls there itself)
-      if (!el || el === e.target) return;
+      // focus on the section itself is HashLink's (it scrolls there itself);
+      // focus inside an open book (a modal dialog) leaves the room where it is
+      if (!el || el === e.target || (e.target as Element).closest("dialog")) return;
       const i = SCENES.findIndex((s) => s.id === (el.dataset.scene as SceneId));
       if (i < 0) return;
       const y = window.scrollY;
@@ -570,6 +638,7 @@ export function RoomMotion() {
     if (camera) {
       window.addEventListener("pointermove", onPointer, { passive: true });
       room.addEventListener("focusin", onFocusIn);
+      window.addEventListener(SHOW_SCENE_EVENT, onShow);
     }
 
     return () => {
@@ -583,6 +652,7 @@ export function RoomMotion() {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
       room.removeEventListener("focusin", onFocusIn);
+      window.removeEventListener(SHOW_SCENE_EVENT, onShow);
       room.classList.remove("is-moving");
       room.removeAttribute("data-offscreen");
       if (world) world.style.transform = "";
@@ -590,6 +660,7 @@ export function RoomMotion() {
         s.el.style.transform = "";
         s.el.style.transformOrigin = "";
         s.el.style.opacity = "";
+        s.el.style.pointerEvents = "";
         s.el.style.removeProperty("--lit");
       }
       if (hiwHold) {
@@ -602,11 +673,15 @@ export function RoomMotion() {
         if (place?.scene !== hiwI) hiwHold.dataset.step = "0";
         hiwHold.removeAttribute("data-live");
       }
+      room.removeAttribute("data-copy-gone");
       for (const v of ["--p", "--cam", "--copy-out", "--after", "--away", "--mx", "--my"])
         room.style.removeProperty(v);
       sections.forEach((s) => {
         s?.style.removeProperty("--out");
         s?.style.removeProperty("--in");
+        s?.removeAttribute("data-faded");
+        s?.style.removeProperty("--cards");
+        s?.removeAttribute("data-cards-gone");
       });
       delete root.dataset.mero;
     };

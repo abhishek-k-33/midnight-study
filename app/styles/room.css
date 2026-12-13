@@ -236,7 +236,8 @@ html.lenis body {
     white-space: nowrap;
     color: var(--color-cream-100);
     opacity: calc(0.14 + var(--d) * 0.08);
-    translate: calc(var(--mx) * 12px * var(--d)) calc(var(--my) * 8px * var(--d) - var(--cam) * 70px * var(--d));
+    translate: calc(var(--mx) * 12px * var(--d))
+      calc(var(--my) * 8px * var(--d) - var(--cam) * 70px * var(--d));
   }
   /* phones and reduced motion: the 4 mobile tokens only */
   .hero__token--wide {
@@ -700,7 +701,7 @@ html.lenis body {
       box-shadow:
         0 0 0 1px rgb(239 230 210 / 0.06),
         0 24px 60px -24px rgb(7 11 22 / 0.9);
-      opacity: calc(1 - var(--out, 0));
+      opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
     }
     .scene__text {
       padding-inline: 0;
@@ -728,6 +729,31 @@ html.lenis body {
     }
     .scene__panel {
       position: relative;
+    }
+    /* A held scene covers the whole screen, but only its parts take clicks: a
+       later scene's (still empty) hold must not cover what the camera shows,
+       e.g. the About shelf while the camera turns to Skills. The section box
+       itself is as tall as several screens, so it must not take clicks either. */
+    .scene,
+    .scene__hold {
+      pointer-events: none;
+    }
+    .scene__hold > *,
+    .scene > dialog,
+    .scene > .hiw-frames {
+      pointer-events: auto;
+    }
+    /* faded out (RoomMotion data-faded: visible opacity under 0.4, arriving or
+       leaving): no clicks on what is not seen */
+    .scene[data-faded] .scene__panel,
+    .scene[data-faded] .work__sheet,
+    .scene[data-faded] .work__list,
+    .scene[data-faded] .hiw__head,
+    .scene[data-faded] .hiw__panels {
+      pointer-events: none;
+    }
+    .room[data-copy-gone] .hero__copy-inner {
+      pointer-events: none;
     }
     .scene__vignette {
       display: none;

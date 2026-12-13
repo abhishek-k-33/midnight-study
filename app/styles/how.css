@@ -998,7 +998,7 @@
       --pad: clamp(24px, 2.4vw, 36px);
       position: relative;
       grid-column: 1;
-      opacity: calc(1 - var(--out, 0));
+      opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
     }
     .scene--hiw .hiw__head {
       grid-row: 2;
@@ -1149,6 +1149,14 @@
       box-shadow:
         0 0 0 1px rgb(239 230 210 / 0.06),
         0 24px 60px -24px rgb(7 11 22 / 0.9);
+      /* fades as it nears the top of the screen (RoomMotion --cards): the
+         camera is turning to About by then, and it would lie over the shelf */
+      opacity: var(--cards, 1);
+      /* the scene box itself takes no clicks in camera mode (room.css) */
+      pointer-events: auto;
+    }
+    .scene[data-cards-gone] .hiw-cards {
+      pointer-events: none;
     }
   }
 
@@ -1244,8 +1252,9 @@
   }
 }
 
-/* Camera: once the hold has scrolled away the pills and the screen are faded
-   out (--exit); they must not take a click or a hover there either. Tabs stay
+/* Camera: once the pills and the screen are mostly faded out (the hold has
+   scrolled away, --exit, or the camera has turned, --out; RoomMotion sets
+   data-gone under 40% opacity) they must not take a click or a hover either. Tabs stay
    focusable (a focused tab brings the camera back, RoomMotion). */
 .hiw[data-gone] :is(.hiw__tabs, .hiw-stage--live) {
   pointer-events: none;

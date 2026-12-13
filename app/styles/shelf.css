@@ -1,0 +1,1119 @@
+/* ==========================================================================
+   About: the bookshelf and the open book (DESIGN.md §5.10, §8.5, §8.7).
+
+   Sizes are in book units: --bu px each. Camera: 1 bu = 1 world unit of the
+   drawn shelf (the row is 384 bu wide = the inside of the case, 200 bu tall =
+   its top compartment), so the HTML row lines up with the art RoomMotion
+   seats it on. Stack: the shelf draws its own wooden case, 2 rows on phones,
+   1 on tablets and wide non-camera screens.
+
+   Contrast (§2.2): cream-100 on spine-oxblood / spine-teal / night-700 /
+   mark-good, ink-900 on cream-200 / spine-sbr / cream-50 and amber-400.
+   ========================================================================== */
+
+/* the page behind an open book does not scroll; the gutter stays (no reflow) */
+html:has(dialog.tome[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+@layer components {
+  /* §2.2: links on paper are fountain-pen blue, always underlined */
+  .link-paper {
+    color: var(--color-mark-idea);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    border-radius: 2px;
+  }
+  .link-paper:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* ---------- scene text ---------- */
+  .about__lede {
+    margin-top: var(--sp-5, 24px);
+    max-width: 40ch;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  .about__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: var(--sp-5, 24px);
+  }
+
+  /* ---------- stack layout: text, then the shelf (one panel) ---------- */
+  .scene--about .scene__hold.about {
+    display: grid;
+    padding-bottom: clamp(40px, 8vw, 88px);
+  }
+  .scene--about .about__intro {
+    padding-bottom: var(--sp-6, 32px);
+  }
+  @media (min-width: 64rem) {
+    .scene--about .scene__hold.about {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: center;
+      gap: 24px;
+      max-width: calc(var(--max-page) + 2 * var(--margin));
+      margin-inline: auto;
+      padding: var(--section-y) var(--margin);
+    }
+    .scene--about .about__intro {
+      display: block;
+      grid-column: 1 / span 5;
+      grid-row: 1;
+      padding: 0;
+    }
+    .scene--about .shelf {
+      grid-column: 7 / span 6;
+      grid-row: 1;
+    }
+  }
+
+  /* ---------- the shelf ---------- */
+  .shelf {
+    --bu: 1px;
+    display: flex;
+    justify-content: center;
+    padding-inline: 12px;
+  }
+  @media (min-width: 26rem) {
+    .shelf {
+      --bu: 1.1px;
+    }
+  }
+  @media (min-width: 48rem) {
+    .shelf {
+      --bu: 1.2px;
+    }
+  }
+  /* the wooden case (stack): back panel wood-800, ink outline, lit edge on the lamp side (right) */
+  .shelf__case {
+    position: relative;
+    padding: calc(14 * var(--bu)) calc(14 * var(--bu)) 0;
+    border: 3px solid var(--color-ink-900);
+    border-radius: 6px 6px 4px 4px;
+    background:
+      radial-gradient(70% 55% at 70% 30%, rgb(246 197 102 / 0.12), transparent 70%), var(--color-wood-800);
+    box-shadow:
+      inset -3px 0 0 var(--color-amber-500),
+      inset 0 0 0 calc(5 * var(--bu)) var(--color-wood-700),
+      -8px 10px 0 rgb(7 11 22 / 0.45);
+  }
+  /* crown */
+  .shelf__case::before {
+    content: "";
+    position: absolute;
+    left: -9px;
+    right: -9px;
+    top: -14px;
+    height: 12px;
+    border: 2.5px solid var(--color-ink-900);
+    border-radius: 3px;
+    background: var(--color-wood-500);
+    box-shadow: inset 0 -3px 0 var(--color-wood-700);
+  }
+  .shelf__books {
+    display: flex;
+    flex-direction: column;
+  }
+  .shelf__row {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: calc(3 * var(--bu));
+    height: calc(200 * var(--bu));
+    margin-bottom: calc(16 * var(--bu));
+    padding-inline: calc(4 * var(--bu));
+  }
+  /* the board under each row: wood-700 with a lamp-lit top edge */
+  .shelf__row::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    left: calc(-14 * var(--bu));
+    right: calc(-14 * var(--bu));
+    bottom: calc(-16 * var(--bu));
+    height: calc(16 * var(--bu));
+    border-block: 2px solid var(--color-ink-900);
+    background: linear-gradient(var(--color-wood-500) 0 3px, var(--color-wood-700) 3px);
+    pointer-events: none;
+  }
+  .shelf__decor {
+    flex: none;
+    width: calc(72 * var(--bu));
+    height: calc(90 * var(--bu));
+    margin-left: auto;
+  }
+  /* phones: row 1 = the chapters + the book I'm reading; row 2 = Steel Ball Run and the bookend */
+  .shelf__row--2 {
+    gap: calc(6 * var(--bu));
+  }
+
+  /* tablets and wide non-camera screens: one row */
+  @media (min-width: 48rem) {
+    .shelf__books {
+      position: relative;
+      flex-direction: row;
+      align-items: flex-end;
+      gap: calc(3 * var(--bu));
+      height: calc(200 * var(--bu));
+      margin-bottom: calc(16 * var(--bu));
+      padding-inline: calc(4 * var(--bu));
+    }
+    .shelf__row {
+      display: contents;
+    }
+    .shelf__books::after {
+      content: "";
+      position: absolute;
+      left: calc(-14 * var(--bu));
+      right: calc(-14 * var(--bu));
+      bottom: calc(-16 * var(--bu));
+      height: calc(16 * var(--bu));
+      border-block: 2px solid var(--color-ink-900);
+      background: linear-gradient(var(--color-wood-500) 0 3px, var(--color-wood-700) 3px);
+      pointer-events: none;
+    }
+    .shelf__decor {
+      margin-left: calc(10 * var(--bu));
+    }
+  }
+
+  /* ---------- a spine (§5.10) ---------- */
+  .spine {
+    --fill: var(--color-spine-oxblood);
+    --on: var(--color-cream-100);
+    --band: rgb(201 128 58 / 0.7);
+    --rim: inset -2px 0 0 rgb(217 161 59 / 0.75);
+    --glow: 0 0 0 transparent;
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: calc(var(--w) * var(--bu));
+    height: calc(var(--h) * var(--bu));
+    padding: 0;
+    border: 2px solid var(--color-ink-900);
+    border-radius: 3px 3px 2px 2px;
+    background:
+      /* two thin bands near the top and the foot */
+      linear-gradient(var(--band) 0 0) no-repeat 0 calc(12 * var(--bu)) / 100% 2px,
+      linear-gradient(var(--band) 0 0) no-repeat 0 calc(17 * var(--bu)) / 100% 2px,
+      linear-gradient(var(--band) 0 0) no-repeat 0 calc(100% - 30 * var(--bu)) / 100% 2px,
+      linear-gradient(var(--band) 0 0) no-repeat 0 calc(100% - 25 * var(--bu)) / 100% 2px,
+      /* rounded spine: shade on the wall side, light on the lamp side */
+        linear-gradient(
+          90deg,
+          rgb(7 11 22 / 0.3),
+          rgb(7 11 22 / 0) 35%,
+          rgb(7 11 22 / 0) 70%,
+          rgb(246 197 102 / 0.16)
+        ),
+      var(--fill);
+    color: var(--on);
+    box-shadow: var(--rim), var(--glow);
+    cursor: pointer;
+    transform-origin: 50% 100%;
+    transition:
+      translate var(--dur-spring) var(--ease-spring),
+      scale var(--dur-spring) var(--ease-spring),
+      box-shadow var(--dur-fast) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .spine[data-colour="teal"] {
+    --fill: var(--color-spine-teal);
+  }
+  .spine[data-colour="night"] {
+    --fill: var(--color-night-700);
+  }
+  .spine[data-colour="cream"] {
+    --fill: var(--color-cream-200);
+    --on: var(--color-ink-900);
+    --band: rgb(201 128 58 / 0.85);
+  }
+  .spine[data-colour="reading"] {
+    --fill: var(--color-mark-good);
+    /* a soft lamp glow only: a hard amber ring would read like the focus ring */
+    --glow: 0 0 22px 3px rgb(242 184 75 / 0.42);
+  }
+  .spine[data-colour="sbr"] {
+    --fill: var(--color-spine-sbr);
+    --on: var(--color-ink-900);
+    --band: rgb(30 24 19 / 0.55);
+  }
+  /* hover / focus: slides out toward you (§5.10); hover only with a real
+     pointer (on touch :hover sticks after a tap and the spine stays up) */
+  .spine:focus-visible {
+    translate: 0 calc(-14 * var(--bu));
+    scale: 1.03;
+  }
+  @media (hover: hover) {
+    .spine:hover {
+      translate: 0 calc(-14 * var(--bu));
+      scale: 1.03;
+    }
+  }
+  .spine:focus-visible {
+    box-shadow: var(--focus-ring), var(--rim), var(--glow);
+  }
+  .spine:active {
+    translate: 0 2px;
+    scale: 1;
+    transition-duration: var(--dur-instant);
+  }
+  /* taken off the shelf while its book is open (the gap shows); back at once
+     when the flying book lands on its spot */
+  .spine[data-out] {
+    opacity: 0;
+    transition: none;
+  }
+  .spine__body {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .spine__title {
+    position: absolute;
+    top: calc(26 * var(--bu));
+    left: 50%;
+    max-height: calc(100% - 66 * var(--bu));
+    overflow: hidden;
+    translate: -50% 0;
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-size: max(12.5px, calc(14.5 * var(--bu)));
+    font-weight: 600;
+    font-variation-settings:
+      "SOFT" 0,
+      "WONK" 0;
+    letter-spacing: 0.02em;
+    word-spacing: 0.14em;
+    line-height: 1;
+  }
+  .spine__n {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(8 * var(--bu));
+    font-family: var(--font-mono);
+    font-size: max(10px, calc(10 * var(--bu)));
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+  }
+  /* Currently reading: a bookmark ribbon hangs out of the foot, over the board */
+  .spine__ribbon {
+    position: absolute;
+    right: calc(9 * var(--bu));
+    bottom: calc(-26 * var(--bu));
+    width: calc(7 * var(--bu));
+    height: calc(30 * var(--bu));
+    border: 1.5px solid var(--color-ink-900);
+    border-top: 0;
+    background: var(--color-amber-400);
+    clip-path: polygon(-20% 0, 120% 0, 120% 100%, 50% 78%, -20% 100%);
+    pointer-events: none;
+  }
+  /* Steel Ball Run (homage): thin, mono caps, our own horseshoe and steel ball */
+  .spine--sbr .spine__title {
+    top: calc(22 * var(--bu));
+    max-height: calc(100% - 46 * var(--bu));
+    font-family: var(--font-mono);
+    font-size: max(10px, calc(10.5 * var(--bu)));
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    word-spacing: -0.1em;
+    text-transform: uppercase;
+  }
+  .spine__mark {
+    position: absolute;
+    left: 50%;
+    width: calc(14 * var(--bu));
+    height: calc(14 * var(--bu));
+    translate: -50% 0;
+    fill: none;
+    stroke: var(--color-ink-900);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .spine__mark--top {
+    top: calc(4 * var(--bu));
+  }
+  .spine__mark--foot {
+    bottom: calc(5 * var(--bu));
+  }
+  /* its hit area is 44px wide (§10.3) without crowding the neighbours */
+  .spine-slot {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    margin-inline: max(0px, calc((44px - 22 * var(--bu)) / 2 - 3 * var(--bu)));
+  }
+  .spine--sbr::before {
+    content: "";
+    position: absolute;
+    /* 44px wide from the border box (the border is 2px each side) */
+    inset: -2px calc(-2px - max(0px, (44px - 22 * var(--bu)) / 2));
+  }
+  /* the note on a slip of paper (§5.10: hover / focus; a tap shows it too) */
+  .spine__note {
+    position: absolute;
+    z-index: 2;
+    /* above the spine, leaning left (phones: clear of the bookend) */
+    left: 50%;
+    bottom: calc(100% + 18px);
+    width: 210px;
+    padding: 10px 14px;
+    border-radius: 3px;
+    background: var(--color-cream-50);
+    color: var(--color-ink-900);
+    box-shadow: var(--shadow-cast);
+    font-family: var(--font-hand);
+    font-size: 17px;
+    line-height: 1.2;
+    rotate: -3deg;
+    opacity: 0;
+    translate: -62% 6px;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-spring) var(--ease-spring);
+  }
+  .spine__note-arrow {
+    position: absolute;
+    left: 58%;
+    bottom: -26px;
+    width: 34px;
+    height: 28px;
+    fill: none;
+    stroke: var(--color-cream-100);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: rotate(60deg);
+  }
+  /* hover only where there is a real hover: on touch, :hover sticks after a
+     tap and the note would never go (a tap toggles data-said instead) */
+  @media (hover: hover) {
+    .spine-slot:has(.spine:hover) .spine__note {
+      opacity: 1;
+      translate: -62% 0;
+    }
+  }
+  .spine-slot:has(.spine:focus-visible) .spine__note,
+  .spine-slot[data-said] .spine__note {
+    opacity: 1;
+    translate: -62% 0;
+  }
+
+  /* ==================== the open book: a modal <dialog> ==================== */
+  .tome {
+    --cover: var(--color-spine-oxblood);
+    --on-cover: var(--color-cream-100);
+    --tome-w: 100%;
+    --tome-h: 100dvh;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    color: var(--color-ink-900);
+  }
+  .tome[open] {
+    display: grid;
+    place-items: center;
+  }
+  .tome[data-colour="teal"] {
+    --cover: var(--color-spine-teal);
+  }
+  .tome[data-colour="night"] {
+    --cover: var(--color-night-700);
+  }
+  .tome[data-colour="cream"] {
+    --cover: var(--color-cream-200);
+    --on-cover: var(--color-ink-900);
+  }
+  .tome[data-colour="reading"] {
+    --cover: var(--color-mark-good);
+  }
+  /* the room recedes: dim enough that its text does not read beside the book
+     (no backdrop blur: it halved the frame rate of the flight) */
+  .tome::backdrop {
+    background:
+      radial-gradient(60% 55% at 22% 18%, rgb(246 197 102 / 0.07), transparent 70%), rgb(7 11 22 / 0.9);
+  }
+  .tome__close {
+    position: fixed;
+    z-index: 3;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 16px 0 12px;
+    border: var(--pill-border);
+    border-radius: var(--pill-radius);
+    background: var(--color-cream-100);
+    color: var(--color-ink-900);
+    box-shadow: var(--pill-shadow);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      transform var(--dur-fast) var(--ease-settle),
+      box-shadow var(--dur-fast) var(--ease-settle),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .tome__close:hover {
+    background: var(--color-cream-50);
+    transform: translateY(-1px);
+    box-shadow: var(--pill-shadow-hover);
+  }
+  .tome__close:focus-visible {
+    background: var(--color-cream-50);
+    box-shadow: var(--focus-ring), var(--pill-shadow-hover);
+  }
+  .tome__close:active {
+    transform: translateY(4px);
+    box-shadow: var(--pill-shadow-pressed);
+  }
+
+  .tome__stage {
+    position: relative;
+    width: var(--tome-w);
+    height: var(--tome-h);
+    perspective: 2200px;
+  }
+  /* phones / tablets: one tall page that scrolls, the cover colour as a band on top */
+  .tome__book {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 12px solid var(--cover);
+    background: var(--color-cream-100);
+    isolation: isolate;
+  }
+  .tome__book::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url("/art/grain.png") repeat;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  .tome__page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--margin);
+  }
+  .tome__page--left {
+    padding-top: 72px;
+  }
+  .tome__page--right {
+    padding-bottom: 56px;
+  }
+  /* the sheet's text scrolls up under a fade, not straight under the Close pill */
+  .tome__stage::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: linear-gradient(var(--color-cream-100) 50%, rgb(239 230 210 / 0));
+    pointer-events: none;
+  }
+  .tome__book {
+    scroll-padding-top: 76px;
+  }
+  /* tablets: one centred column, not a phone page stretched */
+  @media (min-width: 37.5rem) {
+    .tome__page {
+      width: 100%;
+      max-width: calc(600px + 2 * clamp(20px, 6vw, 56px));
+      margin-inline: auto;
+      padding-inline: clamp(20px, 6vw, 56px);
+    }
+    .tome__summary {
+      max-width: 34ch;
+    }
+  }
+  .tome__shade,
+  .tome__closed {
+    display: none;
+  }
+
+  .tome__kicker {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-500);
+  }
+  .tome__title {
+    margin-top: 14px;
+    font-size: var(--text-book-title);
+    line-height: var(--text-book-title--line-height);
+    letter-spacing: var(--text-book-title--letter-spacing);
+    font-weight: 600;
+    color: var(--color-ink-900);
+  }
+  .tome__title--sm {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+  .tome__read > .tome__title:first-child {
+    margin-top: 0;
+  }
+  .tome__summary {
+    margin-top: 14px;
+    text-wrap: balance;
+    max-width: 30ch;
+    font-family: var(--font-book);
+    font-size: var(--text-body-l);
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--color-ink-500);
+  }
+  /* the chapter's big number, engraved (decorative) */
+  .tome__numeral {
+    display: none;
+  }
+  .tome__portrait {
+    margin: 28px 0 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tome__oval {
+    position: relative;
+    width: min(220px, 62vw);
+    aspect-ratio: 150 / 196;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--color-ink-900);
+    background: var(--color-cream-50);
+    box-shadow:
+      0 0 0 6px var(--color-cream-100),
+      0 0 0 8px var(--color-ink-900),
+      0 0 0 11px rgb(201 128 58 / 0.55);
+  }
+  .tome__oval-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tome__caption {
+    margin-top: 22px;
+    font-family: var(--font-book);
+    font-size: 15px;
+    font-style: italic;
+    color: var(--color-ink-500);
+    text-align: center;
+  }
+  .tome__folio {
+    margin-top: auto;
+    padding-top: 20px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-ink-500);
+    display: none;
+  }
+  .tome__more {
+    display: none;
+  }
+  .tome__runhead {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 32px 0 24px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgb(30 24 19 / 0.2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-500);
+  }
+  .tome__read {
+    border-radius: 2px;
+  }
+  /* focus lands here when a book opens: a pencil mark in the margin, not a box
+     round the whole page (the transparent outline shows in forced colours) */
+  .tome__read:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: inset 3px 0 0 var(--color-amber-600);
+  }
+  .tome__text {
+    max-width: 60ch;
+    font-family: var(--font-book);
+    font-size: var(--text-book);
+    line-height: var(--text-book--line-height);
+    letter-spacing: var(--text-book--letter-spacing);
+    color: var(--color-ink-900);
+  }
+  /* a drop cap on the first paragraph, like a printed chapter */
+  .tome__text > p:first-child::first-letter {
+    float: left;
+    margin: 0.06em 0.08em 0 0;
+    font-family: var(--font-display);
+    font-size: 3.4em;
+    font-weight: 600;
+    line-height: 0.82;
+    color: var(--color-ink-900);
+  }
+  .tome__text::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  .tome__text--note > p:first-child::first-letter {
+    float: none;
+    margin: 0;
+    font: inherit;
+    line-height: inherit;
+  }
+  .tome__by {
+    margin-top: 6px;
+    font-family: var(--font-book);
+    font-size: var(--text-body-l);
+    font-style: italic;
+    color: var(--color-ink-500);
+  }
+  .tome__progress {
+    margin: 28px 0;
+  }
+  .tome__progress-text {
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-700);
+  }
+  /* one track: an ink outline, the amber fill inside it */
+  .tome__progress-line {
+    position: relative;
+    margin-top: 10px;
+    height: 8px;
+    border: 1.5px solid var(--color-ink-900);
+    border-radius: 999px;
+    background: var(--color-cream-200);
+    overflow: hidden;
+  }
+  .tome__progress-line > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--color-amber-400);
+  }
+  /* the placeholder cover, framed like a chess-book diagram (§5.9 diagram rules) */
+  .tome__coverart {
+    margin: 28px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tome__coverart-mat {
+    padding: 8px;
+    border: 2px solid var(--color-ink-900);
+    background: var(--color-cream-50);
+  }
+  .tome__coverart-book {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: min(210px, 56vw);
+    aspect-ratio: 2 / 3;
+    padding: 20px;
+    border: 1px solid var(--color-ink-900);
+    background: linear-gradient(90deg, rgb(7 11 22 / 0.35), transparent 9%), var(--color-mark-good);
+    color: var(--color-cream-100);
+    text-align: center;
+  }
+  .tome__coverart-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .tome__coverart-rule {
+    width: 40px;
+    height: 2px;
+    background: var(--color-amber-400);
+  }
+  .tome__coverart-author {
+    font-family: var(--font-book);
+    font-style: italic;
+    font-size: 16px;
+  }
+
+  /* ---------- the spread: two pages (wide screens) ---------- */
+  @media (min-width: 60rem) and (min-height: 34rem) {
+    .tome {
+      --tome-w: min(1120px, 100vw - 2 * var(--margin) - 24px);
+      /* clear of the Close pill (20 + 44px) above and below */
+      --tome-h: min(740px, 100svh - 152px);
+    }
+    .tome__close {
+      top: 20px;
+      right: 20px;
+    }
+    .tome__book {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: visible;
+      padding: 14px;
+      border: 2px solid var(--color-ink-900);
+      border-radius: 10px;
+      background:
+        linear-gradient(90deg, transparent 49.6%, rgb(7 11 22 / 0.45) 50%, transparent 50.4%), var(--cover);
+      box-shadow:
+        0 6px 0 rgb(7 11 22 / 0.55),
+        0 40px 90px -30px rgb(0 0 0 / 0.9);
+    }
+    .tome__book::before {
+      display: none;
+    }
+    .tome__stage::after {
+      display: none;
+    }
+    .tome__page {
+      max-width: none;
+      margin: 0;
+      min-height: 0;
+      padding: clamp(28px, 5svh, 52px) clamp(28px, 3.6vw, 56px) clamp(20px, 3svh, 32px);
+      background: var(--color-cream-100);
+      isolation: isolate;
+    }
+    /* paper grain (§5.9: 5%) */
+    .tome__page::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: url("/art/grain.png") repeat;
+      opacity: 0.05;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+    /* the gutter: each page curves into the spine; the page stack shows on the outer edges */
+    .tome__page--left {
+      border-radius: 4px 0 0 4px;
+      background:
+        linear-gradient(270deg, rgb(30 24 19 / 0.2), rgb(30 24 19 / 0.06) 22px, transparent 56px),
+        var(--color-cream-100);
+      box-shadow:
+        -3px 0 0 -1px var(--color-cream-200),
+        -3px 0 0 0 rgb(30 24 19 / 0.3),
+        -6px 0 0 -1px var(--color-cream-200),
+        -6px 0 0 0 rgb(30 24 19 / 0.22);
+    }
+    .tome__page--right {
+      padding-bottom: clamp(20px, 3svh, 32px);
+      border-radius: 0 4px 4px 0;
+      background:
+        linear-gradient(90deg, rgb(30 24 19 / 0.2), rgb(30 24 19 / 0.06) 22px, transparent 56px),
+        var(--color-cream-100);
+      box-shadow:
+        3px 0 0 -1px var(--color-cream-200),
+        3px 0 0 0 rgb(30 24 19 / 0.3),
+        6px 0 0 -1px var(--color-cream-200),
+        6px 0 0 0 rgb(30 24 19 / 0.22);
+    }
+    .tome__title-page {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .tome__title {
+      margin-top: 18px;
+    }
+    .tome__numeral {
+      display: block;
+      margin: auto 0 0;
+      font-family: var(--font-display);
+      font-size: clamp(120px, 29svh, 260px);
+      font-style: italic;
+      font-weight: 300;
+      line-height: 0.9;
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--color-ink-700);
+      opacity: 0.55;
+      user-select: none;
+    }
+    /* the numeral stands at the foot of the title page, just above the folio */
+    .tome__numeral + .tome__folio {
+      margin-top: 0;
+    }
+    .tome__portrait,
+    .tome__coverart {
+      flex: 1;
+      min-height: 0;
+      justify-content: center;
+      margin: 8px 0 0;
+    }
+    .tome__oval {
+      width: auto;
+      height: min(100%, 300px);
+      max-height: calc(var(--tome-h) - 330px);
+      min-height: 140px;
+    }
+    .tome__coverart-book {
+      width: auto;
+      height: min(300px, calc(var(--tome-h) - 300px));
+      min-height: 160px;
+    }
+    .tome__folio {
+      display: block;
+      flex: none;
+    }
+    .tome__page--right .tome__folio {
+      text-align: right;
+    }
+    .tome__runhead {
+      flex: none;
+      margin-top: 0;
+    }
+    /* more below: the text fades out at the foot and the folio says so (Bookshelf sets data-more) */
+    .tome__page[data-more] .tome__read {
+      mask-image: linear-gradient(#000 calc(100% - 56px), transparent);
+    }
+    .tome__page[data-more] .tome__more {
+      display: inline;
+    }
+    .tome__read {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin-inline: -6px;
+      padding: 2px 10px 8px 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgb(30 24 19 / 0.35) transparent;
+    }
+
+    /* ---------- the closed book (only during the flight, Bookshelf.tsx) ---------- */
+    .tome__shade {
+      display: block;
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      left: 50%;
+      right: 14px;
+      z-index: 2;
+      opacity: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgb(30 24 19 / 0.4), rgb(30 24 19 / 0.12) 30%, transparent 60%)
+        no-repeat;
+      background-size: 200% 100%;
+    }
+    .tome__closed {
+      display: block;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 50%;
+      opacity: 0;
+      pointer-events: none;
+      transform-style: preserve-3d;
+      transform-origin: 0 50% calc(var(--thick, 40px) / -2);
+    }
+    .tome__spineface {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 100%;
+      width: var(--thick, 40px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: right center;
+      transform: rotateY(-90deg);
+      border: 2px solid var(--color-ink-900);
+      background:
+        linear-gradient(rgb(201 128 58 / 0.7) 0 0) no-repeat 0 6% / 100% 1%,
+        linear-gradient(rgb(201 128 58 / 0.7) 0 0) no-repeat 0 92% / 100% 1%,
+        var(--cover);
+      color: var(--on-cover);
+      opacity: 0;
+    }
+    .tome__spineface span {
+      writing-mode: vertical-rl;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: min(54px, calc(var(--thick, 40px) * 0.34));
+      white-space: nowrap;
+    }
+    .tome__lid {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transform-origin: left center;
+    }
+    .tome__front,
+    .tome__inside {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border: 2px solid var(--color-ink-900);
+    }
+    .tome__front {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 48px;
+      border-radius: 2px 10px 10px 2px;
+      background:
+        linear-gradient(90deg, rgb(7 11 22 / 0.35), rgb(7 11 22 / 0) 6%),
+        linear-gradient(rgb(201 128 58 / 0.75) 0 0) no-repeat 50% 12% / 70% 2px,
+        linear-gradient(rgb(201 128 58 / 0.75) 0 0) no-repeat 50% 88% / 70% 2px,
+        var(--cover);
+      color: var(--on-cover);
+      text-align: center;
+    }
+    .tome__front-title {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4vw, 54px);
+      font-weight: 600;
+      line-height: 1.05;
+    }
+    .tome__front-sub {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .tome__inside {
+      transform: rotateY(180deg);
+      border-radius: 10px 2px 2px 10px;
+      background: linear-gradient(270deg, rgb(30 24 19 / 0.25), transparent 50px), var(--color-cream-100);
+      box-shadow: inset 0 0 0 14px var(--cover);
+    }
+  }
+
+  /* ---------- camera: the row stands on the drawn shelf (RoomMotion seats it) ---------- */
+  @media (min-width: 64rem) and (min-height: 40rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .scene--about .scene__hold.about {
+      display: flex;
+      max-width: none;
+      margin: 0;
+      padding: 74px 0 16px;
+    }
+    .scene--about .about__intro {
+      padding: clamp(28px, 4.4svh, 40px) clamp(28px, 2.8vw, 40px) clamp(26px, 4svh, 36px);
+    }
+    .scene--about .shelf {
+      /* the row is the inside of the case (384 world units); its width sets the zoom */
+      --shelf-w: min(35vw, (100svh - 74px) * 0.6, 600px);
+      --bu: calc(var(--shelf-w) / 384);
+      position: absolute;
+      z-index: 1;
+      /* centred in the free part of the shot, left of the panel; the board at 60% height */
+      left: calc(
+        (100vw - max(var(--margin), (100vw - var(--max-page)) / 2) - min(33rem, 40vw)) / 2 - var(--shelf-w) /
+          2
+      );
+      top: calc(60svh - 200 * var(--bu));
+      padding: 0;
+    }
+    .scene--about .shelf__case {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .scene--about .shelf__case::before,
+    .scene--about .shelf__books::after {
+      display: none;
+    }
+    .scene--about .shelf__books {
+      width: var(--shelf-w);
+      margin: 0;
+      padding: 0 calc(8 * var(--bu)) 0 calc(10 * var(--bu));
+    }
+    .scene--about .shelf__decor {
+      margin-left: auto;
+    }
+    /* above the case and the plant, over the wall */
+    .scene--about .spine__note {
+      bottom: calc(100% + 30 * var(--bu));
+    }
+  }
+
+  /* ==================== motion ==================== */
+  @media (prefers-reduced-motion: no-preference) {
+    /* the lamp's glow round the book I'm reading breathes, very slowly */
+    .spine[data-colour="reading"]::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      box-shadow: 0 0 40px 8px rgb(242 184 75 / 0.32);
+      opacity: 0;
+      pointer-events: none;
+      animation: reading-glow 4.8s ease-in-out infinite;
+    }
+  }
+  @keyframes reading-glow {
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spine,
+    .spine__note {
+      transition: none;
+    }
+    .spine:focus-visible {
+      translate: 0 calc(-6 * var(--bu));
+      scale: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) and (hover: hover) {
+    .spine:hover {
+      translate: 0 calc(-6 * var(--bu));
+      scale: 1;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .spine {
+    border-color: ButtonText;
+  }
+  .spine__ribbon,
+  .shelf__decor,
+  .spine__note-arrow {
+    display: none;
+  }
+}
