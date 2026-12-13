@@ -15,9 +15,25 @@ const night: MDXComponents = {
   a: (props) => <a className="link-night" {...props} />,
 };
 
-export async function Mdx({ source, file }: { source: string; file: string }) {
+/** On cream paper (the About books): ink text, fountain-pen blue links (§2.2). */
+const paper: MDXComponents = {
+  p: (props) => <p className="mb-[0.9em] last:mb-0" {...props} />,
+  em: (props) => <em className="text-ink-700" {...props} />,
+  strong: (props) => <strong className="font-semibold text-ink-900" {...props} />,
+  a: (props) => <a className="link-paper" {...props} />,
+};
+
+export async function Mdx({
+  source,
+  file,
+  tone = "night",
+}: {
+  source: string;
+  file: string;
+  tone?: "night" | "paper";
+}) {
   try {
-    const { content } = await compileMDX({ source, components: night });
+    const { content } = await compileMDX({ source, components: tone === "paper" ? paper : night });
     return content;
   } catch (err) {
     throw mdxError(file, err);

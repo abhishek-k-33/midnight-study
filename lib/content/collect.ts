@@ -8,10 +8,12 @@ import { splitFrontmatter } from "./frontmatter";
 import {
   aboutFrontmatterSchema,
   projectFrontmatterSchema,
+  readingSchema,
   siteSchema,
   skillsSchema,
   type AboutFrontmatter,
   type ProjectFrontmatter,
+  type Reading,
   type Site,
   type Skill,
 } from "./schemas";
@@ -39,6 +41,8 @@ export interface Content {
   projects: Project[];
   about: AboutChapter[];
   skills: Skill[];
+  /** The Currently reading book (null when none is passed in). */
+  reading: Reading | null;
 }
 
 /** Thrown when content is invalid. Lists every problem at once. */
@@ -165,16 +169,30 @@ export function parseSite(input: unknown, problems: string[]): Site | undefined 
   return parsed.data;
 }
 
+export function parseReading(input: unknown, problems: string[]): Reading | null {
+  if (input === undefined || input === null) return null;
+  const parsed = readingSchema.safeParse(input);
+  if (!parsed.success) {
+    problems.push(`reading.ts: ${issues(parsed.error)}`);
+    return null;
+  }
+  return parsed.data;
+}
+
 /**
  * Load and validate everything. Throws `ContentError` listing all problems.
- * `skills` and `site` are passed in because they are TypeScript modules.
+ * `skills`, `site` and `reading` are passed in because they are TypeScript modules.
  */
-export function loadContent(root: string, raw: { skills: unknown; site: unknown }): Content {
+export function loadContent(
+  root: string,
+  raw: { skills: unknown; site: unknown; reading?: unknown },
+): Content {
   const problems: string[] = [];
   const projects = readCollection(root, "projects", projectFrontmatterSchema, problems);
   const about = readCollection(root, "about", aboutFrontmatterSchema, problems);
   const skills = parseSkills(raw.skills, problems);
   const site = parseSite(raw.site, problems);
+  const reading = parseReading(raw.reading, problems);
 
   if (projects.length === 0 && !problems.some((p) => p.startsWith("projects/"))) {
     problems.push("projects/: no projects found");
@@ -189,5 +207,6 @@ export function loadContent(root: string, raw: { skills: unknown; site: unknown 
     projects: projects.sort((a, b) => a.meta.gameNo - b.meta.gameNo),
     about: about.sort((a, b) => a.meta.order - b.meta.order),
     skills,
+    reading,
   };
 }

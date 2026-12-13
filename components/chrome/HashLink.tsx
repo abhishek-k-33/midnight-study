@@ -26,6 +26,7 @@ let pending = 0;
 /** Stops listening for the visitor taking over (see afterHash). */
 let unhook = () => {};
 const SCROLL_KEYS = new Set(["Home", "End", "PageUp", "PageDown", " ", "ArrowUp", "ArrowDown"]);
+const TOOLBAR_KEYS = new Set(["Home", "End", " "]);
 
 /**
  * Run `fn` once the URL shows `#id` (the router pushes the entry a moment after
@@ -50,11 +51,12 @@ function afterHash(id: string, fn: () => void) {
     focusLater();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (
-      SCROLL_KEYS.has(e.key) &&
-      !(e.target as Element | null)?.closest("input, textarea, select, [contenteditable], [role=tablist]")
-    )
-      drop();
+    const t = e.target as Element | null;
+    if (!SCROLL_KEYS.has(e.key) || t?.closest("input, textarea, select, [contenteditable], [role=tablist]"))
+      return;
+    // the bookshelf toolbar uses Home/End/Space; Up/Down still scroll the page
+    if (TOOLBAR_KEYS.has(e.key) && t?.closest("[role=toolbar]")) return;
+    drop();
   };
   window.addEventListener("wheel", drop, { capture: true, passive: true });
   window.addEventListener("touchstart", drop, { capture: true, passive: true });

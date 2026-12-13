@@ -52,18 +52,54 @@ export type ProjectFrontmatter = z.infer<typeof projectFrontmatterSchema>;
 
 export const SPINES = ["oxblood", "teal", "cream", "night"] as const;
 
+/**
+ * About slugs the bookshelf uses itself: "reading" and "sbr" are the other
+ * books on the shelf, and each book's dialog is `book-<slug>` with its title
+ * `book-<slug>-title` (and a project page's heading is `book-title`), so
+ * "title" and any slug ending in "-title" would collide with those ids.
+ */
+export const RESERVED_ABOUT_SLUGS = ["reading", "sbr", "title"] as const;
+const aboutSlug = slug.refine(
+  (s) => !(RESERVED_ABOUT_SLUGS as readonly string[]).includes(s) && !s.endsWith("-title"),
+  'is reserved by the bookshelf ("reading", "sbr", "title", or ending in "-title")',
+);
+
 export const aboutFrontmatterSchema = z.strictObject({
   title: z.string().min(1).max(60),
-  slug,
+  slug: aboutSlug,
   /** Shelf order, 1 = leftmost. Unique. */
   order: z.int().positive(),
   /** Spine colour on the bookshelf. */
   spine: z.enum(SPINES),
+  /**
+   * Short title lettered on the spine (it runs top to bottom in a narrow book).
+   * Defaults to `title`; set it when the title is longer than ~16 characters.
+   */
+  short: z.string().min(1).max(16).optional(),
   /** One line for the spine tooltip and /quick. */
   summary: z.string().min(1).max(160),
   placeholder: z.boolean().default(false),
 });
 export type AboutFrontmatter = z.infer<typeof aboutFrontmatterSchema>;
+
+/**
+ * The "Currently reading" book on the shelf (DESIGN.md §5.10, §5.17).
+ * Placeholder data until milestone 7 brings the live reading log.
+ */
+export const readingSchema = z
+  .strictObject({
+    title: z.string().min(1).max(80),
+    author: z.string().min(1).max(60),
+    /** Page reached; `pages` is the book's length. */
+    page: z.int().nonnegative(),
+    pages: z.int().positive(),
+    /** One or two plain sentences: what I think so far. */
+    note: z.string().min(1).max(240),
+    placeholder: z.boolean().default(false),
+  })
+  .refine((r) => r.page <= r.pages, { message: "page must not be past the last page", path: ["page"] });
+export type Reading = z.infer<typeof readingSchema>;
+export type ReadingInput = z.input<typeof readingSchema>;
 
 /** CEFR levels only (no JLPT; see brief), plus Native. Ordered weakest → strongest. */
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "Native"] as const;

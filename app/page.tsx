@@ -10,14 +10,14 @@ import { getContent } from "@/lib/content";
  * Scenes after the statement are placeholders until their milestones.
  */
 export default function Home() {
-  const { site, projects } = getContent();
+  const { site, projects, about, reading } = getContent();
   return (
     <MotionProvider>
       <SkipLink />
       <Header name={site.name} monogram={site.monogram} email={site.email} />
 
       <main id="content" tabIndex={-1} className="outline-none">
-        <Room site={site} projects={projects} />
+        <Room site={site} projects={projects} about={about} reading={reading} />
       </main>
 
       <footer className="frame">

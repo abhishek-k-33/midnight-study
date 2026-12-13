@@ -1,6 +1,7 @@
 import type { NAV } from "@/components/chrome/nav";
-import type { Project } from "@/lib/content";
-import type { Site } from "@/lib/content/schemas";
+import type { AboutChapter, Project } from "@/lib/content";
+import type { Reading, Site } from "@/lib/content/schemas";
+import { AboutScene } from "./AboutScene";
 import { HeroCopy, HeroFrame } from "./Hero";
 import { HowIWorkScene } from "./HowIWorkScene";
 import { RoomMotion } from "./RoomMotion";
@@ -12,15 +13,7 @@ import { WorldBackdrop, WorldDefs } from "./WorldArt";
 type NavId = (typeof NAV)[number]["id"];
 
 /** Placeholder copy for the scenes that arrive in later milestones. */
-const COPY: Record<Exclude<NavId, "work" | "how-i-work">, SceneCopy> = {
-  about: {
-    n: 3,
-    a: "About.",
-    b: "Chapters of a story.",
-    text: "A bookshelf of chapters, with the engraving in the first one.",
-    href: "/quick#q-about",
-    m: 4,
-  },
+const COPY: Record<Exclude<NavId, "work" | "how-i-work" | "about">, SceneCopy> = {
   skills: {
     n: 4,
     a: "Skills.",
@@ -39,7 +32,7 @@ const COPY: Record<Exclude<NavId, "work" | "how-i-work">, SceneCopy> = {
   },
 };
 
-const ORDER = ["about", "skills", "contact"] as const;
+const ORDER = ["skills", "contact"] as const;
 
 /**
  * The room (DESIGN.md §4.4): one world, seven scenes in page order.
@@ -53,12 +46,23 @@ const ORDER = ["about", "skills", "contact"] as const;
  *    StatementScene   section #statement
  *    WorkScene        #work: the project chessboard (milestone 3)
  *    HowIWorkScene    #how-i-work: the stepper on the desk monitor (milestone 3b)
- *    Scene × 3        #about … #contact (placeholders; vignettes in stack mode)
+ *    AboutScene       #about: the bookshelf, one book per chapter (milestone 4)
+ *    Scene × 2        #skills, #contact (placeholders; vignettes in stack mode)
  *    RoomMotion       the scroll brain (client)
  *
  * The DOM order is the reading order in every mode.
  */
-export function Room({ site, projects }: { site: Site; projects: Project[] }) {
+export function Room({
+  site,
+  projects,
+  about,
+  reading,
+}: {
+  site: Site;
+  projects: Project[];
+  about: AboutChapter[];
+  reading: Reading | null;
+}) {
   return (
     <div className="room" data-pose="sleeping">
       <WorldDefs />
@@ -74,6 +78,7 @@ export function Room({ site, projects }: { site: Site; projects: Project[] }) {
       <StatementScene parts={site.statement} />
       <WorkScene projects={projects} />
       <HowIWorkScene />
+      <AboutScene chapters={about} reading={reading} />
       {ORDER.map((id) => (
         <Scene key={id} id={id} copy={COPY[id]} />
       ))}

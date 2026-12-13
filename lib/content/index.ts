@@ -1,6 +1,7 @@
 import "server-only";
 import path from "node:path";
 import { site } from "@/content/site";
+import { reading } from "@/content/reading";
 import { skills } from "@/content/skills";
 import { loadContent, type Content } from "./collect";
 
@@ -15,7 +16,7 @@ let cache: Content | undefined;
  * anything is invalid, so bad content never ships.
  */
 export function getContent(): Content {
-  const load = () => loadContent(path.join(process.cwd(), "content"), { skills, site });
+  const load = () => loadContent(path.join(process.cwd(), "content"), { skills, site, reading });
   // Re-read on every request in dev so content edits show up; memoise in production.
   if (process.env.NODE_ENV !== "production") return load();
   cache ??= load();

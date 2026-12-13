@@ -39,7 +39,7 @@ const projectId = (p: Project) => `q-game-${p.meta.slug}`;
  * Server components only: no client JavaScript of our own.
  */
 export default function QuickPage() {
-  const { site, projects, about, skills } = getContent();
+  const { site, projects, about, skills, reading } = getContent();
   const board = boardFromProjects(projects);
   const queen = projects.find((p) => p.meta.piece === "queen")!;
   const titles = Object.fromEntries(projects.map((p) => [p.meta.slug, p.meta.title]));
@@ -198,8 +198,8 @@ export default function QuickPage() {
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
-                    In the room this plays on the desk monitor. The project is the Queen, the visual regression
-                    testing tool.
+                    In the room this plays on the desk monitor. The project is the Queen, the visual
+                    regression testing tool.
                   </p>
                   <PlaceholderTag className="mt-4">Placeholder copy</PlaceholderTag>
                 </div>
@@ -211,7 +211,9 @@ export default function QuickPage() {
                     key={s.id}
                     className="grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-2 border-b hairline py-7 md:grid-cols-[3rem_minmax(0,4fr)_minmax(0,7fr)] md:gap-x-6"
                   >
-                    <p className="pt-1 font-mono text-[13px] font-medium tabular-nums text-amber-400">{pad2(k + 1)}</p>
+                    <p className="pt-1 font-mono text-[13px] font-medium tabular-nums text-amber-400">
+                      {pad2(k + 1)}
+                    </p>
                     <h3 className="text-h3 font-semibold text-cream-100">
                       {s.word} <span className="font-normal italic text-mist-400">· {s.phase}</span>
                     </h3>
@@ -221,14 +223,20 @@ export default function QuickPage() {
                       {k === 0 && (
                         <ul className="mt-3 flex flex-wrap gap-2" aria-label="First ideas">
                           {howNotes.map((n) => (
-                            <li key={n.id} className="rounded-[4px] bg-sticky px-3 py-1.5 font-hand text-[17px] text-ink-900">
+                            <li
+                              key={n.id}
+                              className="rounded-[4px] bg-sticky px-3 py-1.5 font-hand text-[17px] text-ink-900"
+                            >
                               {n.text}
                             </li>
                           ))}
                         </ul>
                       )}
                       {k === 4 && (
-                        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-small text-mist-300" aria-label="Results">
+                        <ul
+                          className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-small text-mist-300"
+                          aria-label="Results"
+                        >
                           {howNotes
                             .filter((n): n is (typeof howNotes)[number] & { result: string } => "result" in n)
                             .map((n) => (
@@ -246,7 +254,10 @@ export default function QuickPage() {
               <h3 id="q-hiw-principles" className="mt-16 text-h3 font-semibold text-cream-100">
                 Four rules I keep on the desk
               </h3>
-              <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-labelledby="q-hiw-principles">
+              <ul
+                className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+                aria-labelledby="q-hiw-principles"
+              >
                 {howPrinciples.map((p) => (
                   <li key={p.title}>
                     <PrincipleCard principle={p} />
@@ -265,12 +276,13 @@ export default function QuickPage() {
                   <TwoTone
                     id="q-about-title"
                     a="About."
-                    b="Four chapters, one story."
+                    b="Chapters of a story."
                     className="text-display-l"
                   />
                 </div>
                 <p className="max-w-[46ch] text-body text-mist-300 lg:col-span-6 lg:col-start-7 lg:self-end">
-                  In the room these are books on a shelf. Here they are, one after another.
+                  In the room these are books on a shelf. Here they are, one after another, with the book I am
+                  reading now.
                 </p>
               </div>
               <div className="mt-16 border-t hairline md:mt-20">
@@ -292,11 +304,36 @@ export default function QuickPage() {
                       </p>
                       {ch.meta.placeholder && <PlaceholderTag className="mt-4" />}
                     </div>
-                    <div className="max-w-[60ch] text-body text-mist-300 md:col-span-7 md:col-start-2 lg:col-span-6 lg:col-start-7">
+                    <div className="max-w-[52ch] text-body text-mist-300 md:col-span-7 md:col-start-2 lg:col-span-6 lg:col-start-7">
                       <Mdx source={ch.body} file={ch.file} />
                     </div>
                   </article>
                 ))}
+                {reading && (
+                  <section
+                    id="q-reading"
+                    aria-labelledby="q-reading-title"
+                    className="grid gap-4 border-b hairline py-8 md:grid-cols-8 md:gap-5 lg:grid-cols-12 lg:gap-6 lg:py-10"
+                  >
+                    <p className="label pt-1.5 text-amber-400 md:col-span-1 lg:col-span-1">Now</p>
+                    <div className="md:col-span-7 lg:col-span-4">
+                      <h3 id="q-reading-title" className="text-h3 font-semibold text-cream-100">
+                        Currently reading
+                      </h3>
+                      {reading.placeholder && <PlaceholderTag className="mt-4" />}
+                    </div>
+                    <div className="max-w-[52ch] text-body text-mist-300 md:col-span-7 md:col-start-2 lg:col-span-6 lg:col-start-7">
+                      <p>
+                        <cite className="font-display not-italic text-cream-100">{reading.title}</cite> by{" "}
+                        {reading.author}.{" "}
+                        <span className="whitespace-nowrap font-mono text-[0.9em] text-mist-400">
+                          p. {reading.page} of {reading.pages}
+                        </span>
+                      </p>
+                      <p className="mt-3">{reading.note}</p>
+                    </div>
+                  </section>
+                )}
               </div>
             </div>
           </Panel>
@@ -307,7 +344,12 @@ export default function QuickPage() {
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
                   <SectionNumber n={4} />
-                  <TwoTone id="q-skills-title" a="Skills." b="Languages I speak." className="text-display-l" />
+                  <TwoTone
+                    id="q-skills-title"
+                    a="Skills."
+                    b="Languages I speak."
+                    className="text-display-l"
+                  />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
@@ -464,7 +506,12 @@ export default function QuickPage() {
 /** Rounded inset panel (§4.2): night-800, radius 20, 8px from the viewport. */
 function Panel({ id, labelledBy, children }: { id?: string; labelledBy: string; children: React.ReactNode }) {
   return (
-    <section id={id} tabIndex={-1} aria-labelledby={labelledBy} className="scroll-mt-2 rounded-panel bg-night-800 outline-none">
+    <section
+      id={id}
+      tabIndex={-1}
+      aria-labelledby={labelledBy}
+      className="scroll-mt-2 rounded-panel bg-night-800 outline-none"
+    >
       <div className="frame">{children}</div>
     </section>
   );

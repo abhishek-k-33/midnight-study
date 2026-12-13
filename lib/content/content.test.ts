@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { reading } from "@/content/reading";
 import { site } from "@/content/site";
 import { skills } from "@/content/skills";
 import { ContentError, loadContent } from "./collect";
@@ -26,6 +27,15 @@ describe("real content in content/", () => {
     expect(c.projects.map((p) => p.meta.gameNo)).toEqual(
       [...c.projects.map((p) => p.meta.gameNo)].sort((a, b) => a - b),
     );
+  });
+
+  it("the shelf: short spine titles and the Currently reading book", () => {
+    const c = loadContent(CONTENT, { skills, site, reading });
+    expect(c.about.find((a) => a.meta.slug === "design-beliefs")?.meta.short).toBe("On design");
+    expect(c.reading?.page).toBeLessThanOrEqual(c.reading?.pages ?? 0);
+    expect(c.reading?.placeholder).toBe(true);
+    // without the reading module (older callers), there is simply no book
+    expect(loadContent(CONTENT, { skills, site }).reading).toBeNull();
   });
 
   it("the Queen is the visual regression testing tool", () => {
@@ -120,7 +130,10 @@ const VALID: P[] = [
   { slug: "tool", piece: "pawn", square: "e2", gameNo: 2 },
 ];
 
-function problemsFor(root: string, raw: { skills: unknown; site: unknown } = { skills, site }): string[] {
+function problemsFor(
+  root: string,
+  raw: { skills: unknown; site: unknown; reading?: unknown } = { skills, site },
+): string[] {
   try {
     loadContent(root, raw);
   } catch (err) {
@@ -202,6 +215,35 @@ describe("loadContent rejects bad content", () => {
   it("bad about chapter", () => {
     const errs = problemsFor(fixture(VALID, ABOUT.replace("spine: oxblood", "spine: purple")));
     expect(errs.join()).toMatch(/about\/origins\.mdx: spine/);
+  });
+
+  it("a spine title too long for a spine", () => {
+    const errs = problemsFor(
+      fixture(VALID, ABOUT.replace("spine: oxblood", "spine: oxblood\nshort: A title far too long for it")),
+    );
+    expect(errs.join()).toMatch(/about\/origins\.mdx: short/);
+  });
+
+  it("an About slug the bookshelf uses itself", () => {
+    for (const bad of ["reading", "sbr", "title", "origins-title"]) {
+      const root = fixture(VALID);
+      writeFileSync(
+        path.join(root, "about", `${bad}.mdx`),
+        ABOUT.replace("slug: origins", `slug: ${bad}`).replace("order: 1", "order: 2"),
+      );
+      expect(problemsFor(root).join()).toMatch(new RegExp(`about/${bad}\\.mdx: slug.*reserved`));
+    }
+  });
+
+  it("bad Currently reading: past the last page, missing author", () => {
+    const errs = problemsFor(fixture(VALID), {
+      skills,
+      site,
+      reading: { title: "A book", page: 400, pages: 380, note: "So far so good." },
+    });
+    expect(errs.join()).toMatch(/reading\.ts: .*author/);
+    const errs2 = problemsFor(fixture(VALID), { skills, site, reading: { ...reading, page: 400 } });
+    expect(errs2.join()).toMatch(/reading\.ts: page: page must not be past the last page/);
   });
 
   it("bad skills: unknown level and duplicates", () => {
