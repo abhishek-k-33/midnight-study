@@ -4,7 +4,17 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–4 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project on the desk monitor, and the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book). Milestone 5 (skills flashcards) is next. All copy is placeholder.
+> **Status:** in progress. Milestones 1–4 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, and the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book). Milestone 5 (skills flashcards) is next.
+
+### Content status
+
+| Part | Status |
+|---|---|
+| Projects | Real: **Visual CI** (Queen, d1), **BoardScan** (Knight, f3), **Ankur (CNAMS)** (Rook, a1) with full case studies; **miniblogs** (Bishop, c4) as "Coming soon". Facts are real; the story wording is a draft for Abhishek to check ("Draft wording" tag). |
+| Skills | Real list from the résumé, in four groups. Levels are suggestions, marked "to confirm". |
+| About | Education is real. "What I've built" is real facts in drafted wording. Origins and On design are placeholders (they need Abhishek's own words). |
+| Contact | GitHub, LinkedIn and LeetCode are real. Email and the résumé PDF are still placeholders. |
+| How I work | The Visual CI facts are real; the crossed-out ideas and the principles are drafted. |
 
 ## Tech
 

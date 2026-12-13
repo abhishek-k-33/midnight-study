@@ -65,7 +65,8 @@ export function HowIWorkScene() {
       </h2>
       {/* size and spacing in how.css (they change per layout; no utilities to fight) */}
       <p className="hiw__lede max-w-[44ch] text-mist-300">
-        The Queen of my board, a visual regression testing tool, from the first notes to the numbers.
+        The Queen of my board, Visual CI, a visual regression testing tool, from the first notes to the
+        numbers.
       </p>
     </>
   );

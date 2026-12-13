@@ -1,6 +1,6 @@
 /**
  * The desk monitor's screen in How I work (DESIGN.md §5.14, §8.3): the Queen
- * project (the visual regression testing tool) at every stage of the build.
+ * project (Visual CI, the visual regression testing tool) at every stage of the build.
  * Decorative (aria-hidden): each step's tab panel says the same thing in words.
  *
  * Layers, shown by the step variables on the nearest `[data-step]` (how.css):
@@ -22,13 +22,13 @@ export function QueenScreen() {
           <span className="scr__dot" /> bug-report.txt
         </p>
         <p>
-          <span className="scr__mark">›</span> A button moved 4px after an update.
+          <span className="scr__mark">›</span> A layout broke at one screen size.
         </p>
         <p>
           <span className="scr__mark">›</span> Unit tests passed. Review passed.
         </p>
         <p>
-          <span className="scr__mark">›</span> Users noticed first.
+          <span className="scr__mark">›</span> Nobody looked at that size.
         </p>
         <p>
           <span className="scr__mark">›</span> How do we see it sooner?
@@ -49,7 +49,7 @@ export function QueenScreen() {
         <div className="scr__ui">
           <div className="ui__bar">
             <span className="ui__logo" />
-            <span>Pixel review</span>
+            <span>Visual CI</span>
             <span className="ui__pr">PR #42</span>
           </div>
           <div className="ui__shots">
@@ -75,7 +75,7 @@ export function QueenScreen() {
           </div>
           <div className="ui__foot">
             <span className="ui__stats">
-              <b>4</b> ways in <b>1</b> command <b>3</b> releases
+              <b>3</b> ways to install <b>1,100+</b> tests
             </span>
             <span className="ui__ok">Approve</span>
           </div>
@@ -89,7 +89,7 @@ export function QueenScreen() {
           <span className="scr__mark">$</span> pnpm release
         </p>
         <p className="scr__type">
-          <span className="scr__ok">✓ deployed</span> v1.0.0 · npm · docker · github
+          <span className="scr__ok">✓ deployed</span> v1.1.0 · npm · docker · action
           <span className="scr__cover" />
         </p>
       </div>

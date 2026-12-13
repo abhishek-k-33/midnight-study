@@ -32,7 +32,7 @@ export function resultText(p: Project): string {
 
 /**
  * Screen-reader name of a piece on the board, e.g.
- * "Queen on d1: Visual Regression Testing tool, flagship full-stack project, 1–0 shipped".
+ * "Queen on d1: Visual CI, flagship full-stack project, 1–0 shipped".
  */
 export function boardLabel(p: Project): string {
   const info = PIECE_INFO[p.meta.piece];

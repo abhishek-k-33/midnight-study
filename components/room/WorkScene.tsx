@@ -11,7 +11,7 @@ import { sceneDef } from "@/lib/room/world";
 const ROLE_TAG: Record<PieceType, string> = {
   king: "Core",
   queen: "Flagship",
-  rook: "Backend",
+  rook: "Systems",
   bishop: "Design-led",
   knight: "Experiment",
   pawn: "Small tool",
@@ -67,8 +67,8 @@ export function WorkScene({ projects }: { projects: Project[] }) {
               <span className="tt-b tt-b--indent text-mist-400">Every piece has a story.</span>
             </h2>
             <p className="work__lede mt-5 max-w-[46ch] text-body text-mist-300">
-              Each project is a piece. The Queen is the flagship; rooks are backend work, knights the
-              experiments, pawns the small tools. Pick one to read its game.
+              Each project is a piece. The Queen is the flagship; rooks are systems, knights the experiments,
+              bishops the design-led builds. Pick one to read its game.
             </p>
           </div>
         </div>
@@ -82,7 +82,7 @@ export function WorkScene({ projects }: { projects: Project[] }) {
           <ProjectList
             projects={projects}
             headingId="work-all"
-            note={anyPlaceholder ? <PlaceholderTag>Draft examples</PlaceholderTag> : null}
+            note={anyPlaceholder ? <PlaceholderTag>Draft wording</PlaceholderTag> : null}
           />
         </div>
       </div>
