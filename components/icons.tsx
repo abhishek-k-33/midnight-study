@@ -110,10 +110,3 @@ export const X = make("X", [
   ["path", { d: "M18 6 6 18" }],
   ["path", { d: "m6 6 12 12" }],
 ]);
-/** Custom (§9): vinyl record on the Lucide 24px / 2px grid. */
-export const Vinyl = make("Vinyl", [
-  ["circle", { cx: "12", cy: "12", r: "10" }],
-  ["circle", { cx: "12", cy: "12", r: "2.5" }],
-  ["path", { d: "M6.5 9.5a6 6 0 0 1 3-3" }],
-  ["path", { d: "M17.5 14.5a6 6 0 0 1-3 3" }],
-]);

@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–5 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Milestone 6 (music popup) is next.
+> **Status:** in progress. Milestones 1–5 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Next: live data (Lichess, Currently reading, streak), then Contact.
 
 ### Content status
 
@@ -26,7 +26,7 @@ You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. 
 | Content | MDX + TypeScript files in `content/`, validated with zod at build time |
 | Project board | `lib/chess`: a small, dependency-free chess-move engine |
 | Tests and CI | Vitest, ESLint, `tsc`, GitHub Actions |
-| Planned | Supabase, Resend, Spotify Web API, Vercel |
+| Planned | Supabase, Resend, Vercel |
 
 ## Run it locally
 
@@ -100,7 +100,8 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | 3 | Chessboard + case studies | done |
 | 3b | How I work (desk monitor stepper) | done |
 | 4 | Bookshelf (About) | done |
-| 5 | Skills flashcards (cork board) | built, in review |
-| 6–10 | Music, live data, contact, cat, launch | planned |
+| 5 | Skills flashcards (cork board) | done |
+| 6 | Music popup | dropped |
+| 7–10 | Live data, contact, cat, launch | planned |
 
 © 2026 Abhishek Kushwah. All rights reserved.

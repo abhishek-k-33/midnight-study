@@ -32,7 +32,6 @@ These shape the look more than anything else.
 
 ## 3. Files (C)
 - [ ] **Résumé PDF** (latest).
-- [ ] **"Abhishek's picks":** 5–8 songs (Spotify links) to show in the music popup before a visitor searches.
 - [ ] **Favicon idea** (or I'll make a cat/chess monogram).
 
 ## 4. Accounts & keys (B — before milestone 7/8)
@@ -41,7 +40,6 @@ You create these and paste keys into Vercel's environment settings yourself — 
 - [ ] **Vercel** account connected to GitHub.
 - [ ] **Supabase** project (free tier); add GitHub as a login provider (I'll give step-by-step).
 - [ ] **Lichess username** + which rating to show (rapid / blitz / bullet / classical).
-- [ ] **Spotify developer app** (you have Premium ✓): I'll guide you; one-time login to get a token for now playing + search.
 - [ ] **Resend** account + **domain** for sending email (contact form messages).
 - [ ] **Contact email** to receive messages, **LinkedIn URL**, any other socials.
 - [ ] **Domain name** (optional at first; the free `*.vercel.app` URL works until then).
@@ -49,11 +47,11 @@ You create these and paste keys into Vercel's environment settings yourself — 
 
 ## 5. Decisions (A)
 - [ ] Approve [PLAN.md](PLAN.md) and the v2 brief.
-- [x] Music: silent by default, visitors search + play via the header popup (2026-12-06).
+- [x] Music: silent by default, visitors search + play via the header popup (2026-12-06). **Dropped 2026-12-14:** the site has no music.
 - [x] Deadline: none (2026-12-06).
 - [x] Queen = visual regression tool (2026-12-06).
 
 ## What I can do without you
-- Shortlist reference sites and royalty-free music for you to choose from.
+- Shortlist reference sites for you to choose from.
 - Suggest chess-opening names, case-study wording and About copy drafts from your notes.
 - Find your GitHub numeric id (for admin login) myself.

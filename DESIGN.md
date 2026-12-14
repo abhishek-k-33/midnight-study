@@ -43,7 +43,7 @@ Always night. There is no light theme (a "lamp off" darker mode is a later nice-
 |---|---|---|
 | `--c-night-950` | `#070B16` | Deepest shadow: page edges, vignette, room corners, flat cast shadows (at 40–60% opacity) |
 | `--c-night-900` | `#0D1326` | **Page background**, `/quick` background, behind the room |
-| `--c-night-800` | `#151E38` | Room wall (upper), dark panels (music popup header strip on mobile) |
+| `--c-night-800` | `#151E38` | Room wall (upper), dark panels |
 | `--c-night-700` | `#202D50` | Wall lower half, monitor bezel, dark surfaces inside the room |
 | `--c-night-600` | `#31426E` | Hairlines and dividers on night, unlit outlines |
 | `--c-mist-300` | `#C7D0E4` | Secondary text on night (sublines, captions) |
@@ -407,7 +407,7 @@ Amber variant (Copy, "See my work", "Offer a draw"): fill amber-400, hover amber
 
 ### 5.1 Header (one glass pill with a running chessboard) — decided 2026-12-06
 
-Mockup: `design/header-glass-wide.html` (version C) + `.webm`. Layout: fixed, `top: 16px`, left/right `--margin`. **One** frosted-glass pill, height 58px (52px below 768), holds everything: logo chip left, nav chip centred, then music button, email + Copy, and Quick view on the right. z-index above the room, below dialogs.
+Mockup: `design/header-glass-wide.html` (version C) + `.webm`. Layout: fixed, `top: 16px`, left/right `--margin`. **One** frosted-glass pill, height 58px (52px below 768), holds everything: logo chip left, nav chip centred, then email + Copy, and Quick view on the right. z-index above the room, below dialogs.
 
 **Glass** — `background: linear-gradient(rgb(247 241 227 / .86), rgb(239 230 210 / .74))`, `backdrop-filter: blur(14px) saturate(1.3)`, border `1.5px solid rgb(255 255 255 / .55)`, shadows `inset 0 1px 0 rgb(255 255 255 / .7), inset 0 -1px 0 rgb(30 24 19 / .12), 0 10px 30px rgb(7 11 22 / .45)`. `overflow: hidden`, `isolation: isolate`. No `backdrop-filter` support → solid cream-100 (same look as the paper pills). Text on the glass: ink-900.
 
@@ -428,38 +428,15 @@ Mockup: `design/header-glass-wide.html` (version C) + `.webm`. Layout: fixed, `t
 - Click Copy: button text becomes **"Copied ✓"** in Kalam 18px for 2000ms, then back. Width animates (spring) so the change does not jump. A visually hidden live region says "Email copied".
 - Clipboard fails: text becomes "Select & copy" and the email text is selected.
 
-**Music button** — 40px circle inside the glass pill, 1.5px ink ring, vinyl icon (22px). While a song plays: the vinyl icon spins (one turn per 1.8s, linear), and a 6px amber dot sits top-right. `aria-expanded`, `aria-controls="music-popup"`, label "Music: choose a song" / "Music: playing <title>".
-
 **Quick view** — text button "Quick view" with a 20px list icon. Links to `/quick`. The résumé is not in this pill: it is a text link on `/quick`, in Contact, and in the mobile menu sheet.
 
-**Header hide/show** — after 80px scrolled: scrolling down by ≥ 8px hides it (`translateY(calc(-100% - 24px))`, opacity 0, **700ms ease-settle**, opacity 500ms). Scrolling up shows it. Always shown when any element inside has focus, when the music popup is open, and at the top of the page. Reduced motion: no slide, just a 150ms opacity change.
+**Header hide/show** — after 80px scrolled: scrolling down by ≥ 8px hides it (`translateY(calc(-100% - 24px))`, opacity 0, **700ms ease-settle**, opacity 500ms). Scrolling up shows it. Always shown when any element inside has focus and at the top of the page. Reduced motion: no slide, just a 150ms opacity change.
 
-**Mobile header (< 768)** — the same glass pill (52px) with the running board in its left end (shorter: ~35% width): logo chip left; right side: music button (40px) + **Menu** chip ("Menu", 40px). Menu opens a full-screen sheet (night-900, grain on): large pills stacked (height 56px, 20px text, full width minus margins), in order Work, How I work, About, Skills, Contact, then the email pill with Copy, Quick view, Résumé. Close button top-right (44px). Sheet slides down 500ms settle; focus is trapped; Escape closes; focus returns to Menu.
+**Mobile header (< 768)** — the same glass pill (52px) with the running board in its left end (shorter: ~35% width): logo chip left; right side: **Menu** chip ("Menu", 40px). Menu opens a full-screen sheet (night-900, grain on): large pills stacked (height 56px, 20px text, full width minus margins), in order Work, How I work, About, Skills, Contact, then the email pill with Copy, Quick view, Résumé. Close button top-right (44px). Sheet slides down 500ms settle; focus is trapped; Escape closes; focus returns to Menu.
 
-### 5.2 Music popup
+### 5.2 Music popup (dropped 2026-12-14)
 
-Paper card anchored under the music pill, right-aligned to it, 12px gap. Width 380px, max-height `min(600px, 100vh - 96px)`, radius 20px, cream-100 fill, 2px ink border, hard shadow `0 6px 0 ink`. Opens with origin at the music pill: scale .92 → 1 + fade, **500ms spring**; closes 200ms ease-in. `role="dialog"`, `aria-modal="false"` (it is a non-blocking panel), Escape closes, focus returns to the music pill, click outside closes.
-
-Inside, top to bottom (padding 20px, gaps 16px):
-1. **Title row**: "Put a record on" (Fraunces 600, 20px) + close button (36px, but 44px hit area).
-2. **Now playing line** (mono 12px caps label "ABHISHEK IS LISTENING TO" or "LAST PLAYED" + title/artist 15px). Live states in §5.17.
-3. **Search box**: height 48, cream-50, 2px ink border, radius 999, search icon left, clear (×) button right when text exists. Placeholder "Search a song or artist" (ink-500). Debounce 300ms, min 2 characters.
-4. **Results** (`role="listbox"`, up to 10): rows 56px tall: 40px square cover (radius 4, 1px ink border), title 15px/600 (one line, ellipsis), artist 14px ink-500, duration mono 12px right. Hover/active-descendant: row fill cream-200 + 3px amber-600 bar on the left. Arrow keys move, Enter plays. Selected (playing): small animated equaliser icon (3 bars) replaces duration.
-5. **Abhishek's picks** (shown before searching, and as fallback): heading in mono caps "ABHISHEK'S PICKS", same row style, each row has a tiny handwritten note option (Kalam 16px, ink-500) e.g. "for late debugging".
-6. **Player area**: the Spotify embed (compact, 80px tall), framed in an ink-900 "radio" bezel: 6px ink padding, radius 12px. Note: we cannot restyle inside Spotify's iframe; the bezel makes its dark look intentional. Above it, our own play/pause pill (44px) for the chosen track.
-7. **Preview note** (14px, ink-500): "Logged into Spotify in this browser? You'll hear full songs. Otherwise Spotify plays a 30-second preview."
-8. **Sound effects toggle**: switch row "Room sounds (page flips, chess clacks)". Off by default. Switch 44×26px track, ink border; off = cream-200 track, knob cream-50; on = amber-400 track, knob ink-900. `role="switch"`, `aria-checked`.
-
-States:
-| State | Look |
-|---|---|
-| empty (no query) | picks list + now playing line |
-| typing / loading | 3 skeleton rows: cream-200 bars with a slow 1.2s shimmer (static bars under reduced motion); text "Looking through the crate…" for screen readers |
-| results | list as above |
-| no results | Mero small "curious" pose (64px) + "Nothing in the crate for "<query>". Try an artist name." |
-| error / rate limit / Spotify down | search box disabled (state above), message "Search is resting. Abhishek's picks still play." picks shown. Never a red error. |
-
-**Mobile (< 768): bottom sheet.** Full width, radius `20px 20px 0 0`, max-height 88vh, drag handle (40×4px, ink-400) at top, slides up 500ms settle, backdrop night-950 at 60%. Drag down > 80px or tap backdrop closes. The search box sits at the top so the keyboard does not cover it.
+Abhishek decided the site has no music. There is no music button, popup, Spotify player, search or "now playing". The record player on the desk stays as a still drawing (§6.2). The old spec and the M6 mockups are archived outside the repo.
 
 ### 5.3 Paper labels (tech names, "Works well with")
 
@@ -605,7 +582,7 @@ Text (decided 2026-12-06): "I **listen** first, **design** what you need, **buil
 
 Centred on the desk paper (the one centred block). Fraunces 500 `--fs-display-m`, max 22ch per line on desktop. The sentence sits **on paper**, so unfilled words are ink-400 (3.90:1, allowed because the text is ≥ 28px) and filled words are ink-900. (If it is ever placed on night instead: mist-500 → cream-100.) Fill is scrubbed word by word with scroll (ScrollTrigger scrub 0.5). Amber word pills pop (scale .8 → 1, spring) when their word fills. Paper labels for tech names drop in with a 2deg settle. Reduced motion: all words ink-900, pills and labels static.
 
-### 5.17 Live-data widget states (scoresheet, now playing, currently reading, streak)
+### 5.17 Live-data widget states (scoresheet, currently reading, streak)
 
 Every widget shows one of four states. A tiny status chip (mono 11px caps) sits in its corner:
 
@@ -613,8 +590,8 @@ Every widget shows one of four states. A tiny status chip (mono 11px caps) sits 
 |---|---|---|
 | loading | skeleton bars (cream-200 on paper, night-700 on night) in the exact final size; no layout shift | none |
 | live | real value | green dot 6px (mark-good on paper / mark-good-night on night) + "LIVE" |
-| stale | last good value from DB | hollow ink-500 dot + "LAST SEEN 3H AGO" (or "LAST PLAYED") |
-| empty | designed copy in Kalam: scoresheet "No games yet this week. Probably reading.", streak "Streak starts tomorrow.", now playing "Silence. Pick something below." | none |
+| stale | last good value from DB | hollow ink-500 dot + "LAST SEEN 3H AGO" |
+| empty | designed copy in Kalam: scoresheet "No games yet this week. Probably reading.", streak "Streak starts tomorrow." | none |
 
 Never show an error message in a widget. Numbers use `tabular-nums` so they do not jump.
 
@@ -655,7 +632,7 @@ Goal: the room must look drawn by the same hand as Mero: flat fills, a thick dar
 | Lamp | ink-900 body, amber-600 shade outside, amber-300 inside | bulb = amber-300 circle with soft glow |
 | Engraving portrait | cream-100 print in a walnut oval frame (wood-500, 10px) | see §9 |
 | Monitor | night-700 bezel, screen night-900 with a faint cream glow | content inside is HTML |
-| Record player | cream-200 body, ink platter, amber-600 label | spins only while music plays |
+| Record player | cream-200 body, ink platter, amber-600 label | still (decoration only; the site has no music) |
 | Envelope | cream-50, ink outline, wax seal amber-600 | |
 | Cork board | `#8A6A48` / `#6E5238` / `#A88660` | pins = amber-400 dots with ink outline |
 | Window (if approved) | night-950 sky, 3 tiny cream stars | open question |
@@ -748,7 +725,7 @@ The cat never covers text or controls. Minimum 24px clear space from any text bo
 | hello | Says hello after waking (pairs with the hello cycle); first visit only |
 | walk | Guide between sections (springy bob-and-glide, see §8.4) |
 | peek | Peeking over section edges; above the footer |
-| curious | Hovering/tapping a chess piece; 404 page; music search with no results |
+| curious | Hovering/tapping a chess piece; 404 page |
 | sit | Desk idle; beside the envelope in Contact |
 | sit-happy | Slow-blink frame for "sit" (every 6–9s, 300ms); clicking/petting the cat once |
 | yarn | Playful idle in How I Work between steps; long idle on desktop after the pen knock |
@@ -793,8 +770,7 @@ GSAP equivalents: spring = `CustomEase` from the same bezier (or `back.out(1.6)`
 2. **Motion follows the visitor.** Scroll and hover drive almost everything. **Nothing plays unprompted** except: Mero's breathing (2px bob, 3.2s loop), slow blink, the hello cycle, and the header chessboard (§5.1). No sound ever plays without a click.
 3. **Never block reading.** Text is readable before any animation runs (the hero headline is server-rendered and visible on first paint).
 4. **Animate `transform` and `opacity` only** (plus SVG `stroke-dashoffset`). No animated blur, no animated `filter`, no layout properties.
-5. **Audio speed never changes.** The record player spins faster with scroll (visual only); playback rate is untouched.
-6. **One thing moves at a time per area.** Max 2 concurrent large animations on screen.
+5. **One thing moves at a time per area.** Max 2 concurrent large animations on screen.
 
 ### 8.3 Scroll choreography (desktop camera mode)
 
@@ -878,7 +854,7 @@ Also offer an **in-room "Motion: on/off" control** (see open questions); it sets
 ## 9. Icons and imagery
 
 - **Icon set:** **Lucide** (2px stroke, round caps/joins, 24px grid) for all UI icons: copy, search, close, arrows, external link, play/pause, list, download, mail, github. Its stroke style matches the room outlines.
-- **Custom icons** drawn on the same 24px / 2px grid: vinyl record, paw print, chess figurines (K Q R B N P), lamp, tally marks, horseshoe (SBR), steel ball. Stored as one SVG sprite.
+- **Custom icons** drawn on the same 24px / 2px grid: paw print, chess figurines (K Q R B N P), lamp, tally marks, horseshoe (SBR), steel ball. Stored as one SVG sprite.
 - Icon sizes: 16 (inline in labels), 20 (in pills), 24 (stand-alone buttons). Colour = `currentColor`.
 - **No brand logos** as decoration (tech names are paper labels with text). GitHub/LinkedIn links may use their simple glyphs at 20px.
 - **Engraving portrait** (`concepts/portrait/engraving.png`): (1) on the back wall, upper-left of the desk, in a walnut oval frame, ~150×190px on the 1440 hero frame, lit on its lamp-facing side with a rim line; alt text "Engraving-style portrait of Abhishek". (2) Full size on the left page of the "Origins" book. (3) Optional: `/quick` header, 96px. Export as WebP at 2×, keep the ink-on-cream colours, never recolour to amber. The original photo is never shipped.
@@ -913,7 +889,7 @@ Never remove focus styles. Chess squares use an inset version (`inset 0 0 0 3px 
 - **Colour is never the only signal:** result chips include words, annotation marks have hidden text, live chips have words, form errors have text + icon.
 - **Language attributes:** `lang="ja"`, `lang="hi"`, `lang="ko"` etc. on greeting spans and floating tokens.
 - **Landmarks:** header, main, one `h1` (hero), `h2` per section, footer. Skip link "Skip to content" (first focusable, a cream pill that appears at top-left on focus).
-- **Dialogs** (menu sheet, book, form success) trap focus and restore it. The music popup is non-modal but Escape closes it.
+- **Dialogs** (menu sheet, book, form success) trap focus and restore it.
 - **Font loading:** `next/font` self-hosted, Latin subset. **Preload only** Fraunces (`wght` 600 + italic 400 used in the hero) and Instrument Sans. Newsreader, Plex Mono, Kalam: `display: swap`, not preloaded (Kalam may use `optional` on slow connections). Greeting script subsets load after `load` event. Use `next/font` automatic fallback metrics (`adjustFontFallback`) so the swap does not shift layout. Font budget: ≤ 180 KB for first view.
 - **Performance:** LCP element = the hero headline (text), never the room art. Room SVG for the hero ≤ 60 KB gzipped; other scenes lazy-load when 1 viewport away. Cat poses are WebP/AVIF, ≤ 25 KB each, only the hero poses (sleeping, stretch, hello) load first. Grain = one 6 KB tile. No video. Fixed scene heights → CLS 0.
 - **Motion budget:** see §8.8. Pause all loops when the tab is hidden and when the element is off-screen.
@@ -1000,7 +976,7 @@ Never remove focus styles. Chess squares use an inset version (`inset 0 0 0 3px 
 1. ~~Hello order~~ — answered: Japanese, Hindi, French, Dutch, English.
 2. ~~Handwriting~~ — answered: Kalam (free web font, also writes Hindi), 2026-12-06.
 3. ~~Window~~ — answered YES (2026-12-06): small night window on the right wall. Original question: **Window in the room?** A small night window on the right wall (stars; later maybe the visitor's real weather). Yes or no?
-4. ~~Motion switch~~ — answered YES (2026-12-06). Original question: **Visible "Motion: on/off" switch** for everyone (thefold idea), e.g. as a small lamp-cord control near the footer and in the music popup. Yes or no?
+4. ~~Motion switch~~ — answered YES (2026-12-06). Original question: **Visible "Motion: on/off" switch** for everyone (thefold idea), e.g. as a small lamp-cord control near the footer (the music popup it also mentioned was dropped). Yes or no?
 5. ~~Nav highlight colour~~ — answered: **ink** (A), 2026-12-06. Amber stays for Copy, buttons and cat eyes.
 6. ~~Hero headline + statement~~ — answered 2026-12-06. Headline: "Your site, my style, / and code that goes the extra mile." Statement: "I **listen** first, **design** what you need, **build** it end to end with [React] [Next.js] [Postgres], and **ship** it to real people."
 8. ~~Header chess pattern~~ — answered (2026-12-06): one glass pill; tilted 45° chessboard (14px squares) running across the left ~45%, logo + nav on cream chips (`design/header-glass-wide.*`, version C). See §5.1.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MeroAvatar } from "@/components/cat/MeroAvatar";
-import { FileText, List, Vinyl, X } from "@/components/icons";
+import { FileText, List, X } from "@/components/icons";
 import { CopyEmail } from "./CopyEmail";
 import { HashLink } from "./HashLink";
 import { NAV } from "./nav";
@@ -11,8 +11,8 @@ import { NAV } from "./nav";
 
 /**
  * Site header (DESIGN.md §5.1): one frosted cream glass pill with a running
- * chessboard in its left end; logo + nav on cream chips; music (stub), email
- * + Copy and Quick view on the right. Below 1024px the nav, email and Quick
+ * chessboard in its left end; logo + nav on cream chips; email + Copy
+ * and Quick view on the right. Below 1024px the nav, email and Quick
  * view move into a full-screen Menu sheet.
  */
 export function Header({ name, monogram, email }: { name: string; monogram: string; email: string }) {
@@ -179,7 +179,6 @@ export function Header({ name, monogram, email }: { name: string; monogram: stri
         </nav>
 
         <div className="glass__end">
-          <MusicStub />
           <CopyEmail email={email} className="glass__email" addressClassName="glass__addr" />
           <Link href="/quick" className="glass__quick">
             <List aria-hidden="true" className="size-5" />
@@ -240,20 +239,5 @@ export function Header({ name, monogram, email }: { name: string; monogram: stri
         </div>
       </dialog>
     </header>
-  );
-}
-
-/** Music button stub: the popup arrives in milestone 6 (§5.2). Focusable, announced as coming soon. */
-function MusicStub() {
-  return (
-    <button
-      type="button"
-      className="glass__music"
-      aria-disabled="true"
-      aria-label="Music: coming soon"
-      title="Music: coming soon"
-    >
-      <Vinyl aria-hidden="true" className="size-[22px]" />
-    </button>
   );
 }
