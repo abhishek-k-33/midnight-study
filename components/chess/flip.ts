@@ -428,7 +428,7 @@ export function previousEntryKey(): string | null {
 
 /** Is the room being shown again on the entry this return was saved from? */
 export function isReturnEntry(
-  r: BoardReturn,
+  r: Pick<BoardReturn, "entry">,
   key = entryKey(),
   sinceTraverse = performance.now() - traversedAt,
 ) {

@@ -5,6 +5,7 @@
 @import "./styles/how.css";
 @import "./styles/book.css";
 @import "./styles/shelf.css";
+@import "./styles/skills.css";
 
 /* ==========================================================================
    Design tokens — DESIGN.md §11 (palette C, locked 2026-12-06).
@@ -560,7 +561,8 @@
     color: var(--color-mist-300);
   }
 
-  /* §5.7 level bar: 6 squares of 14px, 4px apart; filled = amber, rest = night-600 */
+  /* §5.7 level bar: 6 squares of 14px, 4px apart; filled = amber, rest = mist-500
+     (night-600 was ~1.6:1 on the panel, too faint to count; mist-500 is ~3.6:1) */
   .level-bar {
     display: inline-block;
     width: 104px;
@@ -568,7 +570,7 @@
     background: linear-gradient(
       90deg,
       var(--color-amber-400) calc(var(--filled) * 18px),
-      var(--color-night-600) 0
+      var(--color-mist-500) 0
     );
     -webkit-mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px);
     mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px);

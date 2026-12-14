@@ -7,17 +7,17 @@ import { getContent } from "@/lib/content";
 /**
  * Home: the room (DESIGN.md §4.4) — one world, seven scenes, camera on desktop,
  * vertical walk on phones, a static page under reduced motion (milestone 2).
- * Scenes after the statement are placeholders until their milestones.
+ * Contact is a placeholder until its milestone.
  */
 export default function Home() {
-  const { site, projects, about, reading } = getContent();
+  const { site, projects, about, reading, skills } = getContent();
   return (
     <MotionProvider>
       <SkipLink />
       <Header name={site.name} monogram={site.monogram} email={site.email} />
 
       <main id="content" tabIndex={-1} className="outline-none">
-        <Room site={site} projects={projects} about={about} reading={reading} />
+        <Room site={site} projects={projects} about={about} reading={reading} skills={skills} />
       </main>
 
       <footer className="frame">

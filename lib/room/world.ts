@@ -12,12 +12,14 @@
  * Pure functions only: unit-tested in world.test.ts, used by RoomMotion.
  */
 
+import { BOARD } from "./cork";
+
 export const WORLD = { W: 2880, H: 1800 } as const;
 /**
  * Plain wall drawn above the world's top edge (units). The cork board hangs high
  * (above the hero view), so its shot needs a little wall above it to sit centred.
  */
-export const CEIL = 300;
+export const CEIL = 360;
 /** Where the M1 hero frame sits in the world. */
 export const FRAME = { x: 720, y: 370, w: 1440, h: 900 } as const;
 /** The bookshelf on the left wall (About), world units; drawn in WorldArt. */
@@ -78,6 +80,24 @@ export interface Shot {
    */
   seat?: Seat;
 }
+
+/**
+ * Skills (§5.7): the cork inside its wooden frame, world units. It hangs high on
+ * the back wall, above the hero view (whose top edge is world y ≈ 370), and has
+ * the board's aspect (BOARD in lib/room/cork.ts): the HTML board of flashcards
+ * is seated on it (CORK_SEAT), 1 cu = 560 / BOARD.w world units. Its bottom
+ * edge (frame included) stays at y 360.
+ */
+export const CORK = {
+  x: 910,
+  y: 344 - Math.round((560 * BOARD.h) / BOARD.w),
+  w: 560,
+  h: Math.round((560 * BOARD.h) / BOARD.w),
+} as const;
+/** The cork frame's width around CORK, world units. */
+export const CORK_FRAME = 16;
+/** The HTML board's bottom edge sits on the cork's bottom edge, at the cork's width. */
+export const CORK_SEAT: Seat = { x: CORK.x + CORK.w / 2, y: CORK.y + CORK.h, w: CORK.w };
 
 /** A point + width: in world units on a Shot, in px (bottom-centre of the element) on a Free. */
 export interface Seat {
@@ -190,13 +210,17 @@ export const SCENES: readonly SceneDef[] = [
     side: "right",
     crop: [BOOKSHELF.x - 40, 600, 500, 380],
   },
-  // up to the cork board
+  // up to the cork board. The flashcards (HTML) are seated on the cork
+  // (seat, measured by RoomMotion; the box, the framed board, is the fallback)
   {
     id: "skills",
     len: 2,
-    key: { box: [966, 100, 450, 280], s: 1.55 },
+    key: {
+      box: [CORK.x - CORK_FRAME, CORK.y - CORK_FRAME, CORK.w + 2 * CORK_FRAME, CORK.h + 2 * CORK_FRAME],
+      s: 1.3,
+      seat: CORK_SEAT,
+    },
     side: "left",
-    crop: [950, 80, 480, 300],
   },
   // the desk corner under the window: the envelope on the sill, the lamp, the
   // record player, pencils and scoresheet. Text on the right, over plain wall.

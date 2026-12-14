@@ -8,6 +8,7 @@ import { scanAt, stepAt, stepScrollY } from "@/lib/room/steps";
 import {
   buildLegs,
   clamp01,
+  CORK_SEAT,
   HEADER_PX,
   inView,
   SCENES,
@@ -49,7 +50,8 @@ import {
  *   --in (0 → 1) fades its text-side scrim in as it arrives.
  * Seated elements (camera mode): HTML that stands on a spot in the world.
  *   The board stands on the side table; the How I work stage (its screen and
- *   the sticky notes) sits on the desk monitor's screen. While the camera
+ *   the sticky notes) sits on the desk monitor's screen; the spines stand on
+ *   the shelf; the flashcards lie on the cork board. While the camera
  *   travels to and away from them, a transform keeps them on that spot (they
  *   move and scale with the world instead of floating over it). The board also
  *   tilts up from lying back 50° to facing the visitor as the camera arrives
@@ -141,6 +143,15 @@ export function RoomMotion() {
       ".shelf__books",
       ".scene__hold",
       SHELF_SEAT,
+      false,
+    );
+    // Skills: the board of flashcards lies on the drawn cork
+    seatOn(
+      "skills",
+      sceneEl("skills")?.querySelector(".cork"),
+      ".cork__board",
+      ".scene__hold",
+      CORK_SEAT,
       false,
     );
     // How I work: the pinned hold inside its track, the stage seated on the monitor
@@ -628,6 +639,9 @@ export function RoomMotion() {
     ro.observe(room);
 
     measure();
+    // a real mode switch (not the first mount, nor the page shown again on
+    // Back / Forward, where the browser's restored position must stand)
+    const switched = !!place && place.mode !== mode;
     restore();
     track(window.scrollY);
     target = cur = window.scrollY;
@@ -639,6 +653,12 @@ export function RoomMotion() {
       window.addEventListener("pointermove", onPointer, { passive: true });
       room.addEventListener("focusin", onFocusIn);
       window.addEventListener(SHOW_SCENE_EVENT, onShow);
+      // entering camera mode with focus inside a scene (a mode switch: reduced
+      // motion turned off, a resize): the camera settles where the focus is,
+      // as if it had just moved there, so it is never left on a faded scene
+      const a = document.activeElement;
+      if (switched && a instanceof HTMLElement && room.contains(a))
+        onFocusIn({ target: a } as unknown as FocusEvent);
     }
 
     return () => {
