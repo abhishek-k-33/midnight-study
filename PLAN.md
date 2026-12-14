@@ -8,10 +8,10 @@ A design-first, scroll-driven portfolio set in a lamp-lit night study, with a ca
 **Done =** live on Vercel, all sections working on desktop and mobile, live data with graceful fallbacks, Lighthouse mobile ≥ 90, axe clean, reviewed at 1440 / 768 / 375 px.
 
 ## Assumptions
-- v2 brief: Projects in section 2, music pill + search popup in the header, `/quick` page.
+- v2 brief: Projects in section 2, `/quick` page. (The music pill + Spotify popup was dropped on 2026-12-14: Abhishek's call, to keep the site focused and free of third-party players.)
 - One developer (me + subagents), Abhishek reviews each milestone PR.
-- Free tiers are enough (Vercel Hobby, Supabase Free, Resend Free); Spotify developer app on Abhishek's Premium account.
-- Silent by default. Music plays only when a visitor picks a song in the popup; a chosen song keeps playing across pages until paused.
+- Free tiers are enough (Vercel Hobby, Supabase Free, Resend Free).
+- The site has no music (dropped 2026-12-14). The record player on the desk stays as a still drawing.
 - Queen (biggest project) = the visual regression testing tool. No deadline: quality over speed.
 
 ## Tech stack
@@ -35,10 +35,9 @@ Browser ──> Next.js on Vercel
             ├─ /quick       same content components, no animation code
             ├─ /work/[slug] static case studies from MDX
             ├─ /admin       GitHub login, only my account
-            ├─ /api/now-playing    (cached 30 s at the CDN)
-            └─ /api/music/search   (cached per query, rate-limited per visitor)
+            └─ /api/…        live-data routes (cached at the CDN)
                     │
-   server-only lib/live ──> Lichess API · Spotify Web API · Open Library covers
+   server-only lib/live ──> Lichess API · Open Library covers
                     │            (on failure: last good value from DB)
                     └──> Supabase Postgres  ·  Resend (contact email)
 ```
@@ -56,7 +55,7 @@ Browser ──> Next.js on Vercel
 
 **Folder layout**
 ```
-app/  (room)/page.tsx · (room)/work/[slug] · quick · admin · auth/callback · api/now-playing · api/music/search
+app/  (room)/page.tsx · (room)/work/[slug] · quick · admin · auth/callback
 components/  content/ room/ chess/ shelf/ skills/ player/ cat/ chrome/
 lib/  content/ live/ chess/ motion/ db/
 content/  projects/*.mdx · about/*.mdx · skills.ts
@@ -75,8 +74,8 @@ Each milestone = one branch + PR, preview deploy, `code-reviewer` before merge. 
 | 3b ✅ | **How I Work (monitor)** (done 2026-12-10) | Pinned 5-step stepper (Listen → Think → Design & Code → Ship → Measure) drives the real Queen project on the desk monitor: sticky notes → crossed out → scan line wireframe→UI → deploy → result numbers with threads; 4 principle index cards; works as tabs by keyboard; static frames for reduced motion; stacked on mobile | `frontend-developer` |
 | 4 ✅ | **Bookshelf** (done 2026-12-13) | Spines, slide-out, page-flip, engraving portrait in Origins, Esc/focus return, glowing Currently Reading book (placeholder) | `frontend-developer` |
 | 5 ✅ | **Skills flashcards** (done 2026-12-14) | CEFR cards flip (click + keyboard), backs list projects computed from `stack`, sticky note placeholder. As built: four **shingled** decks (one per group, index-card file: all 20 names visible, strips bring a card to the top; one toolbar tab stop per deck) seated on the drawn cork, project tokens + threads in the middle (camera); every card in a grid on phones (one per row) / tablets / reduced (4 across from 1024); fronts + proof without JS | `frontend-developer` |
-| 6 | **Music popup** | Music pill opens popup (bottom sheet on mobile), search with debounce + keyboard-navigable results, Spotify embed player with play/pause, "Abhishek's picks" + now playing, song keeps playing across pages, desk record player spins only while playing (faster with scroll), sound-effects toggle off by default, fallback to picks when search fails | `frontend-developer`, `backend-dev` |
-| 7 | **Backend + live data** | Supabase tables + RLS, admin with GitHub login (only my GitHub id), Lichess, Spotify now playing + search route (rate limit + cache), reading, streak; each shows live / stale / empty correctly (tested by simulating failures) | `database-expert`, `backend-dev` |
+| 6 ✗ | ~~Music popup~~ (**dropped 2026-12-14**) | Abhishek decided the site doesn't need music. Removed: the header music button and every Spotify part (popup, search, now playing). The desk record player stays as a still drawing. A design + plumbing plan existed and is archived outside the repo. | — |
+| 7 | **Backend + live data** | Supabase tables + RLS, admin with GitHub login (only my GitHub id), Lichess, reading, streak; each shows live / stale / empty correctly (tested by simulating failures) | `database-expert`, `backend-dev` |
 | 8 | **Contact** | "Your move." scene, form works with and without JS, Resend email, honeypot + timing + rate limit, saved in DB, visible in admin | `backend-dev`, `frontend-developer` |
 | 9 | **Cat everywhere** | Guide walking between sections, paw trail (desktop, not reduced motion), idle pen knock once per visit, "meow" (not in inputs), 404 page | `frontend-developer` |
 | 10 | **Polish + launch** | Lighthouse mobile ≥ 90, LCP < 2.5 s, CLS < 0.1, JS ≤ ~200 KB gz, axe clean, OG images, sitemap, real-phone check, real content swapped in, domain connected | all reviewers |
@@ -87,8 +86,6 @@ Each milestone = one branch + PR, preview deploy, `code-reviewer` before merge. 
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Cat / art looks cheap | High: the whole concept rests on it | Design spec first, milestone 1 is a go/no-go prototype; Rive + illustrator as upgrade path |
-| Spotify dev-mode limits (owner needs Premium ✓, one shared quota per account, search max 10 results; rules changed twice in 2026) | Medium | Cache every search, rate-limit per visitor, never call Spotify from the browser; if search fails show "Abhishek's picks" (they play without the API) |
-| Visitors not logged into Spotify hear only 30-s previews | Low | Say so in one line in the popup; it's Spotify's rule |
 | JS budget blown by GSAP + Lenis + scenes | Medium | Lazy scenes, keep Supabase/zod/MDX off the client, bundle check in CI |
 | Board flip between pages | Medium | Fake it: animate flip to a cream page, then navigate; case study (chess-book page) opens on the same cream page |
 | Camera mode breaks keyboard focus / anchors | Medium | Focus scrolls the camera; fixed-height scenes from milestone 2 |
@@ -96,8 +93,7 @@ Each milestone = one branch + PR, preview deploy, `code-reviewer` before merge. 
 | Real content late | Medium | Placeholders everywhere, content validated by schema, easy swap |
 
 ## Open questions
-Answered 2026-12-06: Spotify Premium = yes · music silent by default, visitors search + play via the header popup · cat = **Mero** · Queen = visual regression tool · no deadline.
+Answered 2026-12-06: Spotify Premium = yes · music silent by default, visitors search + play via the header popup (music later dropped, 2026-12-14) · cat = **Mero** · Queen = visual regression tool · no deadline.
 
 Still open:
 1. Do you want to **own a domain** now? Resend needs a verified domain to send email from your address.
-2. Which songs go in **"Abhishek's picks"** (5–8 songs)?

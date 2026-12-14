@@ -233,19 +233,6 @@
     margin-left: auto;
     flex: none;
   }
-  .glass__music {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    flex: none;
-    border-radius: 50%;
-    border: 1.5px solid var(--color-ink-400);
-    color: var(--color-ink-500);
-    background: transparent;
-    cursor: not-allowed;
-  }
-
   .copy-email {
     display: inline-flex;
     align-items: center;
@@ -525,12 +512,10 @@
   /* ≥ 44px hit areas (§10.2) without changing the visual size of the chips.
      The extension stays inside the 52/58px pill, so overflow: hidden does not clip it. */
   .glass__logo,
-  .glass__music,
   .glass__menu {
     position: relative;
   }
   .glass__logo::before,
-  .glass__music::before,
   .glass__menu::before {
     content: "";
     position: absolute;
