@@ -9,7 +9,7 @@
 
    Contrast (§2.2): ink-900 / ink-700 / ink-500 / amber-800 / mark-idea on
    cream-50 and cream-100; cream-100 on ink-900 (badge, active token label);
-   ink-900 on the sticky yellow (12.3) and on amber-400.
+   ink-900 on amber-400.
    ========================================================================== */
 
 @layer components {
@@ -164,22 +164,6 @@
     .deck__label {
       grid-column: 1 / -1;
       justify-self: start;
-    }
-    /* the sticky note takes the empty cells after the last group's cards */
-    .cork__board[data-note-slot] .deck:nth-last-child(2 of .deck, .cork__sticky),
-    .cork__board[data-note-slot] .cork__sticky {
-      grid-row: var(--last-row);
-    }
-    .cork__board[data-note-slot] .cork__sticky {
-      z-index: 1;
-      grid-column: 3 / -1;
-      align-self: end;
-      justify-self: center;
-      margin-bottom: 4px;
-      /* a little shorter than in the column (148px): clear of the card row
-         above it, rotated corner included (~16px gap) */
-      min-height: 132px;
-      padding-top: 24px;
     }
   }
 
@@ -527,47 +511,6 @@
     rotate: -1.5deg;
   }
 
-  /* ---------- the streak sticky note (§5.5, §5.17; placeholder) ---------- */
-  .cork__sticky {
-    position: relative;
-    justify-self: start;
-    width: 148px;
-    min-height: 148px;
-    padding: 30px 14px 12px;
-    background: linear-gradient(rgb(201 128 58 / 0.12) 0 24px, transparent 24px), var(--color-sticky);
-    color: var(--color-ink-900);
-    box-shadow: 4px 6px 0 rgb(7 11 22 / 0.35);
-    rotate: -2.5deg;
-  }
-  .cork__sticky-kicker,
-  .cork__sticky-line {
-    margin: 0;
-    font-family: var(--font-hand);
-    line-height: 1.15;
-  }
-  .cork__sticky-kicker {
-    font-size: 15px;
-    color: var(--color-ink-700);
-  }
-  .cork__sticky-line {
-    margin-top: 4px;
-    font-size: 19px;
-  }
-  .cork__sticky-tag {
-    display: inline-flex;
-    align-items: center;
-    height: 20px;
-    margin: 8px 0 0;
-    padding: 0 6px;
-    border: 1px dashed var(--color-ink-500);
-    border-radius: var(--pill-radius);
-    color: var(--color-ink-700);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
   /* camera only */
   .cork__threads,
   .cork__tokens {
@@ -899,41 +842,14 @@
       color: var(--color-ink-500);
     }
 
-    /* the sticky note at the head of the middle column (STICKY in cork.ts) (H3) */
-    .cork__sticky {
-      position: absolute;
-      left: calc(var(--bw) / 2 * var(--cu));
-      top: calc(26 * var(--cu));
-      translate: -50% 0;
-      /* never under 108px: its words stay on their lines at 1024 */
-      width: max(108px, calc(124 * var(--cu)));
-      min-height: 0;
-      height: max(108px, calc(124 * var(--cu)));
-      padding: max(15px, calc(20 * var(--cu))) max(7px, calc(10 * var(--cu))) 6px;
-      background:
-        linear-gradient(rgb(201 128 58 / 0.12) 0 calc(14 * var(--cu)), transparent 0), var(--color-sticky);
-      rotate: 3deg;
-    }
-    .cork__sticky-kicker {
-      font-size: max(12px, calc(13 * var(--cu)));
-    }
-    .cork__sticky-line {
-      margin-top: calc(2 * var(--cu));
-      font-size: max(13px, calc(16 * var(--cu)));
-    }
-    .cork__sticky-tag {
-      height: max(17px, calc(18 * var(--cu)));
-      margin-top: calc(5 * var(--cu));
-      padding: 0 5px;
-      font-size: 11px;
-      letter-spacing: 0.04em;
-    }
-    /* the pencilled note at the foot of the middle column (NOTE in cork.ts) */
+    /* the pencilled note at the foot of the middle column (NOTE in cork.ts):
+       it stands on the board's bottom padding and grows upwards, so the 13px
+       floor on a small board (1024 × 640) cannot push it past the cork */
     .cork__pencil {
       position: absolute;
       left: calc(var(--bw) / 2 * var(--cu));
-      top: calc((var(--bh) - 24 - 44) * var(--cu));
-      translate: -50% 0;
+      top: calc((var(--bh) - 24) * var(--cu));
+      translate: -50% -100%;
       width: max-content;
       max-width: calc(148 * var(--cu));
       padding: calc(3 * var(--cu)) calc(8 * var(--cu));

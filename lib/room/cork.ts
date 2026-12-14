@@ -7,14 +7,14 @@
  * width; lines up with the drawn cork in WorldArt, CORK in world.ts):
  *
  *   ┌─────────────────────────── BOARD.w ───────────────────────────┐
- *   │ [Languages]           ┌sticky┐         [Frontend & design]    │
- *   │ ▭ strip TypeScript    │ note │         ▭ strip Next.js        │
- *   │ ▭ strip Python        └──────┘         ▭ strip CSS            │
- *   │ ▭ strip SQL             ( ♕ )          ▭ …                    │
- *   │ ┌top card──────────┐  Visual CI        ┌top card──────────┐   │
+ *   │ [Languages]                            [Frontend & design]    │
+ *   │ ▭ strip TypeScript                     ▭ strip Next.js        │
+ *   │ ▭ strip Python          ( ♕ )          ▭ strip CSS            │
+ *   │ ▭ strip SQL           Visual CI        ▭ …                    │
+ *   │ ┌top card──────────┐                   ┌top card──────────┐   │
  *   │ │ JavaScript    N  │╲   ( ♘ )          │ React        C1  │   │
  *   │ └──────────────────┘ thread …          └──────────────────┘   │
- *   │ … the second row of decks the same …                          │
+ *   │ … the second row of decks the same, tokens down to here …     │
  *   │                     levels pencilled in                       │
  *   └───────────────────────────────────────────────────────────────┘
  *
@@ -22,8 +22,9 @@
  * whole at the front, every other card shows a strip (its name and badge)
  * above it, so all the skill names are on the board at once. The strips stay
  * in group order; the card brought to the top leaves its strip and the rest
- * close up. Project tokens down the middle column, the streak sticky note at
- * its head, a pencilled note at its foot. Everything is placed from these
+ * close up. Project tokens down the middle column, centred on the board's
+ * middle (the gap between the two rows of decks), a pencilled note at its
+ * foot. Everything is placed from these
  * numbers, so the threads are plain maths: no layout reads.
  */
 
@@ -46,18 +47,22 @@ export const HEAD_GAP = 8;
 export const deckHeight = (n: number) => HEAD + HEAD_GAP + CARD.h + Math.max(0, n - 1) * STRIP;
 /** The tallest deck (MAX_DECK cards), cu. */
 export const DECK = { w: CARD.w, h: deckHeight(MAX_DECK) } as const;
-/** The middle column (sticky note, tokens, pencil note) and the gap between the two rows of decks, cu. */
+/** The middle column (tokens, pencil note) and the gap between the two rows of decks, cu. */
 export const MID = 152;
 export const ROW_GAP = 28;
 /** The board (= the drawn cork, inside its frame), cu. */
 export const BOARD = { w: 2 * PAD + 2 * DECK.w + MID, h: 2 * PAD + 2 * DECK.h + ROW_GAP } as const;
-/** The sticky note at the head of the middle column (square, tilted), cu. */
-export const STICKY = { size: 124, y: PAD + 2 } as const;
 /** The pencilled "levels to confirm" note at the foot of the middle column, cu. */
 export const NOTE = { h: 44, y: BOARD.h - PAD - 44 } as const;
-/** Project token: circle radius; the span of token centres (y) and the most space between two, cu. */
+/**
+ * Project token: circle radius; the span of token centres (y) and the most
+ * space between two, cu. The span ends 52 cu above the pencil note (room for
+ * the last token's label) and is mirrored about the board's middle, so the
+ * tokens sit centred between the two rows of decks.
+ */
 export const TOKEN_R = 20;
-export const TOKEN_Y = { first: STICKY.y + STICKY.size + 44, last: NOTE.y - 52, step: 100 } as const;
+const TOKEN_LAST = NOTE.y - 52;
+export const TOKEN_Y = { first: BOARD.h - TOKEN_LAST, last: TOKEN_LAST, step: 100 } as const;
 
 export interface Point {
   x: number;

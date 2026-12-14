@@ -37,7 +37,7 @@ Browser ──> Next.js on Vercel
             ├─ /admin       GitHub login, only my account
             └─ /api/…        live-data routes (cached at the CDN)
                     │
-   server-only lib/live ──> Lichess API · Open Library covers
+   server-only lib/live ──> Chess.com public API (no key) · Open Library covers
                     │            (on failure: last good value from DB)
                     └──> Supabase Postgres  ·  Resend (contact email)
 ```
@@ -51,7 +51,7 @@ Browser ──> Next.js on Vercel
 6. **Chess is pure TypeScript** (`lib/chess`): board from project frontmatter, legal moves with blocking, build-time checks (one queen, unique squares, every piece has a move). Board is an ARIA grid with arrow-key navigation.
 
 **Data model (Supabase, RLS on, no public access; server reads with service key)**
-`live_snapshot` · `reading` (single row) · `streak` (single row: language, start_date, tz) · `contact_message` · `contact_attempt` (rate limit) · `admins`
+`live_snapshot` · `reading` (single row) · `contact_message` · `contact_attempt` (rate limit) · `admins`
 
 **Folder layout**
 ```
@@ -73,9 +73,9 @@ Each milestone = one branch + PR, preview deploy, `code-reviewer` before merge. 
 | 3 ✅ | **Chessboard + case studies** (done 2026-12-10) | Pieces from MDX, legal-move highlights (hover / tap), keyboard grid, move + flip → `/work/[slug]` rendered as an annotated chess-book page (summary box, numbered moves with !/? marks, diagrams, typeset reveal, pinned side diagram that changes per move, handwritten margin notes, result-number "Final position"), back restores scroll, scoresheet placeholder, "All projects" list | `frontend-developer` |
 | 3b ✅ | **How I Work (monitor)** (done 2026-12-10) | Pinned 5-step stepper (Listen → Think → Design & Code → Ship → Measure) drives the real Queen project on the desk monitor: sticky notes → crossed out → scan line wireframe→UI → deploy → result numbers with threads; 4 principle index cards; works as tabs by keyboard; static frames for reduced motion; stacked on mobile | `frontend-developer` |
 | 4 ✅ | **Bookshelf** (done 2026-12-13) | Spines, slide-out, page-flip, engraving portrait in Origins, Esc/focus return, glowing Currently Reading book (placeholder) | `frontend-developer` |
-| 5 ✅ | **Skills flashcards** (done 2026-12-14) | CEFR cards flip (click + keyboard), backs list projects computed from `stack`, sticky note placeholder. As built: four **shingled** decks (one per group, index-card file: all 20 names visible, strips bring a card to the top; one toolbar tab stop per deck) seated on the drawn cork, project tokens + threads in the middle (camera); every card in a grid on phones (one per row) / tablets / reduced (4 across from 1024); fronts + proof without JS | `frontend-developer` |
+| 5 ✅ | **Skills flashcards** (done 2026-12-14) | CEFR cards flip (click + keyboard), backs list projects computed from `stack`. As built: four **shingled** decks (one per group, index-card file: all 20 names visible, strips bring a card to the top; one toolbar tab stop per deck) seated on the drawn cork, project tokens + threads in the middle (camera); every card in a grid on phones (one per row) / tablets / reduced (4 across from 1024); fronts + proof without JS | `frontend-developer` |
 | 6 ✗ | ~~Music popup~~ (**dropped 2026-12-14**) | Abhishek decided the site doesn't need music. Removed: the header music button and every Spotify part (popup, search, now playing). The desk record player stays as a still drawing. A design + plumbing plan existed and is archived outside the repo. | — |
-| 7 | **Backend + live data** | Supabase tables + RLS, admin with GitHub login (only my GitHub id), Lichess, reading, streak; each shows live / stale / empty correctly (tested by simulating failures) | `database-expert`, `backend-dev` |
+| 7 | **Backend + live data** | Supabase tables + RLS, admin with GitHub login (only my GitHub id), Chess.com rating (public API, no key), reading (the language streak, planned here and as a sticky note on the Skills board, was dropped 2026-12-14); each shows live / stale / empty correctly (tested by simulating failures) | `database-expert`, `backend-dev` |
 | 8 | **Contact** | "Your move." scene, form works with and without JS, Resend email, honeypot + timing + rate limit, saved in DB, visible in admin | `backend-dev`, `frontend-developer` |
 | 9 | **Cat everywhere** | Guide walking between sections, paw trail (desktop, not reduced motion), idle pen knock once per visit, "meow" (not in inputs), 404 page | `frontend-developer` |
 | 10 | **Polish + launch** | Lighthouse mobile ≥ 90, LCP < 2.5 s, CLS < 0.1, JS ≤ ~200 KB gz, axe clean, OG images, sitemap, real-phone check, real content swapped in, domain connected | all reviewers |
@@ -91,6 +91,7 @@ Each milestone = one branch + PR, preview deploy, `code-reviewer` before merge. 
 | Camera mode breaks keyboard focus / anchors | Medium | Focus scrolls the camera; fixed-height scenes from milestone 2 |
 | Scope creep (it's a big build) | High | `/quick` ships in milestone 0; nice-to-haves stay in the backlog until launch |
 | Real content late | Medium | Placeholders everywhere, content validated by schema, easy swap |
+| Chess.com public API slow, down or changed | Low | No key to manage; server-only fetch with a 3 s timeout, last good value from `live_snapshot` (stale), designed empty copy if there is none |
 
 ## Open questions
 Answered 2026-12-06: Spotify Premium = yes · music silent by default, visitors search + play via the header popup (music later dropped, 2026-12-14) · cat = **Mero** · Queen = visual regression tool · no deadline.

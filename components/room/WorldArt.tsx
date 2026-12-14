@@ -438,7 +438,7 @@ function FloorBits() {
 
 /**
  * Skills (§5.7, §6.3): the cork board, bare. The flashcards, the project tokens,
- * the threads and the sticky note are HTML (components/room/Flashcards.tsx),
+ * the threads and the pencil note are HTML (components/room/Flashcards.tsx),
  * seated on the cork in camera mode (CORK_SEAT in lib/room/world.ts). Here:
  * the wooden frame, the cork with its specks, old pin holes, the lamp rim.
  */
