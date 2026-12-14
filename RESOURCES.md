@@ -19,7 +19,6 @@ These shape the look more than anything else.
 - [ ] **Chess-opening subtitle** for each project (or let me suggest them).
 - [ ] **About chapters:** a few honest paragraphs or bullet points each for Origins, Education, Experience, What I believe about design.
 - [ ] **Skills list** with your honest CEFR level for each (A1 … C2, Native).
-- [ ] **Languages you're learning**, which one the streak is for, and its start date.
 - [ ] **Currently reading:** book title + ISBN + progress.
 - [ ] **Hero headline** (two-tone) — or approve: "I design interfaces, / and build everything behind them."
 - [x] **Cat's name** — DONE: **Mero**.
@@ -39,7 +38,7 @@ You create these and paste keys into Vercel's environment settings yourself — 
 - [ ] **GitHub repo** name for the project (I'll create it under abhishek-k-33 when you say so).
 - [ ] **Vercel** account connected to GitHub.
 - [ ] **Supabase** project (free tier); add GitHub as a login provider (I'll give step-by-step).
-- [ ] **Lichess username** + which rating to show (rapid / blitz / bullet / classical).
+- [ ] **Chess.com username** + which rating to show (rapid / blitz / bullet / daily). The Chess.com public API needs no key. (The language streak was dropped 2026-12-14, so its question is gone.)
 - [ ] **Resend** account + **domain** for sending email (contact form messages).
 - [ ] **Contact email** to receive messages, **LinkedIn URL**, any other socials.
 - [ ] **Domain name** (optional at first; the free `*.vercel.app` URL works until then).

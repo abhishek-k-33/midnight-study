@@ -270,9 +270,6 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus((f) => (f === id ? null : f));
   };
   const unsure = decks.some((d) => d.cards.some((c) => c.unsure));
-  // the stack grid (≥ 64rem, 4 columns): the sticky note takes the empty cells
-  // after the last deck's cards when there are two of them
-  const lastFree = decks.length ? (4 - (decks[decks.length - 1].cards.length % 4)) % 4 : 0;
 
   return (
     <div
@@ -282,11 +279,7 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
       data-ready={ready || undefined}
       style={{ "--bw": BOARD.w, "--bh": BOARD.h } as CSSProperties}
     >
-      <div
-        className="cork__board"
-        data-note-slot={lastFree >= 2 || undefined}
-        style={{ "--last-row": decks.length + (unsure ? 1 : 0) } as CSSProperties}
-      >
+      <div className="cork__board">
         {unsure && (
           <p className="cork__pencil">
             <span>Levels pencilled in,</span> <span>still to confirm</span>
@@ -399,13 +392,6 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
             </div>
           );
         })}
-
-        {/* PLACEHOLDER: the live language streak arrives with the backend (milestone 7) */}
-        <div className="cork__sticky">
-          <p className="cork__sticky-kicker">Language streak</p>
-          <p className="cork__sticky-line">Streak starts tomorrow.</p>
-          <p className="cork__sticky-tag">Placeholder</p>
-        </div>
       </div>
       <p className="sr-only" aria-live="polite">
         {said}

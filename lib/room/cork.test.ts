@@ -20,7 +20,6 @@ import {
   PAD,
   slotOf,
   slugify,
-  STICKY,
   STRIP,
   stripLabel,
   threadPath,
@@ -209,14 +208,17 @@ describe("board layout", () => {
     expect(l.y).toBeLessThan(cardBox(2, 4).y + CARD.h);
   });
 
-  it("stacks the middle column: sticky note, tokens, pencil note", () => {
+  it("stacks the middle column: tokens centred on the board, pencil note at the foot", () => {
     const ys = [0, 1, 2, 3].map((i) => tokenCentre(i, 4).y);
-    expect(ys[0] - TOKEN_R).toBeGreaterThan(STICKY.y + STICKY.size);
+    expect(ys[0] - TOKEN_R).toBeGreaterThan(PAD);
     expect(ys[3]).toBeLessThanOrEqual(TOKEN_Y.last);
     expect(TOKEN_Y.last + 40).toBeLessThan(NOTE.y); // a token's label stays clear of the note
     expect(NOTE.y + NOTE.h).toBeLessThanOrEqual(BOARD.h - PAD);
-    // the sticky note fits the column with clear cork beside it
-    expect(MID - STICKY.size).toBeGreaterThanOrEqual(24);
+    // centred on the board's middle: the gap between the two rows of decks
+    expect((ys[0] + ys[3]) / 2).toBeCloseTo(BOARD.h / 2);
+    expect((TOKEN_Y.first + TOKEN_Y.last) / 2).toBeCloseTo(BOARD.h / 2);
+    // a token (and its label) fits the column with clear cork beside it
+    expect(MID - 2 * TOKEN_R).toBeGreaterThanOrEqual(24);
     // evenly, never more than TOKEN_Y.step apart
     expect(ys[1] - ys[0]).toBeCloseTo(ys[3] - ys[2]);
     expect(ys[1] - ys[0]).toBeLessThanOrEqual(TOKEN_Y.step);

@@ -44,7 +44,7 @@ const NO_JS = `
   .scene--skills .deck__label { position: static; height: 30px; margin: 0 0 14px; padding-inline: 12px; font-size: 14px; }
   .scene--skills .deck__cards { position: static; display: grid; width: auto; height: auto; }
   .scene--skills .fcard { position: relative; inset: auto; width: auto; translate: none; rotate: none; z-index: auto; }
-  .scene--skills .cork__sticky, .scene--skills .cork__pencil { position: relative; left: auto; top: auto; translate: none; }
+  .scene--skills .cork__pencil { position: relative; left: auto; top: auto; translate: none; }
 }`;
 
 /**
