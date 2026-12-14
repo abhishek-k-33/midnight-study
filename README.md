@@ -37,6 +37,8 @@ pnpm install
 pnpm dev          # http://localhost:3000   (/quick = plain, fast version of the site)
 ```
 
+`/quick` is the plain, fast version of the site for people in a hurry: no 3D room, no chess words, no CEFR levels, everyday language (DESIGN.md §5.13). The chess theme lives only in the room at `/`.
+
 | Script | What it does |
 |---|---|
 | `pnpm dev` | Dev server with hot reload |

@@ -75,6 +75,18 @@ describe("How I work content", () => {
     expect(howSteps).toHaveLength(STEP_COUNT);
     expect(new Set(howSteps.map((s) => s.id)).size).toBe(STEP_COUNT);
   });
+  it("has plain /quick step names with no chess words", () => {
+    expect(howSteps.map((s) => s.plainWord)).toEqual([
+      "Listen",
+      "Think",
+      "Design & build",
+      "Launch",
+      "Measure",
+    ]);
+    const steps: readonly { plainWord: string; plainTitle?: string; plainText?: string }[] = howSteps;
+    const quick = steps.map((s) => [s.plainWord, s.plainTitle, s.plainText].join(" ")).join(" ");
+    expect(quick).not.toMatch(/opening|middlegame|endgame|queen|npm|docker|pull request/i);
+  });
   it("crosses some notes out and measures every kept one", () => {
     expect(new Set(howNotes.map((n) => n.id)).size).toBe(howNotes.length);
     const notes: readonly { dropped?: boolean; result?: string }[] = howNotes;

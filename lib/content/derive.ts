@@ -47,3 +47,21 @@ export function nextGame(projects: Project[], slug: string): Project | undefined
   if (i < 0 || open.length < 2) return undefined;
   return open[(i + 1) % open.length];
 }
+
+/**
+ * Status in everyday words, for /quick (no chess results there). Derived from
+ * the result and the links: a shipped project with an npm package is "Released",
+ * one with a live site is "Live", any other shipped one is "Finished".
+ */
+export function plainStatus(p: Project): "Released" | "Live" | "Finished" | "Paused" | "Archived" {
+  if (p.meta.result === "½-½") return "Paused";
+  if (p.meta.result === "0-1") return "Archived";
+  if (p.meta.links.npm) return "Released";
+  if (p.meta.links.live) return "Live";
+  return "Finished";
+}
+
+/** The sentence /quick shows for a project: the plain one if written, else the summary. */
+export function plainSummary(p: Project): string {
+  return p.meta.plain ?? p.meta.summary;
+}

@@ -3,25 +3,21 @@ import Link from "next/link";
 import { HashLink } from "@/components/chrome/HashLink";
 import { SkipLink } from "@/components/chrome/SkipLink";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, FileText, Mail } from "@/components/icons";
-import { BoardDiagram } from "@/components/chess/BoardDiagram";
-import { PieceIcon } from "@/components/chess/PieceIcon";
 import { HandNote } from "@/components/content/HandNote";
 import { LevelBar } from "@/components/content/LevelBar";
 import { Mdx } from "@/components/content/Mdx";
 import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { PrincipleCard } from "@/components/content/PrincipleCard";
-import { ResultChip } from "@/components/content/ResultChip";
 import { Statement } from "@/components/content/Statement";
 import { TwoTone } from "@/components/content/TwoTone";
-import { howNotes, howPrinciples, howSteps } from "@/content/how-i-work";
-import { PIECE_INFO, type Square } from "@/lib/chess";
+import { howNotes, howPrinciples, howSteps, type HowStep } from "@/content/how-i-work";
 import {
-  LEVEL_WORDS,
+  PLAIN_LEVEL_WORDS,
   SKILL_GROUPS,
-  boardFromProjects,
   getContent,
+  plainStatus,
+  plainSummary,
   projectsUsingSkill,
-  queenMoves,
   type Project,
 } from "@/lib/content";
 
@@ -32,17 +28,21 @@ export const metadata: Metadata = {
 };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
-const projectId = (p: Project) => `q-game-${p.meta.slug}`;
+const projectId = (p: Project) => `q-project-${p.meta.slug}`;
+
+/** Blank lines in a plain-text field start new paragraphs. */
+const paragraphs = (text: string) => text.split(/\n\s*\n/).map((t) => t.replace(/\s+/g, " ").trim());
 
 /**
  * /quick — plain, fast, single column (DESIGN.md §5.13, brief "Quick view").
  * Server components only: no client JavaScript of our own.
+ *
+ * Plain-language rule (DESIGN.md §5.13): this page is for people who do not play
+ * chess and may not be technical. No chess words (pieces, board, games, results,
+ * openings) and no CEFR levels here; tech jargon only where a plain version exists.
  */
 export default function QuickPage() {
   const { site, projects, about, skills, reading } = getContent();
-  const board = boardFromProjects(projects);
-  const queen = projects.find((p) => p.meta.piece === "queen")!;
-  const titles = Object.fromEntries(projects.map((p) => [p.meta.slug, p.meta.title]));
   const year = 2026; // static page: a constant keeps it prerenderable
 
   return (
@@ -152,32 +152,21 @@ export default function QuickPage() {
                   <TwoTone
                     id="q-work-title"
                     a="Projects."
-                    b="Every piece has a story."
+                    b="What I've built, in plain words."
                     className="text-display-l"
                   />
                 </div>
-                <div className="lg:col-span-6 lg:col-start-7">
+                <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
-                    In the room, every project is a piece on a chessboard. The Queen is the flagship; rooks
-                    are systems, knights the creative experiments, bishops the design-led builds. Each one is
-                    written up like a game from an annotated chess book.
+                    For each project: what it does, what my part was, and the tools I used. The longer
+                    write-up tells the full story.
                   </p>
-                  <div className="mt-10">
-                    <BoardDiagram
-                      board={board}
-                      moves={queenMoves(projects)}
-                      from={queen.meta.square as Square}
-                      titles={titles}
-                      number={1}
-                      caption={`The position. Dots show where the Queen (${queen.meta.title}) can move; other pieces block her path.`}
-                    />
-                  </div>
                 </div>
               </div>
 
               <ol className="mt-16 border-t hairline md:mt-20">
-                {projects.map((p) => (
-                  <ProjectRow key={p.meta.slug} project={p} />
+                {projects.map((p, i) => (
+                  <ProjectRow key={p.meta.slug} project={p} n={i + 1} />
                 ))}
               </ol>
             </div>
@@ -192,21 +181,21 @@ export default function QuickPage() {
                   <TwoTone
                     id="q-how-i-work-title"
                     a="How I work."
-                    b="One real project, five phases."
+                    b="One real project, five steps."
                     className="text-display-l"
                   />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
-                    In the room this plays on the desk monitor. The project is the Queen, the visual
-                    regression testing tool.
+                    How I built one real project, Visual CI: a tool that checks whether a website still looks
+                    right after every change.
                   </p>
                   <PlaceholderTag className="mt-4">Placeholder copy</PlaceholderTag>
                 </div>
               </div>
 
               <ol className="mt-16 border-t hairline md:mt-20">
-                {howSteps.map((s, k) => (
+                {(howSteps as readonly HowStep[]).map((s, k) => (
                   <li
                     key={s.id}
                     className="grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-2 border-b hairline py-7 md:grid-cols-[3rem_minmax(0,4fr)_minmax(0,7fr)] md:gap-x-6"
@@ -214,12 +203,10 @@ export default function QuickPage() {
                     <p className="pt-1 font-mono text-[13px] font-medium tabular-nums text-amber-400">
                       {pad2(k + 1)}
                     </p>
-                    <h3 className="text-h3 font-semibold text-cream-100">
-                      {s.word} <span className="font-normal italic text-mist-400">· {s.phase}</span>
-                    </h3>
+                    <h3 className="text-h3 font-semibold text-cream-100">{s.plainWord}</h3>
                     <div className="col-start-2 md:col-start-3 md:row-start-1">
-                      <p className="font-semibold text-cream-100">{s.title}</p>
-                      <p className="mt-1 max-w-[60ch] text-body text-mist-300">{s.text}</p>
+                      <p className="font-semibold text-cream-100">{s.plainTitle ?? s.title}</p>
+                      <p className="mt-1 max-w-[60ch] text-body text-mist-300">{s.plainText ?? s.text}</p>
                       {k === 0 && (
                         <ul className="mt-3 flex flex-wrap gap-2" aria-label="First ideas">
                           {howNotes.map((n) => (
@@ -273,15 +260,10 @@ export default function QuickPage() {
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
                   <SectionNumber n={3} />
-                  <TwoTone
-                    id="q-about-title"
-                    a="About."
-                    b="Chapters of a story."
-                    className="text-display-l"
-                  />
+                  <TwoTone id="q-about-title" a="About." b="A little about me." className="text-display-l" />
                 </div>
                 <p className="max-w-[46ch] text-body text-mist-300 lg:col-span-6 lg:col-start-7 lg:self-end">
-                  In the room these are books on a shelf. Here they are, one after another, with the book I am
+                  Where I started, what I study, what I&rsquo;ve built and what I believe, plus the book I am
                   reading now.
                 </p>
               </div>
@@ -305,7 +287,15 @@ export default function QuickPage() {
                       {ch.meta.placeholder && <PlaceholderTag className="mt-4" />}
                     </div>
                     <div className="max-w-[52ch] text-body text-mist-300 md:col-span-7 md:col-start-2 lg:col-span-6 lg:col-start-7">
-                      <Mdx source={ch.body} file={ch.file} />
+                      {ch.meta.plain ? (
+                        <div className="flex flex-col gap-4">
+                          {paragraphs(ch.meta.plain).map((t) => (
+                            <p key={t}>{t}</p>
+                          ))}
+                        </div>
+                      ) : (
+                        <Mdx source={ch.body} file={ch.file} />
+                      )}
                     </div>
                   </article>
                 ))}
@@ -347,14 +337,14 @@ export default function QuickPage() {
                   <TwoTone
                     id="q-skills-title"
                     a="Skills."
-                    b="Languages I speak."
+                    b="What I work with, and how well."
                     className="text-display-l"
                   />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
-                    Rated like spoken languages on the CEFR scale, from A1 (beginner) to C2 (mastery), plus
-                    Native. Each one lists the projects that prove it.
+                    The bar shows how well I know each one: the more squares filled in, the more experience.
+                    Each skill also lists the projects where I used it.
                   </p>
                   {skills.some((s) => s.placeholder) && (
                     <p className="mt-4 flex items-center gap-3 text-small text-mist-400">
@@ -385,18 +375,19 @@ export default function QuickPage() {
                               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                                 <p className="font-display text-h3 font-semibold text-cream-100">
                                   {skill.name}
+                                  <span className="sr-only">, level:</span>{" "}
                                   <span className="ml-3 font-sans text-small font-medium text-mist-400">
-                                    {LEVEL_WORDS[skill.level]}
+                                    {PLAIN_LEVEL_WORDS[skill.level]}
                                   </span>
                                 </p>
-                                <LevelBar level={skill.level} />
+                                <LevelBar level={skill.level} badge={false} />
                               </div>
                               <p className="mt-2 text-small text-mist-400">
                                 {proof.length === 0 ? (
-                                  <>No project on the board uses it yet.</>
+                                  <>Not used in a project yet.</>
                                 ) : (
                                   <>
-                                    <span className="label mr-2 text-[12px]">Proof</span>
+                                    Used in:{" "}
                                     {proof.map((p, i) => (
                                       <span key={p.meta.slug}>
                                         {i > 0 && ", "}
@@ -425,15 +416,15 @@ export default function QuickPage() {
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="lg:col-span-5">
                   <SectionNumber n={5} />
-                  <TwoTone id="q-contact-title" a="Your move." className="text-display-l" />
+                  <TwoTone id="q-contact-title" a="Get in touch." className="text-display-l" />
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
                   <p className="max-w-[46ch] text-body text-mist-300">
-                    A project, a role, or a question about the cat? Send a note and tell me what you need.
+                    Have a project, a role or a question? Email me and tell me what you need.
                   </p>
                   <a href={`mailto:${site.email}`} className="pill pill--amber mt-8 h-14">
-                    Offer a draw (let&rsquo;s collaborate)
-                    <ArrowUpRight aria-hidden="true" className="nudge size-5" strokeWidth={2.25} />
+                    <Mail aria-hidden="true" className="size-5" strokeWidth={2} />
+                    Email me
                   </a>
                 </div>
               </div>
@@ -538,9 +529,10 @@ function SectionNumber({ n }: { n: number }) {
   );
 }
 
-function ProjectRow({ project: p }: { project: Project }) {
-  const info = PIECE_INFO[p.meta.piece];
+function ProjectRow({ project: p, n }: { project: Project; n: number }) {
   const m = p.meta;
+  const status = plainStatus(p);
+  const done = status === "Released" || status === "Live" || status === "Finished";
   return (
     <li
       id={projectId(p)}
@@ -548,41 +540,44 @@ function ProjectRow({ project: p }: { project: Project }) {
       className="outline-none grid scroll-mt-6 grid-cols-[2.5rem_1fr] gap-x-3 gap-y-4 border-b hairline py-7 md:grid-cols-[3rem_1fr_auto] md:gap-x-5 lg:grid-cols-[3rem_minmax(0,4fr)_minmax(0,5fr)_auto] lg:gap-x-6 lg:py-8"
     >
       <p className="pt-1.5 font-mono text-[13px] font-medium tabular-nums text-mist-400">
-        <span className="sr-only">Game </span>
-        {pad2(m.gameNo)}
+        <span className="sr-only">Project </span>
+        {pad2(n)}
       </p>
 
       <div className="min-w-0">
         <h3 className="text-h3 font-semibold text-cream-100">{m.title}</h3>
-        <p className="mt-1 font-display text-[1.0625rem] italic text-mist-400">{m.opening}</p>
-        {m.placeholder && <PlaceholderTag className="mt-3" />}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="inline-flex items-center gap-2 text-small font-semibold text-cream-100">
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${done ? "bg-amber-400" : "border border-mist-400"}`}
+            />
+            <span className="sr-only">Status: </span>
+            {status}
+          </p>
+          {m.placeholder && <PlaceholderTag />}
+        </div>
       </div>
 
       <div className="col-start-2 min-w-0 md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">
-        <p className="max-w-[52ch] text-body text-mist-300">{m.summary}</p>
-        <p className="mt-3 font-mono text-[13px] leading-relaxed text-mist-400">
-          <span className="sr-only">Stack: </span>
-          {m.stack.join(" · ")}
-        </p>
-        <p className="mt-1 text-small text-mist-400">
-          {m.role}, {m.year}
-        </p>
+        <p className="max-w-[52ch] text-body text-cream-100">{plainSummary(p)}</p>
+        <dl className="mt-4 grid gap-x-4 gap-y-1 text-small sm:grid-cols-[6.5rem_1fr]">
+          <dt className="text-mist-400">My role</dt>
+          <dd className="text-mist-300">
+            {m.role}, {m.year}
+          </dd>
+          <dt className="mt-2 text-mist-400 sm:mt-0">Built with</dt>
+          <dd className="text-mist-300">{m.stack.join(", ")}</dd>
+        </dl>
       </div>
 
       <div className="col-start-2 flex flex-wrap items-center gap-3 md:col-start-3 md:row-start-1 md:flex-col md:items-end md:gap-3 lg:col-start-4">
-        <span className="inline-flex items-center gap-2 text-cream-100">
-          <PieceIcon type={m.piece} size={22} />
-          <span className="label text-[12px] text-mist-300">
-            {info.name} <span aria-hidden="true">·</span> {m.square}
-          </span>
-        </span>
-        <ResultChip result={m.result} />
         {m.caseStudy ? (
           <Link
             href={`/work/${m.slug}`}
-            className="link-night inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold"
+            className="link-night inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold"
           >
-            Read the game<span className="sr-only">: {m.title}</span>
+            Read the case study<span className="sr-only">: {m.title}</span>
             <ArrowRight aria-hidden="true" className="size-4" strokeWidth={2.25} />
           </Link>
         ) : (

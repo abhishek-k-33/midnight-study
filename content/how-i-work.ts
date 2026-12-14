@@ -2,6 +2,9 @@
  * How I work (DESIGN.md §5.5, §5.6, §5.14): five steps of one real project, the
  * Queen (Visual CI, a visual regression testing tool), shown on the desk monitor.
  *
+ * /quick shows the `plain*` fields instead (everyday words, no chess phases); the
+ * plain lines are drafts for Abhishek to confirm too.
+ *
  * PLACEHOLDER COPY: real project, drafted wording for Abhishek to check. The kept
  * notes and their results are facts from his résumé; the crossed-out notes and the
  * principles are drafted examples. Keep this in step with the Queen's case study
@@ -24,6 +27,14 @@ export interface HowStep {
   title: string;
   /** one or two plain sentences */
   text: string;
+  /**
+   * /quick only, for readers who are not technical (no chess phase there).
+   * `plainWord` replaces `word`; `plainTitle` / `plainText` replace `title` / `text`
+   * when set. The room's monitor keeps `word`, `title` and `text`.
+   */
+  plainWord: string;
+  plainTitle?: string;
+  plainText?: string;
 }
 
 export interface HowNote {
@@ -48,34 +59,49 @@ export const howSteps = [
     id: "listen",
     word: "Listen",
     phase: "Preparation",
+    plainWord: "Listen",
     title: "Every first idea goes on a note",
+    plainText:
+      "Automatic tests can check what code does, but not what a page looks like. Before writing any code, I wrote down every idea for catching broken pages, good or bad.",
     text: "Unit tests check what code does, not what a page looks like. Before any code, I wrote down every idea for catching broken layouts, good or bad.",
   },
   {
     id: "think",
     word: "Think",
     phase: "Opening",
+    plainWord: "Think",
     title: "Cross out the weak ones",
+    plainText:
+      "Checking screenshots by eye takes too long, and testing only one screen size misses most problems. Both ideas got crossed out.",
     text: "Checking screenshots by eye does not scale, and one screen size misses most breaks. Both got a pencil line.",
   },
   {
     id: "design",
     word: "Design & Code",
     phase: "Middlegame",
+    plainWord: "Design & build",
     title: "From wireframe to working screen",
+    plainTitle: "From rough sketch to working screen",
+    plainText:
+      "A rough sketch first, then the real review screen built from it: the page before and after, a slider to compare the two, and a panel that says what changed.",
     text: "A rough wireframe first, then the real review dashboard built over it: before and after, a comparison slider, and a panel that says what changed.",
   },
   {
     id: "ship",
     word: "Ship",
     phase: "Endgame",
+    plainWord: "Launch",
     title: "Ship it three ways",
+    plainTitle: "Launch it three ways",
+    plainText:
+      "Visual CI comes in three ready-made forms, so any team can add it the way that suits them, including an automatic check on GitHub that leaves a comment when a page looks different.",
     text: "Visual CI is released as an npm package, a Docker image and a GitHub Action that comments on pull requests.",
   },
   {
     id: "measure",
     word: "Measure",
     phase: "Analysis",
+    plainWord: "Measure",
     title: "Check the notes against the numbers",
     text: "Each idea that survived gets a number. If the number is weak, the idea goes back on the desk for the next round.",
   },
