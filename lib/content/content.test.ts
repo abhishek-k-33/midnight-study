@@ -6,7 +6,7 @@ import { reading } from "@/content/reading";
 import { site } from "@/content/site";
 import { skills } from "@/content/skills";
 import { ContentError, loadContent } from "./collect";
-import { projectsUsingSkill, queenMoves } from "./derive";
+import { plainStatus, plainSummary, projectsUsingSkill, queenMoves } from "./derive";
 import { splitFrontmatter } from "./frontmatter";
 import { formatResult, projectFrontmatterSchema, skillSchema } from "./schemas";
 
@@ -341,6 +341,43 @@ describe("schemas and helpers", () => {
     expect(parsed.links).toEqual({});
     expect(parsed.caseStudy).toBe(false);
     expect(parsed.placeholder).toBe(false);
+    expect(parsed.plain).toBeUndefined();
+  });
+
+  it("project `plain` is optional and kept short", () => {
+    const base = {
+      title: "T",
+      slug: "t",
+      opening: "O",
+      piece: "rook",
+      square: "a1",
+      gameNo: 1,
+      result: "1-0",
+      year: 2024,
+      role: "Dev",
+      stack: ["Go"],
+      summary: "Long enough summary text here.",
+    };
+    expect(
+      projectFrontmatterSchema.safeParse({ ...base, plain: "A short, everyday sentence." }).success,
+    ).toBe(true);
+    expect(projectFrontmatterSchema.safeParse({ ...base, plain: "Too short" }).success).toBe(false);
+    expect(projectFrontmatterSchema.safeParse({ ...base, plain: "x".repeat(161) }).success).toBe(false);
+  });
+
+  it("real projects have a plain /quick sentence with no chess or tech jargon", () => {
+    const c = loadContent(CONTENT, { skills, site });
+    for (const p of c.projects) {
+      expect(plainSummary(p)).toBe(p.meta.plain);
+      expect(p.meta.plain).not.toMatch(/queen|gambit|opening|FEN|Stockfish|CNN|row-level|\bCI\b/);
+    }
+    expect(c.projects.map((p) => [p.meta.slug, plainStatus(p)])).toEqual(
+      expect.arrayContaining([
+        ["visual-ci", "Released"],
+        ["miniblogs", "Live"],
+        ["boardscan", "Finished"],
+      ]),
+    );
   });
 
   it("rejects bad link URLs and non-integer gameNo", () => {

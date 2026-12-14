@@ -40,6 +40,11 @@ export const projectFrontmatterSchema = z.strictObject({
   stack: z.array(z.string().min(1)).min(1).max(12),
   /** One plain sentence for lists and the summary box. No chess jargon. */
   summary: z.string().min(20).max(220),
+  /**
+   * Optional: one everyday-words sentence for /quick (what it does, who it helps),
+   * for readers who are not technical. No tech jargon, no chess. Falls back to `summary`.
+   */
+  plain: z.string().min(20).max(160).optional(),
   /** Abhishek's role, plain words. */
   role: z.string().min(1).max(80),
   links: projectLinksSchema.default({}),
@@ -78,6 +83,12 @@ export const aboutFrontmatterSchema = z.strictObject({
   short: z.string().min(1).max(16).optional(),
   /** One line for the spine tooltip and /quick. */
   summary: z.string().min(1).max(160),
+  /**
+   * Optional: an everyday-words version of the chapter text for /quick, for readers
+   * who are not technical. Replaces the MDX body there only (the room keeps the body).
+   * Blank lines start new paragraphs.
+   */
+  plain: z.string().min(20).max(800).optional(),
   placeholder: z.boolean().default(false),
 });
 export type AboutFrontmatter = z.infer<typeof aboutFrontmatterSchema>;
@@ -102,7 +113,7 @@ export type Reading = z.infer<typeof readingSchema>;
 export type ReadingInput = z.input<typeof readingSchema>;
 
 import { LEVELS } from "./levels";
-export { LEVELS, LEVEL_WORDS, type Level } from "./levels";
+export { LEVELS, LEVEL_WORDS, PLAIN_LEVEL_WORDS, type Level } from "./levels";
 
 export const SKILL_GROUPS = ["Languages", "Frontend & design", "AI & vision", "Backend & tools"] as const;
 
