@@ -30,13 +30,15 @@ const TOOLBAR_KEYS = new Set(["Home", "End", " "]);
 
 /**
  * Run `fn` once the URL shows `#id` (the router pushes the entry a moment after
- * the click). If the visitor scrolls first (wheel, touch, a scroll key), they
- * have taken over: the pending glide is dropped, so it cannot override them.
+ * the click), however long that takes. If the visitor scrolls first (wheel,
+ * touch, a scroll key), they have taken over: the pending glide is dropped, so
+ * it cannot override them.
  */
-function afterHash(id: string, fn: () => void) {
+export function afterHash(id: string, fn: () => void) {
   cancelAnimationFrame(pending);
   unhook();
   const start = performance.now();
+  const from = location.href;
   // The visitor took over: no glide, but focus still moves to the target once
   // the hash lands (without scrolling), as a native fragment link would.
   const drop = () => {
@@ -54,25 +56,51 @@ function afterHash(id: string, fn: () => void) {
     const t = e.target as Element | null;
     if (!SCROLL_KEYS.has(e.key) || t?.closest("input, textarea, select, [contenteditable], [role=tablist]"))
       return;
-    // the bookshelf toolbar uses Home/End/Space; Up/Down still scroll the page
+    // a toolbar (the bookshelf, the Skills decks in camera mode) uses
+    // Home/End/Space; on the shelf Up/Down still scroll the page
     if (TOOLBAR_KEYS.has(e.key) && t?.closest("[role=toolbar]")) return;
+    // the Skills decks are vertical toolbars: Up/Down on a card move along a
+    // deck (a proof link on a card's back keeps them for the page)
+    if (
+      (e.key === "ArrowUp" || e.key === "ArrowDown") &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      t?.closest("[data-flashcards] [role=toolbar] .fcard__flip")
+    )
+      return;
     drop();
   };
   window.addEventListener("wheel", drop, { capture: true, passive: true });
   window.addEventListener("touchstart", drop, { capture: true, passive: true });
   window.addEventListener("keydown", onKey, true);
+  // Back / Forward before the push: that traversal wins, nothing to glide to
+  const cancel = () => {
+    cancelAnimationFrame(pending);
+    pending = 0;
+    unhook();
+  };
+  window.addEventListener("popstate", cancel);
   unhook = () => {
     window.removeEventListener("wheel", drop, true);
     window.removeEventListener("touchstart", drop, true);
     window.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("popstate", cancel);
     unhook = () => {};
   };
+  // Only ever glide on the new entry, however long the push takes: the browser
+  // saves the scroll position of the entry we leave when the router pushes, so
+  // a glide that started before the push (a slow, busy page) would become the
+  // old entry's Back position. If another navigation lands instead (or nothing
+  // lands for a minute), give up without scrolling.
   const wait = () => {
-    if (location.hash === `#${id}` || performance.now() - start > 1000) {
+    if (location.hash === `#${id}`) {
       pending = 0;
       unhook();
       fn();
-    } else pending = requestAnimationFrame(wait);
+    } else if (location.href !== from || performance.now() - start > 60000) cancel();
+    else pending = requestAnimationFrame(wait);
   };
   wait();
 }

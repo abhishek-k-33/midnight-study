@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import { rng, wellipse, wob, wrect } from "@/lib/room/wobble";
-import { PIECE_SHAPES } from "@/components/chess/PieceIcon";
-import { BOOKSHELF, CEIL, FRAME, SHELF_BOARDS, SHELF_INNER, WORLD } from "@/lib/room/world";
+import { BOOKSHELF, CEIL, CORK, CORK_FRAME, FRAME, SHELF_BOARDS, SHELF_INNER, WORLD } from "@/lib/room/world";
 import { C, RoomDefs } from "./RoomArt";
 
 /**
@@ -64,6 +63,12 @@ export function WorldDefs() {
           <stop offset="1" stopColor={C.wallLit} stopOpacity="0" />
         </radialGradient>
 
+        <radialGradient id="rw-cork-lit" cx="0.78" cy="0.92" r="0.9">
+          <stop offset="0" stopColor={C.a400} stopOpacity=".16" />
+          <stop offset=".6" stopColor={C.a400} stopOpacity=".04" />
+          <stop offset="1" stopColor={C.n950} stopOpacity=".18" />
+        </radialGradient>
+
         <g id="rw-bg">
           <rect y={-CEIL} width={WORLD.W} height={WORLD.H + CEIL} fill="url(#rw-wall)" />
           <rect y={-CEIL} width={WORLD.W} height={WORLD.H + CEIL} fill="url(#rw-stripes)" />
@@ -75,7 +80,7 @@ export function WorldDefs() {
             fill="url(#rw-pool)"
             opacity=".6"
           />
-          <ellipse cx="1190" cy="230" rx="380" ry="260" fill="url(#rw-pool)" opacity=".55" />
+          <ellipse cx="1190" cy="150" rx="460" ry="340" fill="url(#rw-pool)" opacity=".55" />
           <ellipse cx="2510" cy="1080" rx="420" ry="300" fill="url(#rw-pool)" opacity=".6" />
           <rect y={-CEIL} width={WORLD.W} height={WORLD.H + CEIL} fill="url(#rw-far)" />
           {/* floor + skirting all round (the desk covers its middle); the floor is a
@@ -431,111 +436,83 @@ function FloorBits() {
   );
 }
 
-/** Skills (§5.7, §6.3): a cork board with index cards, piece tokens and threads. */
+/**
+ * Skills (§5.7, §6.3): the cork board, bare. The flashcards, the project tokens,
+ * the threads and the sticky note are HTML (components/room/Flashcards.tsx),
+ * seated on the cork in camera mode (CORK_SEAT in lib/room/world.ts). Here:
+ * the wooden frame, the cork with its specks, old pin holes, the lamp rim.
+ */
 function CorkBoard() {
-  const x = 980;
-  const y = 110;
-  const w = 420;
-  const h = 250;
+  const { x, y, w, h } = CORK;
+  const F = CORK_FRAME;
   const rand = rng(777);
   const specks = Array.from(
-    { length: 60 },
-    () => [x + 14 + rand() * (w - 28), y + 14 + rand() * (h - 28)] as const,
+    { length: 150 },
+    () => [x + 4 + rand() * (w - 8), y + 4 + rand() * (h - 8)] as const,
   );
-  // [cx, cy, rotation]
-  const cards: [number, number, number][] = [
-    [1062, 196, -5],
-    [1300, 186, 4],
-    [1180, 286, -2],
-  ];
-  // piece tokens: [cx, cy, piece]
-  const tokens: [number, number, "knight" | "rook" | "pawn"][] = [
-    [1150, 160, "knight"],
-    [1240, 250, "rook"],
-    [1060, 300, "pawn"],
-  ];
+  const holes = Array.from(
+    { length: 14 },
+    () => [x + 20 + rand() * (w - 40), y + 20 + rand() * (h - 40)] as const,
+  );
   return (
     <g id="sc-cork">
-      <path d={wrect(x - 14, y + 10, w, h, 6, 3001)} fill={C.n950} opacity=".45" />
-      <path d={wrect(x, y, w, h, 6, 3002)} fill={C.w500} {...ink} strokeWidth={3} />
-      <path d={wrect(x + 12, y + 12, w - 24, h - 24, 2, 3003)} fill={cork.base} {...ink} strokeWidth={1.5} />
+      {/* hard cast shadow, away from the lamp (down-left) */}
+      <path d={wrect(x - F - 16, y - F + 12, w + 2 * F, h + 2 * F, 6, 3001)} fill={C.n950} opacity=".45" />
+      <path d={wrect(x - F, y - F, w + 2 * F, h + 2 * F, 6, 3002)} fill={C.w500} {...ink} strokeWidth={3} />
+      {/* mitred corners of the frame */}
+      <path
+        d={`M${x - F + 3} ${y - F + 3}L${x + 1} ${y + 1}M${x + w + F - 3} ${y - F + 3}L${x + w - 1} ${y + 1}M${x - F + 3} ${y + h + F - 3}L${x + 1} ${y + h - 1}M${x + w + F - 3} ${y + h + F - 3}L${x + w - 1} ${y + h - 1}`}
+        stroke={C.ink}
+        strokeOpacity=".55"
+        strokeWidth={1.5}
+      />
+      <path d={wrect(x, y, w, h, 2, 3003)} fill={cork.base} {...ink} strokeWidth={2} />
+      {/* the lamp's light falls from the lower right */}
+      <path d={wrect(x + 2, y + 2, w - 4, h - 4, 2, 3005)} fill="url(#rw-cork-lit)" />
       <g fill={cork.shade}>
         {specks.map(([sx, sy], i) => (
           <circle
             key={i}
             cx={sx.toFixed(1)}
             cy={sy.toFixed(1)}
-            r={i % 3 ? 1.6 : 2.4}
+            r={i % 3 ? 1.5 : 2.3}
             opacity={i % 2 ? 0.8 : 0.5}
           />
         ))}
       </g>
+      <g fill={cork.lit} opacity=".55">
+        {specks.slice(0, 50).map(([sx, sy], i) => (
+          <circle key={i} cx={(sx + 3).toFixed(1)} cy={(sy - 2).toFixed(1)} r="1.1" />
+        ))}
+      </g>
+      {/* old pin holes: cards have been here before */}
+      <g fill={C.n950} opacity=".5">
+        {holes.map(([hx, hy], i) => (
+          <circle key={i} cx={hx.toFixed(1)} cy={hy.toFixed(1)} r="1.6" />
+        ))}
+      </g>
+      {/* inner shadow under the top edge of the frame */}
       <path
         d={wob(
           [
-            [x + 14, y + 14],
-            [x + w - 14, y + 14],
-            [x + w - 14, y + 30],
-            [x + 14, y + 30],
+            [x + 2, y + 2],
+            [x + w - 2, y + 2],
+            [x + w - 2, y + 12],
+            [x + 2, y + 12],
           ],
           3004,
         )}
-        fill={cork.lit}
-        opacity=".35"
+        fill={C.n950}
+        opacity=".22"
       />
-      {/* threads between tokens and cards (cream, dashed) */}
-      <path
-        d={`M1062 196L1150 160L1300 186M1150 160L1240 250L1180 286M1060 300L1180 286`}
-        fill="none"
-        stroke={C.cream100}
-        strokeOpacity=".7"
-        strokeWidth={1.5}
-        strokeDasharray="5 4"
-      />
-      {cards.map(([cx, cy, r], i) => (
-        <g key={i} transform={`rotate(${r} ${cx} ${cy})`}>
-          <path
-            d={wrect(cx - 46, cy - 30, 92, 60, 2, 3010 + i)}
-            fill={C.n950}
-            opacity=".35"
-            transform="translate(-4 3)"
-          />
-          <path d={wrect(cx - 46, cy - 30, 92, 60, 2, 3020 + i)} fill={C.cream50} {...ink} strokeWidth={2} />
-          <path d={`M${cx - 36} ${cy - 16}h72`} stroke={C.oxblood} strokeOpacity=".5" strokeWidth={1.5} />
-          <path
-            d={`M${cx - 36} ${cy - 2}h60M${cx - 36} ${cy + 10}h44`}
-            stroke={C.ink400}
-            strokeOpacity=".55"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-          />
-          <circle cx={cx} cy={cy - 24} r="5" fill={C.a400} stroke={C.ink} strokeWidth={1.5} />
-        </g>
-      ))}
-      {tokens.map(([tx, ty, piece], i) => (
-        <g key={i}>
-          <path d={wellipse(tx, ty, 18, 18, 3030 + i, 0.4)} fill={C.cream100} {...ink} strokeWidth={2} />
-          {/* the piece as an ink silhouette (same figurines as the site's PieceIcon) */}
-          <g
-            transform={`translate(${tx - 13.2} ${ty - 13.8}) scale(1.1)`}
-            fill={C.ink}
-            stroke={C.ink}
-            strokeWidth={1.3}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          >
-            {PIECE_SHAPES[piece]}
-          </g>
-          <circle cx={tx + 12} cy={ty - 13} r="3.5" fill={C.a400} stroke={C.ink} strokeWidth={1.5} />
-        </g>
-      ))}
-      {/* rim light on the lamp side (right, bottom) */}
+      {/* rim light on the lamp side (right, bottom): on the frame's outer edge,
+          just inside its ink line, so it reads as the lit edge of the wood (L6) */}
       <path
         d={wob(
           [
-            [x + w + 2, y + 8],
-            [x + w + 2, y + h + 2],
-            [x + 10, y + h + 2],
+            [x + w + F - 3, y - F + 8],
+            [x + w + F - 3, y + h + F - 3],
+            [x - F + 10, y + h + F - 3],
           ],
           3050,
           { closed: false },

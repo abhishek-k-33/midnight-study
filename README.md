@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–4 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, and the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book). Milestone 5 (skills flashcards) is next.
+> **Status:** in progress. Milestones 1–5 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Milestone 6 (music popup) is next.
 
 ### Content status
 
@@ -43,7 +43,7 @@ pnpm dev          # http://localhost:3000   (/quick = plain, fast version of the
 | `pnpm build` / `pnpm start` | Production build / serve it |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | Vitest: chess rules, content validation, camera / stepper / bookshelf maths |
+| `pnpm test` | Vitest: chess rules, content validation, camera / stepper / bookshelf / flashcard maths |
 | `pnpm format` | Prettier |
 
 CI runs lint, typecheck, test and build on every pull request and on pushes to `main`.
@@ -53,18 +53,21 @@ CI runs lint, typecheck, test and build on every pull request and on pushes to `
 ```
 app/                 routes: / (home), /quick, /work/[slug] (case studies), not-found, fonts, styles + tokens
 proxy.ts             real 404 for unknown case studies, canonical redirects
-components/          room/ (code-drawn SVG room, scenes, camera motion), motion/ (mode provider),
+components/          room/ (code-drawn SVG room, scenes incl. bookshelf + flashcards, camera motion),
+                     motion/ (mode provider),
                      chrome/ (header, skip link, hash links),
                      cat/ (Mero), chess/ (interactive board, flip, diagrams), book/ (case-study page),
                      content/ (text pieces, project list, scoresheet)
 lib/chess/           board model, legal moves with blocking, board validation (+ tests)
 lib/content/         MDX + frontmatter loader, zod schemas, derived data (+ tests)
 lib/room/            camera world maths, How I work step maths, bookshelf maths (spines, keys,
-                     book history, the book's flight), hand-drawn line wobble (+ tests)
+                     book history, the book's flight), cork board maths (decks, card labels,
+                     thread paths), hand-drawn line wobble (+ tests)
 lib/motion/          motion modes
 assets/              Mero poses (rim light baked in) and the portrait engraving, optimised by next/image
 content/             projects/*.mdx, about/*.mdx (one book each), reading.ts (Currently reading,
-                     placeholder until live data), how-i-work.ts, skills.ts, site.ts
+                     placeholder until live data), how-i-work.ts, skills.ts (flashcards; proof
+                     comes from each project's stack), site.ts
 design/              design boards and mockups (HTML + PNG)
 concepts/            concept art: cat poses, engraved portrait
 tools/               scripts for the portrait engraving and baking Mero's rim light
@@ -97,6 +100,7 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | 3 | Chessboard + case studies | done |
 | 3b | How I work (desk monitor stepper) | done |
 | 4 | Bookshelf (About) | done |
-| 5–10 | Skills, music, live data, contact, cat, launch | planned |
+| 5 | Skills flashcards (cork board) | built, in review |
+| 6–10 | Music, live data, contact, cat, launch | planned |
 
 © 2026 Abhishek Kushwah. All rights reserved.
