@@ -268,7 +268,9 @@
     text-align: center;
   }
 
-  /* ---------------- scoresheet (§5.8, §5.17 empty state) ---------------- */
+  /* ---------------- scoresheet (§5.8, §5.17 live / stale / empty / loading) ----------------
+     Every state has the same height: the note slot holds two Kalam lines and the
+     chip row is always there (blank when empty), so live data never shifts layout. */
   .scoresheet {
     position: relative;
     width: var(--sheet, 240px);
@@ -283,7 +285,8 @@
   }
   .scoresheet__head {
     display: flex;
-    gap: 6px;
+    flex-wrap: wrap; /* the narrow camera sheet (196px) may push "Chess.com" down a line */
+    gap: 2px 6px;
     padding-bottom: 8px;
     border-bottom: 1.5px solid var(--color-ink-900);
     font-family: var(--font-mono);
@@ -306,6 +309,7 @@
     color: var(--color-ink-500);
   }
   .scoresheet__rating dd {
+    min-height: 28px;
     font-family: var(--font-display);
     font-size: 28px;
     font-weight: 700;
@@ -313,13 +317,32 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-ink-400);
   }
-  .scoresheet__empty {
+  .scoresheet__rating[data-filled] dd {
+    color: var(--color-ink-900);
+  }
+  .scoresheet__note {
+    min-height: calc(2 * 1.25 * 19px);
     margin-top: 12px;
     font-family: var(--font-hand);
     font-size: 19px;
     line-height: 1.25;
+    font-variant-numeric: tabular-nums;
     color: var(--color-ink-700);
     rotate: -1deg;
+  }
+  /* loading (§5.17): cream-200 bars in the final size */
+  .scoresheet__skel {
+    display: block;
+    width: 80%;
+    height: 14px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--color-cream-200);
+  }
+  .scoresheet__skel--num {
+    width: 64px;
+    height: 24px;
+    margin-top: 0;
   }
   .scoresheet__rows {
     margin-top: 10px;
@@ -339,8 +362,31 @@
     height: 100%;
     border-left: 1px solid rgb(30 24 19 / 0.12);
   }
-  .scoresheet__tag {
+  /* status chip (§5.17): mono 11px caps; colour never carries the meaning alone */
+  .scoresheet__chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
     margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-ink-500);
+  }
+  .scoresheet__dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-mark-good);
+  }
+  .scoresheet__dot--stale {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--color-ink-500);
   }
 
   /* ---------------- "All projects" list rows (§4.3) ---------------- */
