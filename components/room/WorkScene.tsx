@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { SceneCat } from "@/components/cat/SceneCat";
 import { ChessBoard, type BoardPiece } from "@/components/chess/ChessBoard";
 import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { ProjectList } from "@/components/content/ProjectList";
@@ -85,6 +86,9 @@ export function WorkScene({ projects }: { projects: Project[] }) {
             note={anyPlaceholder ? <PlaceholderTag>Draft wording</PlaceholderTag> : null}
           />
         </div>
+        {/* Mero behind the table's right end (camera) / the board's top-right corner (stack):
+            last in the DOM, so her pet button is the last Tab stop of the scene */}
+        <SceneCat place="work" layout="both" />
       </div>
     </section>
   );

@@ -529,7 +529,9 @@ function CorkBoard() {
 /**
  * Projects (§5.8, §6.3): a small chess side table right of the desk, bare: the
  * real board (HTML) stands on it in camera mode (RoomMotion keeps it on the
- * tabletop, TABLE_SEAT in lib/room/world.ts).
+ * tabletop, TABLE_SEAT in lib/room/world.ts). Mero stands behind its right end
+ * (step 9, lib/room/cats.ts): the top runs on to x 2830 so her clipped bottom
+ * edge is always over the table, never in the air.
  */
 function SideTable() {
   return (
@@ -539,8 +541,8 @@ function SideTable() {
         d={wob(
           [
             [2300, 1239],
-            [2716, 1239],
-            [2812, 1270],
+            [2812, 1239],
+            [2908, 1270],
             [2390, 1270],
           ],
           3999,
@@ -566,10 +568,10 @@ function SideTable() {
       <path
         d={wob(
           [
-            [2686, 1166],
-            [2704, 1166],
-            [2700, 1240],
-            [2682, 1240],
+            [2786, 1166],
+            [2804, 1166],
+            [2800, 1240],
+            [2782, 1240],
           ],
           4002,
         )}
@@ -581,7 +583,7 @@ function SideTable() {
         d={wob(
           [
             [2336, 1206],
-            [2686, 1206],
+            [2786, 1206],
           ],
           4003,
           { closed: false },
@@ -595,8 +597,8 @@ function SideTable() {
         d={wob(
           [
             [2296, 1136],
-            [2724, 1136],
-            [2734, 1168],
+            [2820, 1136],
+            [2830, 1168],
             [2286, 1168],
           ],
           4004,

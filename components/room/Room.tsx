@@ -79,6 +79,8 @@ export function Room({
       {ORDER.map((id) => (
         <Scene key={id} id={id} copy={COPY[id]} />
       ))}
+      {/* Mero's purr when she is petted (PetButton): one polite region for every place */}
+      <p id="mero-status" className="sr-only" role="status" />
       <RoomMotion />
     </div>
   );
