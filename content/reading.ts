@@ -2,14 +2,14 @@ import type { ReadingInput } from "@/lib/content/schemas";
 
 /**
  * The glowing "Currently reading" book on the About shelf (DESIGN.md §5.10).
- * PLACEHOLDER: made-up title and numbers. Milestone 7 replaces this with the
- * live reading log (Supabase), keeping this file as the fallback.
+ * Real book (2026-12-20). Milestone 7 reads the live reading log from the
+ * database; this file stays as the fallback when there is none.
  */
 export const reading = {
-  title: "The book I’m reading",
-  author: "Its author",
-  page: 214,
-  pages: 380,
-  note: "A line or two on what I think so far goes here.",
-  placeholder: true,
+  title: "The 48 Laws of Power",
+  author: "Robert Greene",
+  page: 1,
+  pages: 193,
+  note: "A punch of reality.",
+  placeholder: false,
 } satisfies ReadingInput;
