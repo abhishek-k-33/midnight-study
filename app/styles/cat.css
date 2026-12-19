@@ -1,0 +1,416 @@
+/* ==========================================================================
+   Mero in her places + petting (design/m9/SPEC.md, DESIGN.md §8.4).
+   components/cat/SceneCat.tsx, components/cat/PetButton.tsx, lib/room/cats.ts.
+
+   .scene-cat            the anchor (stack) / the pinned spot (camera)
+     .scene-cat__box     her box, laid out in world units × --cu
+       .scene-cat__art   the pose layers (aria-hidden); squash target
+         .scene-cat__clip  poses with something in front of her, cut at the clip line
+       .scene-cat__prrr  the handwritten note of a pet
+       .scene-cat__pet   the pet button (JS only)
+
+   State (data attributes on .scene-cat):
+     data-live    her place is in view (RoomMotion): the blink runs
+     data-ready   camera: she is coming up (60ms in), the pet button takes clicks
+     data-petted  the petting pose is up (PetButton)
+     data-purr    the "prrr" note (PetButton, 1400 ms)
+     data-pinned  camera: RoomMotion has put her on her world spot
+   Layers: data-role ~= idle | pet | curious | blink.
+   CAMERA_QUERY below must match lib/motion/modes.ts (see room.css).
+   ========================================================================== */
+
+@layer components {
+  .scene-cat {
+    /* stack: the idle pose's width (px) over its world width */
+    --sw: var(--sw-s);
+    --inset: var(--in-s);
+    --cu: calc(var(--sw) / var(--iw));
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 0;
+  }
+  @media (min-width: 48rem) {
+    .scene-cat {
+      --sw: var(--sw-m);
+      --inset: var(--in-m);
+    }
+  }
+  /* a held scene's children take clicks (room.css); the cat only on her button */
+  .scene .scene-cat,
+  .scene-cat {
+    pointer-events: none;
+  }
+  .scene-cat--camera {
+    display: none;
+  }
+  .scene-cat__box {
+    position: absolute;
+    right: calc(var(--inset) - var(--rx) * var(--cu));
+    /* the box's anchor line on the element's bottom edge */
+    bottom: calc(var(--by) * var(--cu) * -1);
+    width: calc(var(--cw) * var(--cu));
+    height: calc(var(--ch) * var(--cu));
+  }
+  .scene-cat__art {
+    position: absolute;
+    inset: 0;
+    transform-origin: calc(var(--fx) * var(--cu)) calc(var(--fy) * var(--cu));
+  }
+  .scene-cat__clip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(var(--clh) * var(--cu));
+    overflow: hidden;
+  }
+  .scene-cat__pose {
+    position: absolute;
+    left: calc(var(--l) * var(--cu));
+    top: calc(var(--t) * var(--cu));
+    width: calc(var(--w) * var(--cu));
+    opacity: 0;
+    transition: opacity 140ms var(--ease-out);
+  }
+  .scene-cat__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* her spot's light (lib/room/cats.ts tone): static, never animated */
+    filter: var(--tone, none);
+  }
+  .scene-cat__pose[data-role~="idle"] {
+    opacity: 1;
+  }
+  .scene-cat[data-petted] .scene-cat__pose {
+    opacity: 0;
+    animation: none;
+    transition-delay: 0s;
+  }
+  .scene-cat[data-petted] .scene-cat__pose[data-role~="pet"] {
+    opacity: 1;
+  }
+
+  /* Projects: a piece hovered, selected (is-active) or focused → curious, looking
+     at the board. Reads the board's own state classes only (no listeners). Back
+     to sit 400 ms after it ends, so a sweep across the pieces does not flicker. */
+  .scene-cat--work .scene-cat__pose {
+    transition-delay: 400ms;
+  }
+  .scene--work:has(.cboard__sq.has-piece.is-active, .cboard__sq.has-piece:focus-visible)
+    .scene-cat:not([data-petted])
+    .scene-cat__pose {
+    opacity: 0;
+    animation: none;
+    transition-delay: 0s;
+  }
+  .scene--work:has(.cboard__sq.has-piece.is-active, .cboard__sq.has-piece:focus-visible)
+    .scene-cat:not([data-petted])
+    .scene-cat__pose[data-role~="curious"] {
+    opacity: 1;
+  }
+
+  /* ---------- petting ---------- */
+  .scene-cat__pet {
+    position: absolute;
+    left: calc(var(--hx) * var(--cu));
+    top: calc(var(--hy) * var(--cu));
+    width: calc(var(--hw) * var(--cu));
+    height: calc(var(--hh) * var(--cu));
+    padding: 0;
+    border: 0;
+    border-radius: calc(16px / var(--cat-k, 1));
+    background: transparent;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .scene-cat__pet {
+      cursor: pointer;
+    }
+  }
+  /* the two-ring focus (§10.1), kept at its real size when the world zooms her */
+  .scene-cat__pet:focus-visible {
+    box-shadow:
+      0 0 0 calc(2px / var(--cat-k, 1)) var(--color-ink-900),
+      0 0 0 calc(5px / var(--cat-k, 1)) var(--color-amber-300);
+  }
+  .scene-cat__prrr {
+    position: absolute;
+    left: calc(var(--px) * var(--cu));
+    top: calc(var(--py) * var(--cu));
+    translate: -100% -100%;
+    font-family: var(--font-hand);
+    font-size: calc(20px / var(--cat-k, 1));
+    font-weight: 400;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-amber-300);
+    rotate: -6deg;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .scene-cat[data-purr] .scene-cat__prrr {
+    animation: cat-prrr-still 1200ms linear both;
+  }
+
+  /* ---------- stack places (and wide non-camera) ---------- */
+
+  /* Projects: behind the board's top-right corner, the frame's top edge in
+     front of her. She shares the board's grid cell (DOM: last in the section). */
+  @media (max-width: 63.99rem) {
+    .scene--work .work__intro {
+      grid-area: 1 / 1;
+    }
+    .scene--work .work__board {
+      grid-area: 2 / 1;
+      margin-top: 56px;
+    }
+    .scene--work .work__sheet {
+      grid-area: 3 / 1;
+    }
+    .scene--work .work__list {
+      grid-area: 4 / 1;
+    }
+    .scene--work .scene-cat {
+      position: relative;
+      grid-area: 2 / 1;
+      align-self: start;
+      justify-self: center;
+      width: min(588px, calc(100vw - 8px));
+      margin-top: 56px;
+    }
+    /* her hit area stops 4px above the frame, so it keeps >= 8px from the
+       top row of squares (the frame is only 6px thick at 375) */
+    .scene--work .scene-cat__pet {
+      height: calc(var(--hh) * var(--cu) - 4px);
+    }
+  }
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .scene--work .work__board,
+    .scene--work .scene-cat {
+      margin-top: 64px;
+    }
+  }
+  @media (min-width: 64rem) {
+    .scene--work .scene-cat {
+      position: relative;
+      grid-area: board;
+      align-self: start;
+      justify-self: center;
+      width: min(588px, 100%);
+    }
+  }
+
+  /* About: on the crown of the case, right end */
+  .shelf__case > .scene-cat {
+    top: -14px;
+    left: -9px;
+    right: -9px;
+  }
+  .scene--about .shelf {
+    margin-top: 56px;
+  }
+  @media (min-width: 48rem) {
+    .scene--about .shelf {
+      margin-top: 64px;
+    }
+  }
+
+  /* ==================== CAMERA (CAMERA_QUERY, see room.css) ==================== */
+  @media (min-width: 64rem) and (min-height: 40rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .scene-cat--stack {
+      display: none;
+    }
+    /* pinned on her world spot by RoomMotion (transform on the box, from the
+       top-left of her section's hold); the box is in world units */
+    .scene-cat--camera,
+    .scene--work .scene-cat--both {
+      --cu: var(--wu);
+      display: block;
+      position: absolute;
+      /* not the board's grid area: the hold is the containing block */
+      grid-area: auto;
+      inset: 0 auto auto 0;
+      width: 0;
+      height: 0;
+      margin: 0;
+      transition: opacity 200ms var(--ease-out);
+    }
+    .scene-cat--camera .scene-cat__box,
+    .scene-cat--both .scene-cat__box {
+      left: 0;
+      top: 0;
+      right: auto;
+      bottom: auto;
+      transform-origin: 0 0;
+    }
+    /* not pinned yet (or no JS): never at the hold's top-left corner */
+    .scene-cat:not([data-pinned]) {
+      visibility: hidden;
+    }
+    /* out of shot, handed off or only just fading in (RoomMotion sets
+       data-ready 60ms after data-live): her button takes no clicks (its own
+       pointer-events: auto would beat the parent's none). It stays focusable:
+       focusing it brings the camera to her. */
+    .scene-cat[data-pinned]:not([data-ready]) .scene-cat__pet {
+      pointer-events: none;
+    }
+    /* the reserves are for the stack layouts only */
+    .scene--about .shelf {
+      margin-top: 0;
+    }
+    /* the hero cat steps out of the room while a place-cat is on (one cat, §0.1) */
+    .room .mero,
+    .room .mero-shadow {
+      transition: opacity 200ms var(--ease-out);
+    }
+    .room[data-hero-cat="off"] :is(.mero, .mero-shadow) {
+      opacity: 0;
+    }
+  }
+
+  /* ==================== motion (not reduced) ==================== */
+  @media (prefers-reduced-motion: no-preference) {
+    /* slow blink (sit ↔ sit-happy, 300ms) while her place is in view, first after 2s */
+    .scene-cat[data-blinks][data-live]:not([data-petted]) .scene-cat__pose[data-role~="idle"] {
+      animation: var(--blink) linear 2s infinite;
+      animation-name: var(--blink-a);
+    }
+    .scene-cat[data-blinks][data-live]:not([data-petted]) .scene-cat__pose[data-role~="blink"] {
+      animation: var(--blink) linear 2s infinite;
+      animation-name: var(--blink-b);
+    }
+    .scene-cat--work {
+      --blink-a: cat-blink-a-72;
+      --blink-b: cat-blink-b-72;
+    }
+    .scene-cat--contact {
+      --blink-a: cat-blink-a-66;
+      --blink-b: cat-blink-b-66;
+    }
+    .room[data-tab-hidden] .scene-cat__pose {
+      animation-play-state: paused;
+    }
+    /* the pose swap squashes on her feet (§8.4 numbers), and the note rises */
+    .scene-cat[data-petted] .scene-cat__art {
+      animation: cat-squash 250ms var(--ease-spring);
+    }
+    .scene--work:has(.cboard__sq.has-piece.is-active, .cboard__sq.has-piece:focus-visible)
+      .scene-cat:not([data-petted])
+      .scene-cat__art {
+      animation: cat-squash-c 250ms var(--ease-spring);
+    }
+    .scene-cat[data-purr] .scene-cat__prrr {
+      animation: cat-prrr 1200ms var(--ease-out) both;
+    }
+  }
+
+  /* reduced motion: instant swaps, no blink, no squash, the note only fades.
+     Only the duration goes: the delays stay, so Projects still returns to sit
+     400ms after a hover ends and the petting pose still lasts its 1400ms. */
+  @media (prefers-reduced-motion: reduce) {
+    .scene-cat__pose,
+    .scene-cat--work .scene-cat__pose {
+      transition-duration: 0s;
+    }
+  }
+}
+
+@keyframes cat-squash {
+  from {
+    transform: scale(1.06, 0.92);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes cat-squash-c {
+  from {
+    transform: scale(1.06, 0.92);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes cat-prrr {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-8px / var(--cat-k, 1)));
+  }
+}
+/* reduced: in and out over 150ms, no rise */
+@keyframes cat-prrr-still {
+  0% {
+    opacity: 0;
+  }
+  12.5%,
+  87.5% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* blink: eyes shut for the first 300ms of each period (idle layer off, blink layer on) */
+@keyframes cat-blink-a-72 {
+  0%,
+  4.16% {
+    opacity: 0;
+  }
+  4.17%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes cat-blink-b-72 {
+  0%,
+  4.16% {
+    opacity: 1;
+  }
+  4.17%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cat-blink-a-66 {
+  0%,
+  4.54% {
+    opacity: 0;
+  }
+  4.55%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes cat-blink-b-66 {
+  0%,
+  4.54% {
+    opacity: 1;
+  }
+  4.55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .scene-cat__prrr {
+    display: none;
+  }
+  .scene-cat__pet:focus-visible {
+    outline-width: calc(3px / var(--cat-k, 1));
+  }
+}

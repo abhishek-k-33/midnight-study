@@ -14,8 +14,9 @@ mkdir -p "$OUT"
 # One scratch dir for the whole run, removed on exit (also on error or Ctrl-C).
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-for pose in sleeping sleeping-2 stretch hello sit; do
-  in="$SRC/$pose.png"
+# bake <name> <source.png>: rim light + glow + 16px pad → $OUT/<name>.png
+bake() {
+  local pose=$1 in=$2
   tmp="$work/$pose"
   mkdir -p "$tmp"
   magick "$in" -bordercolor none -border $PAD "$tmp/p.png"
@@ -33,4 +34,30 @@ for pose in sleeping sleeping-2 stretch hello sit; do
     "$tmp/p.png" -compose over -composite \
     -define png:compression-level=9 "$OUT/$pose.png"
   magick "$OUT/$pose.png" -format "$pose %w x %h %b\n" info:
+}
+
+# Hero poses + the place poses of step 9 (design/m9/SPEC.md §1), straight from the sheet.
+for pose in sleeping sleeping-2 stretch hello sit sit-happy peek happy; do
+  bake "$pose" "$SRC/$pose.png"
 done
+
+# curious-left: mirrored so she looks left (at the board), but the "?" doodle
+# must not print backwards: clear the mirrored "?" and put the original back at
+# the mirrored spot. The "?" is x 360–411, y 29–126 on the 425 px source.
+Q="55x101+358+27"
+magick "$SRC/curious.png" -flop -channel A -fx "i>=12 && i<67 && j>=27 && j<128 ? 0 : u" +channel "$work/cl.png"
+magick "$SRC/curious.png" -crop "$Q" +repage "$work/q.png"
+magick "$work/cl.png" "$work/q.png" -geometry +12+27 -compose over -composite "$work/curious-left.png"
+bake curious-left "$work/curious-left.png"
+
+# sit-love: sit-happy with three hearts from happy.png round her head (left,
+# top right, right) in place of the sparkle dots on her right.
+magick "$SRC/happy.png" -crop 46x48+19+130 +repage "$work/h1.png"
+magick "$SRC/happy.png" -crop 41x38+394+55 +repage "$work/h2.png"
+magick "$SRC/happy.png" -crop 46x49+377+113 +repage "$work/h3.png"
+magick "$SRC/sit-happy.png" -channel A -fx "i>=332 && j>=58 && j<170 ? 0 : u" +channel \
+  "$work/h2.png" -geometry +52+36 -compose over -composite \
+  "$work/h1.png" -geometry +344+28 -compose over -composite \
+  "$work/h3.png" -geometry +352+112 -compose over -composite \
+  "$work/sit-love.png"
+bake sit-love "$work/sit-love.png"

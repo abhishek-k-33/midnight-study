@@ -6,6 +6,7 @@
 @import "./styles/book.css";
 @import "./styles/shelf.css";
 @import "./styles/skills.css";
+@import "./styles/cat.css";
 
 /* ==========================================================================
    Design tokens — DESIGN.md §11 (palette C, locked 2026-12-06).

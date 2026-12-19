@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import engraving from "@/assets/art/engraving.png";
+import { SceneCat } from "@/components/cat/SceneCat";
 import { Mdx } from "@/components/content/Mdx";
 import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { X } from "@/components/icons";
@@ -120,7 +121,11 @@ export function AboutScene({ chapters, reading }: { chapters: AboutChapter[]; re
           </div>
         </div>
 
-        <Bookshelf books={books} />
+        <Bookshelf books={books}>
+          <SceneCat place="about" layout="stack" />
+        </Bookshelf>
+        {/* camera: Mero peeking over the drawn shelf's crown (last in the scene's Tab order) */}
+        <SceneCat place="about" layout="camera" />
       </div>
 
       {chapters.map((ch) => (

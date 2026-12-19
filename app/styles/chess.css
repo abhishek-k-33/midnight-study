@@ -654,11 +654,14 @@
     left: 0;
     margin-top: 10px;
   }
+  /* top-aligned with the intro panel: Mero's head shows under it (step 9) */
   .work__sheet {
     grid-area: sheet;
-    align-self: center;
+    align-self: start;
     justify-self: start;
     margin: 0;
+    /* follows the board when the camera clamp moves it right (RoomMotion, 1920+) */
+    translate: calc(var(--sheet-shift, 0) * 1px) 0;
     opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
   }
   .work__list {

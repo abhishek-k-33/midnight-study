@@ -3,6 +3,17 @@
 import { useEffect, useRef } from "react";
 import { useMotion } from "@/components/motion/MotionProvider";
 import { REDUCED_QUERY, resolveMode, WIDE_QUERY, type MotionMode } from "@/lib/motion/modes";
+import {
+  catBox,
+  catShown,
+  catWindows,
+  HERO_CAT_BOX,
+  PLACES,
+  visibleBox,
+  type Box,
+  type CatPlaceId,
+  type CatWindow,
+} from "@/lib/room/cats";
 import { SHOW_SCENE_EVENT } from "@/lib/room/shelf";
 import { scanAt, stepAt, stepScrollY } from "@/lib/room/steps";
 import {
@@ -19,6 +30,7 @@ import {
   smooth,
   TABLE_SEAT,
   toTransform,
+  unitPx,
   viewAt,
   type Free,
   type Leg,
@@ -60,11 +72,32 @@ import {
  *   through the pinned track, --scan (the Design & Code scan line, 0 → 1) and
  *   data-live (the camera has arrived: the notes go up). StepTabs reads data-step.
  * On <html>: data-mero = asleep | awake (header avatar eyes, §5.1).
+ * Mero in her places (design/m9/SPEC.md, DESIGN.md §8.4; SceneCat):
+ *   camera  each place-cat is pinned on her world spot (a transform from her
+ *           world box and the view, like the seated elements) and one cat is
+ *           shown at a time: the hand-off table (lib/room/cats.ts catWindows)
+ *           swaps cats while they are out of shot. data-pinned, data-live,
+ *           data-ready (60ms after data-live: her button takes clicks) and
+ *           --cat-k (the world zoom) on each cat; data-hero-cat="off" on .room
+ *           hides the hero cat (she is How I work's cat, at the keyboard).
+ *   stack   data-live on a cat while she is on screen (her blink runs).
  * Mero is she/her.
  */
 
 /** Mero's spot in the world (the frame point 944, 724 + frame offset). */
 const MERO_WORLD = { x: 1664, y: 1094 } as const;
+
+/** A place-cat's fade in and out in camera mode (cat.css: opacity 200ms). */
+const CAT_FADE_MS = 200;
+/** How long a hidden cat stays pinned: her fade plus a margin (the fade starts a frame late). */
+const CAT_UNPIN_MS = CAT_FADE_MS + 100;
+
+/**
+ * When a place-cat's button starts taking clicks, after she starts to fade in
+ * (cat.css: opacity 200ms ease). At 60ms she is about a third of the way up:
+ * never clickable while still near invisible, always once she is plainly there.
+ */
+const CAT_READY_MS = 60;
 
 /**
  * Where the visitor was when the mode last changed (a resize across 1024px,
@@ -156,10 +189,46 @@ export function RoomMotion() {
     );
     // How I work: the pinned hold inside its track, the stage seated on the monitor
     const hiwI = SCENES.findIndex((s) => s.id === "how-i-work");
+    const workI = SCENES.findIndex((s) => s.id === "work");
+    const workSheet = sections[workI]?.querySelector<HTMLElement>(".work__sheet") ?? null;
     const hiwHold = sections[hiwI]?.querySelector<HTMLElement>(".hiw") ?? null;
     const hiwTrack = hiwHold?.parentElement ?? null;
     seatOn("how-i-work", hiwHold?.querySelector(".hiw-stage--live"), ".scr", ".hiw", SCREEN_SEAT, false);
     let hiwTrackAt = { top: 0, span: 1 };
+
+    /**
+     * Place-cats pinned in the world (camera). `geo`: where the element her box
+     * is positioned in (her scene's sticky hold, or a plain section) is on the
+     * page, measured.
+     */
+    interface Pinned {
+      i: number;
+      el: HTMLElement;
+      box: HTMLElement;
+      place: CatPlaceId;
+      /** her box in the world (catBox) */
+      world: Box;
+      geo: { sticky: boolean; stuck: number; off: number; h: number; secTop: number; secH: number; left: number };
+      /** timer that lets her button take clicks once her fade-in is under way */
+      ready?: number;
+      /** after a hide: she stays pinned while she fades out, until this time */
+      fadeEnd: number;
+      /** timer that puts her box back once the fade-out is over */
+      unpin?: number;
+      /** the last --cat-k written */
+      k: string;
+    }
+    const pinned: Pinned[] = [];
+    room.querySelectorAll<HTMLElement>(".scene-cat--camera, .scene-cat--both").forEach((el) => {
+      const place = el.dataset.place as CatPlaceId;
+      const def = PLACES[place];
+      const box = el.querySelector<HTMLElement>(".scene-cat__box");
+      const i = SCENES.findIndex((sc) => sc.id === def?.scene);
+      if (def && box && i > 0)
+        pinned.push({ i, el, box, place, world: catBox(def), fadeEnd: 0, k: "", geo: { sticky: false, stuck: 0, off: 0, h: 0, secTop: 0, secH: 0, left: 0 } });
+    });
+    /** the camera hand-off: which cat is on screen when (page px) */
+    let windows: CatWindow[] = [];
 
     let marks: { top: number; h: number }[] = [];
     let hiwMarks: { cards: number; frames: number[] } = { cards: Infinity, frames: [] };
@@ -347,6 +416,7 @@ export function RoomMotion() {
       if (hiwTrack)
         hiwTrackAt = { top: hiwTrack.getBoundingClientRect().top + y, span: hiwTrack.offsetHeight - vh };
       if (camera) {
+        workSheet?.style.removeProperty("--sheet-shift");
         // the real panel edges (they do not move horizontally while held)
         const frees: (Free | undefined)[] = panels.map((p, i) => {
           if (!p || i === 0) return undefined;
@@ -375,6 +445,50 @@ export function RoomMotion() {
           frees[s.i] = { ...frees[s.i]!, seat: s.seat };
         }
         legs = buildLegs(tops, heroLen, vw, vh, frees);
+        // Projects on wide screens (1920+): the shot cannot put the tabletop
+        // under the board's layout spot without showing past the world's right
+        // edge, so clampView moves the world (and the seated board) right. The
+        // scoresheet moves the same way (else the board slides under it), as
+        // far as the screen allows.
+        const ws = seated.find((s) => s.i === workI);
+        if (ws?.seat && workSheet && legs[workI]) {
+          const v = legs[workI].b;
+          const shift = TABLE_SEAT.x * v.S + v.tx - ws.seat.x;
+          const space = vw - 16 - workSheet.getBoundingClientRect().right;
+          if (shift > 0.5) workSheet.style.setProperty("--sheet-shift", Math.min(shift, Math.max(0, space)).toFixed(1));
+        }
+        // where each pinned cat's box is positioned from (its hold or section)
+        for (const c of pinned) {
+          const cb = c.el.offsetParent instanceof HTMLElement ? c.el.offsetParent : null;
+          if (!cb) continue;
+          const sticky = getComputedStyle(cb).position === "sticky";
+          if (sticky) cb.style.position = "relative";
+          const h = cb.getBoundingClientRect();
+          const par = (sticky ? (cb.parentElement ?? cb) : cb).getBoundingClientRect();
+          if (sticky) cb.style.position = "";
+          c.geo = {
+            sticky,
+            stuck: sticky ? parseFloat(getComputedStyle(cb).top) || 0 : 0,
+            off: h.top - par.top,
+            h: h.height,
+            secTop: par.top + y,
+            secH: par.height,
+            left: h.left,
+          };
+        }
+        // one cat on screen: a place's own cat where it has one (Projects, About),
+        // else the hero cat at the keyboard, as before step 9 (the hero, Statement,
+        // How I work, Skills, Contact)
+        const heroCat = { key: "hero", box: HERO_CAT_BOX };
+        windows = catWindows(
+          SCENES.map((sc, i) => {
+            const c = pinned.find((q) => q.i === i);
+            return c ? { key: c.place, box: visibleBox(PLACES[c.place]) } : heroCat;
+          }),
+          legs,
+          vw,
+          vh,
+        );
       }
     };
 
@@ -414,6 +528,66 @@ export function RoomMotion() {
         s.el.style.setProperty("--lit", arrive.toFixed(3));
       }
       s.el.style.transform = t;
+    };
+
+    /**
+     * Keep a place-cat on her world spot, shown only inside her hand-off window.
+     * `Y` is window.scrollY (read once per apply).
+     */
+    const pinAt = (c: Pinned, y: number, v: { S: number; tx: number; ty: number }, Y: number) => {
+      const into = legs[c.i];
+      const away = legs[c.i + 1];
+      const shown =
+        !!into && y >= into.y0 - 1 && (!away || y <= away.y1 + 1) && catShown(windows, c.place, y);
+      const wasLive = c.el.hasAttribute("data-live");
+      // her button takes clicks only once she is coming up (data-ready, cat.css),
+      // like a panel that takes no clicks until it is plainly there
+      if (shown && !wasLive) {
+        window.clearTimeout(c.ready);
+        c.ready = window.setTimeout(() => {
+          if (c.el.hasAttribute("data-live")) c.el.setAttribute("data-ready", "");
+        }, CAT_READY_MS);
+      } else if (!shown) {
+        window.clearTimeout(c.ready);
+        c.el.removeAttribute("data-ready");
+      }
+      if (wasLive !== shown) c.el.toggleAttribute("data-live", shown);
+      if (!shown) {
+        // out of her place's legs or handed off: not clickable, and fading out
+        // on her world spot (still pinned, so she never flashes at the hold's
+        // corner); after the fade her box goes back to her own place (the
+        // button stays focusable; focus brings the camera here, where she shows)
+        c.el.style.opacity = "0";
+        c.el.style.pointerEvents = "none";
+        if (wasLive) {
+          c.fadeEnd = performance.now() + CAT_UNPIN_MS;
+          window.clearTimeout(c.unpin);
+          c.unpin = window.setTimeout(() => {
+            if (!c.el.hasAttribute("data-live")) c.box.style.transform = "";
+          }, CAT_UNPIN_MS + 20);
+        }
+        if (performance.now() >= c.fadeEnd) {
+          c.box.style.transform = "";
+          return;
+        }
+      } else {
+        window.clearTimeout(c.unpin);
+        c.fadeEnd = 0;
+        c.el.style.opacity = "";
+        c.el.style.pointerEvents = "";
+      }
+      const g = c.geo;
+      const top = g.sticky
+        ? Math.min(Math.max(g.stuck, g.secTop + g.off - Y), g.secTop + g.secH - Y - g.h)
+        : g.secTop + g.off - Y;
+      const z = v.S / unitPx(vw, vh);
+      const wb = c.world;
+      c.box.style.transform = `translate(${(wb.x * v.S + v.tx - g.left).toFixed(1)}px, ${(wb.y * v.S + v.ty - top).toFixed(1)}px) scale(${z.toFixed(5)})`;
+      const k = z.toFixed(4);
+      if (k !== c.k) {
+        c.k = k;
+        c.el.style.setProperty("--cat-k", k);
+      }
     };
 
     /** How far the How I work hold has scrolled away (0..1, steps() sets it). */
@@ -474,6 +648,15 @@ export function RoomMotion() {
         const v = viewAt(y, legs, vw, vh);
         if (world) world.style.transform = toTransform(v, vw, vh);
         for (const s of seated) seatAt(s, y, v);
+        const Y = window.scrollY;
+        for (const c of pinned) pinAt(c, y, v, Y);
+        // the hero cat steps aside only while a place-cat is up (the windows keep
+        // the two apart: outside her own window the hero is out of shot anyway)
+        const heroOff = pinned.some((c) => c.el.hasAttribute("data-live"));
+        if (heroOff !== (room.dataset.heroCat === "off")) {
+          if (heroOff) room.dataset.heroCat = "off";
+          else room.removeAttribute("data-hero-cat");
+        }
         steps(y);
         room.toggleAttribute("data-offscreen", !inView(v, MERO_WORLD.x, MERO_WORLD.y, vw, vh, 160));
         // Hand-offs: each held panel fades within the first quarter screen of the
@@ -620,11 +803,35 @@ export function RoomMotion() {
       } else {
         const [a, b] = settledRange(i);
         if (y >= a && y <= b) return;
-        to = a + 2;
+        // Mero's pet button (last in the scene): from below, back to the nearest
+        // end of the scene's settled range, where she is
+        to = y > b && (e.target as Element).classList.contains("scene-cat__pet") ? b - 2 : a + 2;
       }
       if (lenis) lenis.scrollTo(to, { duration: 0.7, easing: settle });
       else window.scrollTo({ top: to });
     };
+
+    // Place-cats: pinned by apply() in camera mode (hidden until then, cat.css);
+    // in stack, data-live while one is on screen (her blink runs only then).
+    let catIo: IntersectionObserver | undefined;
+    const stackCats = [...room.querySelectorAll<HTMLElement>(".scene-cat--stack, .scene-cat--both")];
+    if (camera) for (const c of pinned) c.el.setAttribute("data-pinned", "");
+    else {
+      catIo = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) e.target.closest(".scene-cat")?.toggleAttribute("data-live", e.isIntersecting);
+        },
+        { threshold: 0.25 },
+      );
+      for (const c of stackCats) {
+        const b = c.querySelector(".scene-cat__box");
+        if (b) catIo.observe(b);
+      }
+    }
+    // no blink in a hidden tab
+    const onVisibility = () => room.toggleAttribute("data-tab-hidden", document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    onVisibility();
 
     // Stack: pause Mero's loops when the vignette is off screen (camera mode uses the view).
     let io: IntersectionObserver | undefined;
@@ -667,6 +874,25 @@ export function RoomMotion() {
       cancelAnimationFrame(praf);
       window.clearTimeout(movingTimer);
       io?.disconnect();
+      catIo?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      room.removeAttribute("data-tab-hidden");
+      for (const q of pinned) {
+        window.clearTimeout(q.ready);
+        window.clearTimeout(q.unpin);
+        q.k = "";
+      }
+      for (const c of [...pinned.map((q) => q.el), ...stackCats]) {
+        c.removeAttribute("data-pinned");
+        c.removeAttribute("data-live");
+        c.removeAttribute("data-ready");
+        c.style.opacity = "";
+        c.style.pointerEvents = "";
+        c.style.removeProperty("--cat-k");
+        c.querySelector<HTMLElement>(".scene-cat__box")?.style.removeProperty("transform");
+      }
+      room.removeAttribute("data-hero-cat");
+      workSheet?.style.removeProperty("--sheet-shift");
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);

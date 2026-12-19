@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useMotion } from "@/components/motion/MotionProvider";
 import type { MotionMode } from "@/lib/motion/modes";
 import {
@@ -39,7 +47,8 @@ const PAGE = "cubic-bezier(0.45, 0, 0.2, 1)";
  * Without JS the spines still open their dialogs (command="show-modal", invoker
  * commands); with JS the click is ours (preventDefault cancels the command).
  */
-export function Bookshelf({ books }: { books: ShelfBook[] }) {
+/** `children`: inside the case, after the books (About: Mero on its crown, stack layouts). */
+export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: ReactNode }) {
   const { mode, lenis } = useMotion();
   /** the spine with keyboard focus (roving tabindex), null when focus is outside */
   const [focused, setFocused] = useState<number | null>(null);
@@ -631,6 +640,7 @@ export function Bookshelf({ books }: { books: ShelfBook[] }) {
             <ShelfDecor />
           </div>
         </div>
+        {children}
       </div>
     </div>
   );
