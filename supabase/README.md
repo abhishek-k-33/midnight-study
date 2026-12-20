@@ -6,6 +6,7 @@ This folder holds everything the site's database needs:
 |---|---|
 | `migrations/20261220120000_init.sql` | Creates all tables, security rules and the clean-up job. Run it once. |
 | `migrations/20261221090000_admin_session_check.sql` | Makes signing out of `/admin` take effect at once (see below). Run it once, after the first one. |
+| `migrations/20261221100000_rate_allowed.sql` | Fixes the contact rate limit so blocked attempts don't use up the overall budget. Run it after the admin one. |
 | `seed.sql` | Made-up sample rows for **local testing only**. Never run it on the real project. |
 | `tests/rls.test.sql` | Automatic checks that the security rules work (run with `supabase test db`). |
 
@@ -55,15 +56,17 @@ using it until it expired.)
 
 ### 2. Apply the migrations
 
-There are two files, and the order matters. Pick **one** way.
+There are three files, and the order matters (oldest name first). Pick **one** way.
 
 **Way A: the dashboard (no tools needed)**
 
 1. In the project, open **SQL Editor** → **New query**.
 2. Open `supabase/migrations/20261220120000_init.sql`, copy all of it, paste it in.
 3. Click **Run**. You should see "Success. No rows returned".
-4. Open a **New query** again and do the same with
-   `supabase/migrations/20261221090000_admin_session_check.sql`.
+4. Open a **New query** again and do the same with each other file in
+   `supabase/migrations/`, oldest name first:
+   `20261221090000_admin_session_check.sql`, then
+   `20261221100000_rate_allowed.sql`.
 5. Do **not** run `seed.sql` here.
 
 **Way B: the Supabase CLI**
@@ -183,11 +186,32 @@ local `.env.local` that is **never committed**. Values below are fake.
 ## How the app should use the tables
 
 - **Rate limit:** `supabase.rpc('contact_rate_hit', { p_ip_hash })` with the
-  service key. Returns `true` (go on) or `false` (too many). Optional extra
+  service key. Returns `true` (go on) or `false` (too many). Per person it
+  counts every attempt (so someone hammering stays blocked); the overall cap
+  counts only allowed attempts (`contact_attempt.allowed`, added by
+  `migrations/20261221100000_rate_allowed.sql`), so one flooder cannot lock
+  everyone else out. Optional extra
   arguments: `p_window_seconds` (600), `p_max_per_ip` (5), `p_max_global` (30).
 - **Save a message:** insert into `contact_message` with the service key
-  (status `received`, or `spam` for honeypot/timing hits), then after Resend
-  answers, update `status` to `sent` + `resend_id`, or `failed` + `error_kind`.
+  (status `received`, or `spam` for timing (fast-fill) hits; honeypot hits are
+  not stored), then after Resend answers, update `status` to `sent` +
+  `resend_id`, or `failed` + `error_kind`. A `spam` row whose email went out
+  keeps `spam`; if its email failed it becomes `failed`, so the 30-day spam
+  purge never deletes a message nobody received.
+
+**Where this lives in the app:** `lib/db/contact-store.ts` (save + mark
+delivered) and `lib/db/rate-limiter.ts` (the `contact_rate_hit` call), wired in
+`lib/contact/action.ts`. They switch on only when `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY` **and** `CONTACT_HASH_SALT` are all set, and never
+in "pretend" mode (no Resend key outside production). Then:
+- the visitor sees "sent" only when the email actually went out. If it failed
+  (or there is no Resend key in production), the message is still saved with
+  status `failed` and the visitor sees the usual "email me directly" message;
+- if the database is down, the rate limit falls back to the in-memory one
+  (people are not blocked) and the message is only emailed;
+- IPv6 visitors are counted per /64 block (one home or phone usually has a
+  whole /64), IPv4 per address.
+- without the salt, nothing is stored (the IP code cannot be made safely).
 - **Chess.com success:** upsert `live_snapshot` with
   `{ key: 'chesscom', payload, fetched_at: now, checked_at: now, ok: true, error: null }`.
 - **Chess.com failure:** upsert only `{ key: 'chesscom', checked_at: now, ok: false, error }`.

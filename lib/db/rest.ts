@@ -299,42 +299,10 @@ export async function dbRpc(
 }
 
 /**
- * `PATCH /rest/v1/<table>?<filters>&select=<returning>` with
- * `Prefer: return=representation`. Only the columns in `values` change.
- * Returns the updated rows, so "0 rows" can be detected: RLS hides a row the
- * caller may not change instead of failing. At least one filter is required,
- * so a whole table is never updated by mistake.
- */
-export async function dbUpdate(
-  table: string,
-  values: Record<string, unknown>,
-  opts: { filters: readonly DbFilter[]; returning: readonly string[] },
-  deps: DbDeps = {},
-): Promise<DbResult<unknown[]>> {
-  const cols = Object.keys(values);
-  if (
-    cols.length === 0 ||
-    opts.filters.length === 0 ||
-    opts.returning.length === 0 ||
-    badIdent(table, ...cols, ...opts.returning)
-  ) {
-    return { ok: false, kind: "config" };
-  }
-  const q = new URLSearchParams();
-  if (!addFilters(q, opts.filters)) return { ok: false, kind: "config" };
-  q.set("select", opts.returning.join(","));
-  const r = await call<unknown>(
-    `/${table}?${q}`,
-    { method: "PATCH", headers: { prefer: "return=representation" }, body: values, expectBody: true },
-    deps,
-  );
-  if (!r.ok) return r;
-  return Array.isArray(r.data) ? { ok: true, data: r.data } : { ok: false, kind: "shape" };
-}
-
-/**
- * Plain insert: `POST /rest/v1/<table>` with `Prefer: return=minimal`.
- * A conflict is an error (http 409), never a merge: use `dbUpsert` for that.
+ * Plain insert: `POST /rest/v1/<table>` with `Prefer: return=minimal`. A
+ * duplicate key is an error (HTTP 409), never a merge: use `dbUpsert` for
+ * that. Callers that need the new row's id generate it themselves (e.g.
+ * `crypto.randomUUID()`), so no row is ever read back.
  */
 export async function dbInsert(
   table: string,
@@ -348,4 +316,73 @@ export async function dbInsert(
     { method: "POST", headers: { prefer: "return=minimal" }, body: row, expectBody: false },
     deps,
   );
+}
+
+type UpdateWhere = {
+  /** `col=eq.value` conditions (values URL-encoded). */
+  eq?: Record<string, string | number>;
+  /** More conditions (see DbFilter). */
+  filters?: readonly DbFilter[];
+};
+
+/**
+ * Update matching rows: `PATCH /rest/v1/<table>?<conditions>`. `eq` and
+ * `filters` together must give at least one condition, so a missing filter
+ * can never update the whole table. Only the columns in `values` change.
+ *
+ * - With `returning`: `&select=<cols>` + `Prefer: return=representation`;
+ *   resolves to the updated rows, so "0 rows" can be detected (RLS hides a
+ *   row the caller may not change instead of failing).
+ * - Without: `Prefer: return=minimal`, the body is not read, and a filter
+ *   that matches no row is still `ok` (PostgREST answers 204 either way).
+ */
+export function dbUpdate(
+  table: string,
+  values: Record<string, unknown>,
+  opts: UpdateWhere & { returning: readonly string[] },
+  deps?: DbDeps,
+): Promise<DbResult<unknown[]>>;
+export function dbUpdate(
+  table: string,
+  values: Record<string, unknown>,
+  opts: UpdateWhere & { returning?: undefined },
+  deps?: DbDeps,
+): Promise<DbResult<void>>;
+export async function dbUpdate(
+  table: string,
+  values: Record<string, unknown>,
+  opts: UpdateWhere & { returning?: readonly string[] },
+  deps: DbDeps = {},
+): Promise<DbResult<unknown[]> | DbResult<void>> {
+  const cols = Object.keys(values);
+  const eq = Object.entries(opts.eq ?? {});
+  const filters = opts.filters ?? [];
+  const returning = opts.returning;
+  if (
+    cols.length === 0 ||
+    eq.length + filters.length === 0 ||
+    (returning !== undefined && returning.length === 0) ||
+    badIdent(table, ...cols, ...eq.map(([c]) => c), ...(returning ?? []))
+  ) {
+    return { ok: false, kind: "config" };
+  }
+  const q = new URLSearchParams();
+  for (const [col, value] of eq) q.append(col, `eq.${value}`);
+  if (!addFilters(q, filters)) return { ok: false, kind: "config" };
+
+  if (returning === undefined) {
+    return call<void>(
+      `/${table}?${q}`,
+      { method: "PATCH", headers: { prefer: "return=minimal" }, body: values, expectBody: false },
+      deps,
+    );
+  }
+  q.set("select", returning.join(","));
+  const r = await call<unknown>(
+    `/${table}?${q}`,
+    { method: "PATCH", headers: { prefer: "return=representation" }, body: values, expectBody: true },
+    deps,
+  );
+  if (!r.ok) return r;
+  return Array.isArray(r.data) ? { ok: true, data: r.data } : { ok: false, kind: "shape" };
 }

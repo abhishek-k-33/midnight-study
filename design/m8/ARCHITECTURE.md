@@ -99,13 +99,13 @@ export async function sendContact(prev: ContactState, formData: FormData): Promi
 ### Pipeline (`processContact`)
 
 1. **Parse** with `parseContact`. On failure return `invalid` with `errors` and `values`. Values are echoed back because React 19 resets an uncontrolled form after an action. The fields render `defaultValue={values.x}`, so the reset restores what the visitor typed. This also re-fills fields after a no-JS POST.
-2. **Spam check** on the honeypot (`hp_x91`) and `elapsed`. A honeypot hit: `console.warn("[contact] spam", kind)` and return `sent` with no `dev` flag, so bots get no signal; nothing is delivered (step 7 stores it with status `spam`). Too fast is **not** dropped, because a person using autofill + paste can be fast: the message is flagged `maybeSpam`, delivered with a `[maybe spam] ` subject, and (step 7) stored with status `spam`. Timing alone never loses a message.
+2. **Spam check** on the honeypot (`hp_x91`) and `elapsed`. A honeypot hit: `console.warn("[contact] spam", kind)` and return `sent` with no `dev` flag, so bots get no signal; nothing is delivered and nothing is stored (step 7 too: storing it would skip the rate limit). Too fast is **not** dropped, because a person using autofill + paste can be fast: the message is flagged `maybeSpam`, delivered with a `[maybe spam] ` subject, and (step 7) stored with status `spam` (or `received` when there is no deliverer, so the spam purge cannot delete an un-emailed message). Timing alone never loses a message.
 3. **Rate limit** with `limiter.hit(ip)`. When blocked, return `error/limited`.
 4. **Store**: `await deps.store?.record(msg, "received")`. This does nothing in step 8 (`store` is undefined).
 5. **Deliver**, by mode:
    - `unconfigured`: `console.error("[contact] RESEND_API_KEY missing in production")`, return `error/unconfigured`.
    - `pretend`: log, return `sent` with `dev: true`. Log the whole message only when `NODE_ENV === "development"`. On previews, log only the name, email domain and message length.
-   - `live`: if the send fails, return `error/failed`. This is where step 7 changes: if the store succeeded, a failed email is still a success.
+   - `live`: if the send fails, return `error/failed`. Step 7 keeps this: `sent` only when the email went out. A saved message whose email failed is marked `failed` and the visitor still gets `error/failed` (the direct-email fallback).
 6. Return `sent`.
 
 ### What the visitor sees
@@ -241,10 +241,20 @@ export interface ContactStore {
 
 Step 7:
 - adds `lib/db/contact-store.ts` (Supabase, service key, `server-only`) and `dbLimiter` (on `contact_attempt`), and passes both into `processContact` in `action.ts`;
-- changes the rule: **saved means success** even if the email fails, so a message is never lost;
+- ~~changes the rule: saved means success even if the email fails~~ (reversed in review, 2026-12-20: `sent` only when the email went out; a saved message whose email failed is kept as `failed` and the visitor sees the direct-email fallback. Revisit once the admin list exists);
 - logs spam with status `spam` instead of only `console.warn`.
 
 The UI, schema and tests do not change.
+
+**Done in step 7** (`lib/db/contact-store.ts`, `lib/db/rate-limiter.ts`, wired in `action.ts`):
+- On only with `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` + `CONTACT_HASH_SALT`, and only in `live` / `unconfigured` mode (pretend never writes the DB). Otherwise exactly the step-8 behaviour.
+- `contactStore({ ip, userAgent }, { salt })` is made per request, so the interface above is unchanged. `ip_hash` = HMAC-SHA256(key = salt, data = ipKey(ip)), hex; no salt → no DB for contact. The row id is a `randomUUID()` made in the app (insert with `return=minimal`, nothing read back). `user_agent` is cut to 512 code points.
+- Honeypot hits are not stored. Fast fills are stored as `spam`, or `received` when there is no deliverer.
+- `markDelivered` sets `sent` + `resend_id` or `failed` + `error_kind`. A `spam` row keeps `spam` only when its email went out; a failed email always makes it `failed`. A `markDelivered` failure is logged (message only).
+- `ip_hash` is taken over IPv4 as is, IPv6 cut to its /64 (`ipKey`), IPv4-mapped IPv6 as plain IPv4.
+- `dbLimiter` calls `contact_rate_hit` (5 per IP, 30 overall, 10 min). Any DB failure → the per-instance memory limiter decides (never block people because the DB is down). On a timeout or network failure it also sets `dbDown`, and `processContact` skips `record` / `markDelivered` for that request (~3 s lost, not 9).
+- `contact_rate_hit` (migration `20261221100000_rate_allowed.sql`): per IP counts every attempt; the global cap counts only allowed attempts (`contact_attempt.allowed`), so blocked noise cannot lock everyone out.
+- Unconfigured production (no Resend key) + DB: the message is saved and marked `failed` (`error_kind` `unconfigured`); the visitor still sees `error/unconfigured`.
 
 **Data model for the database expert:**
 - `contact_message` (RLS on, no public access):
@@ -252,9 +262,9 @@ The UI, schema and tests do not change.
   - `name text`, `email text`, `message text` (checks matching `LIMITS`)
   - `status text check in ('received','sent','failed','spam')`
   - `resend_id text null`, `error_kind text null`
-  - `ip_hash text` (sha256(ip + `CONTACT_HASH_SALT`); never store the raw IP)
+  - `ip_hash text` (HMAC-SHA256, key `CONTACT_HASH_SALT`; never store the raw IP)
   - `user_agent text null`, `read_at timestamptz null` (for the admin view)
-- `contact_attempt`: `ip_hash text`, `created_at timestamptz`, index `(ip_hash, created_at)`. Rows older than 1 day are purged.
+- `contact_attempt`: `ip_hash text`, `created_at timestamptz`, `allowed boolean` (added in `20261221100000_rate_allowed.sql`), index `(ip_hash, created_at)`. Rows older than 1 day are purged.
 - Admin (`/admin`, GitHub login): a list of `contact_message` ordered by date, newest first, with a mark-read action.
 
 ---

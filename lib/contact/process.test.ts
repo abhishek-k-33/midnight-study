@@ -31,12 +31,14 @@ describe("processContact", () => {
     expect(r.status === "invalid" && Object.keys(r.errors)).toEqual(["email"]);
     expect(d.deliverer!.send).not.toHaveBeenCalled();
   });
-  it("honeypot → a quiet sent, nothing delivered (stored as spam in step 7)", async () => {
+  it("honeypot → a quiet sent, nothing delivered, nothing stored", async () => {
     const store: ContactStore = { record: vi.fn(async () => ({ id: "r" })), markDelivered: vi.fn(async () => {}) };
-    const d = deps({ store });
+    const limiter = { hit: vi.fn(async () => ({ ok: true })) };
+    const d = deps({ store, limiter });
     expect(await processContact(fd({ ...good, [HONEYPOT]: "http://x" }), ctx, d)).toEqual({ status: "sent", n: 3 });
     expect(d.deliverer!.send).not.toHaveBeenCalled();
-    expect(store.record).toHaveBeenCalledWith(expect.anything(), "spam");
+    expect(store.record).not.toHaveBeenCalled();
+    expect(limiter.hit).not.toHaveBeenCalled();
   });
   it("too fast alone never drops a message: delivered flagged maybeSpam, stored as spam", async () => {
     const store: ContactStore = { record: vi.fn(async () => ({ id: "r" })), markDelivered: vi.fn(async () => {}) };
@@ -74,7 +76,7 @@ describe("processContact", () => {
   it("delivery fails → error/failed", async () => {
     expect(await processContact(fd(), ctx, deps({ deliverer: sender(false) }))).toMatchObject({ status: "error", reason: "failed" });
   });
-  it("step 7 seam: the store records before delivery; stored means received even if the email fails", async () => {
+  it("step 7 seam: the store records before delivery; a saved message whose email failed is still an error", async () => {
     const order: string[] = [];
     const store: ContactStore = {
       record: vi.fn(async () => (order.push("record"), { id: "row1" })),
@@ -82,9 +84,46 @@ describe("processContact", () => {
     };
     const d = sender(false);
     d.send.mockImplementation(async () => (order.push("send"), { ok: false, kind: "upstream" }));
-    expect(await processContact(fd(), ctx, deps({ store, deliverer: d }))).toEqual({ status: "sent", n: 3 });
+    expect(await processContact(fd(), ctx, deps({ store, deliverer: d }))).toMatchObject({
+      status: "error",
+      reason: "failed",
+      values: { name: "Ada" },
+    });
     expect(order).toEqual(["record", "send", "mark"]);
     expect(store.markDelivered).toHaveBeenCalledWith("row1", { ok: false, kind: "upstream" });
+  });
+  it("saved + email sent → sent, marked with the email id", async () => {
+    const store: ContactStore = { record: vi.fn(async () => ({ id: "row1" })), markDelivered: vi.fn(async () => {}) };
+    expect(await processContact(fd(), ctx, deps({ store }))).toEqual({ status: "sent", n: 3 });
+    expect(store.markDelivered).toHaveBeenCalledWith("row1", { ok: true, emailId: "em_1" });
+  });
+  it("unconfigured + store: saved (a fast fill as received, not spam), marked failed, still error/unconfigured", async () => {
+    const store: ContactStore = { record: vi.fn(async () => ({ id: "row2" })), markDelivered: vi.fn(async () => {}) };
+    const r = await processContact(fd({ ...good, elapsed: "500" }), ctx, deps({ store, mode: "unconfigured", deliverer: null }));
+    expect(r).toMatchObject({ status: "error", reason: "unconfigured" });
+    expect(store.record).toHaveBeenCalledWith(expect.objectContaining({ maybeSpam: true }), "received");
+    expect(store.markDelivered).toHaveBeenCalledWith("row2", { ok: false, kind: "unconfigured" });
+  });
+  it("the limiter saw the DB time out (dbDown) → no record / markDelivered, the email still goes", async () => {
+    const store: ContactStore = { record: vi.fn(async () => ({ id: "r" })), markDelivered: vi.fn(async () => {}) };
+    const limiter = { hit: vi.fn(async () => ({ ok: true, dbDown: true as const })) };
+    const d = deps({ store, limiter });
+    expect(await processContact(fd(), ctx, d)).toEqual({ status: "sent", n: 3 });
+    expect(store.record).not.toHaveBeenCalled();
+    expect(store.markDelivered).not.toHaveBeenCalled();
+    expect(d.deliverer!.send).toHaveBeenCalledTimes(1);
+  });
+  it("a failed markDelivered is logged (message only) and does not change the result", async () => {
+    log.error.mockClear();
+    const store: ContactStore = {
+      record: vi.fn(async () => ({ id: "r" })),
+      markDelivered: vi.fn(async () => Promise.reject(new Error("contact_message update failed (timeout)"))),
+    };
+    expect(await processContact(fd(), ctx, deps({ store }))).toEqual({ status: "sent", n: 3 });
+    expect(log.error).toHaveBeenCalledWith(
+      "[contact] could not mark the message delivered:",
+      "contact_message update failed (timeout)",
+    );
   });
   it("n is passed through, so every submit is a new state", async () => {
     const a = await processContact(fd(), { ip: "x", n: 1 }, deps());
