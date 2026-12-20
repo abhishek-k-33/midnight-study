@@ -7,7 +7,11 @@
  * swaps in a database limiter behind the same interface.
  */
 export interface RateLimiter {
-  hit(key: string): Promise<{ ok: boolean; retryAfterS?: number }>;
+  /**
+   * dbDown: the database limiter's call timed out or lost the connection (a
+   * fallback decided), so the caller should not wait on the database again.
+   */
+  hit(key: string): Promise<{ ok: boolean; retryAfterS?: number; dbDown?: true }>;
 }
 
 export function memoryLimiter({

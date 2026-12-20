@@ -4,7 +4,7 @@
 -- The tests do not rely on seed.sql: they clear the rows they need first.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(84);
+select plan(101);
 
 -- ---------------------------------------------------------------------------
 -- Setup (as postgres)
@@ -31,6 +31,22 @@ values
 
 insert into private.admin (github_id, note) values ('1000001', 'test admin')
 on conflict (github_id) do nothing;
+
+-- Sessions. Since 20261221090000_admin_session_check.sql, is_admin() also
+-- needs the token's session_id claim to match a live row in auth.sessions
+-- for the same user. Only (id, user_id) are filled in; the other columns are
+-- nullable or have defaults in the Supabase auth schema we know of.
+-- CONFIRM ON FIRST `supabase test db`: the auth.sessions shape is owned by
+-- Supabase Auth, not by our migrations; if this insert fails, add whatever
+-- NOT NULL column it names.
+--   ...0001  the admin's live session
+--   ...0002  the stranger's live session
+--   ...0003  a second admin session that section 4b signs out (deletes)
+insert into auth.sessions (id, user_id)
+values
+  ('dddddddd-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001'),
+  ('dddddddd-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000002'),
+  ('dddddddd-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001');
 
 insert into public.contact_message (id, name, email, message, ip_hash)
 values ('bbbbbbbb-0000-4000-8000-000000000001', 'Test Person', 'test@example.test',
@@ -107,10 +123,15 @@ select throws_ok($$select private.purge_spam_messages()$$, '42501', null,
 reset role;
 
 -- ---------------------------------------------------------------------------
--- 3. Signed-in stranger (GitHub, not the admin) (17)
+-- 3. Signed-in stranger (GitHub, not the admin) (19)
+-- The stranger has a live session, so every "no" below comes from not being
+-- in private.admin, not from a missing session.
+-- auth.uid() reads request.jwt.claim.sub first; auth.jwt() reads
+-- request.jwt.claims. Both are set so they always agree.
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000002';
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000002","role":"authenticated","session_id":"dddddddd-0000-4000-8000-000000000002"}';
 
 select is(public.am_i_admin(), false,
           'am_i_admin: stranger is not admin, even with the admin id in user_metadata');
@@ -137,6 +158,14 @@ select throws_ok($$select private.purge_contact_attempts()$$, '42501', null,
 select is_empty($$select title from public.reading$$, 'stranger sees no reading row');
 select is_empty($$update public.reading set page = 99 returning page$$,
                 'stranger updates no reading row');
+-- The exact shapes the app sends through PostgREST (PATCH ?id=eq.<x>).
+select is_empty($$update public.reading
+                  set title = 'Hijack', author = 'X', page = 2, total_pages = 100, note = 'x'
+                  where id = 1 returning id$$,
+                'stranger PATCH reading?id=eq.1 changes 0 rows');
+select is_empty($$update public.contact_message set read_at = now()
+                  where id = 'bbbbbbbb-0000-4000-8000-000000000001' returning id$$,
+                'stranger PATCH contact_message?id=eq.<id> changes 0 rows');
 select throws_ok($$delete from public.reading$$, '42501', null,
                  'stranger cannot delete reading');
 
@@ -157,10 +186,11 @@ select throws_ok($$insert into public.reading (title, author, page, total_pages,
 reset role;
 
 -- ---------------------------------------------------------------------------
--- 4. Admin (12)
+-- 4. Admin, live session (14)
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated","session_id":"dddddddd-0000-4000-8000-000000000001"}';
 
 select is(public.am_i_admin(), true, 'am_i_admin: admin is admin');
 select results_eq($$select name from public.contact_message
@@ -186,6 +216,17 @@ select results_eq($$insert into public.reading (id, title, author, page, total_p
                           total_pages = excluded.total_pages, note = excluded.note
                     returning title$$,
                   array['Next Book'], 'admin upserts the next book');
+-- What /admin really does (ADMIN.md section 7): PATCH reading?id=eq.1 with the
+-- whole form but NO id in the body, then INSERT only if 0 rows came back.
+select results_eq($$update public.reading
+                    set title = 'Next Book', author = 'Next Author', page = 3,
+                        total_pages = 200, note = 'Patched.'
+                    where id = 1 returning page$$,
+                  array[3], 'admin can PATCH reading without sending id');
+-- Why the app does not use a PostgREST upsert: merge-duplicates would SET
+-- every column in the body, id included, and authenticated has no update(id).
+select throws_ok($$update public.reading set id = 1 where id = 1$$, '42501', null,
+                 'admin cannot update reading.id (so the app PATCHes, not upserts)');
 select results_eq($$select title from public.reading$$, array['Next Book'],
                   'admin reads the current book');
 select throws_ok($$delete from public.reading$$, '42501', null, 'admin cannot delete reading');
@@ -197,8 +238,48 @@ select throws_ok($$update public.live_snapshot set ok = true$$, '42501', null,
 reset role;
 
 -- ---------------------------------------------------------------------------
--- 5. Service role: server reads + rate limiter (12)
+-- 4b. Admin after sign-out: the token is still signed and unexpired, but its
+--     auth.sessions row is gone (9)
 -- ---------------------------------------------------------------------------
+set local role authenticated;
+set local request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated","session_id":"dddddddd-0000-4000-8000-000000000003"}';
+select is(public.am_i_admin(), true, 'admin with a second live session is admin');
+reset role;
+
+-- Sign-out deletes the session row (as Supabase Auth's /logout does).
+delete from auth.sessions where id = 'dddddddd-0000-4000-8000-000000000003';
+
+set local role authenticated;   -- same claims as above: the copied token
+select is(public.am_i_admin(), false, 'signed-out token: am_i_admin is false');
+select is_empty($$select title from public.reading$$,
+                'signed-out token: reading is hidden');
+select is_empty($$select id from public.contact_message$$,
+                'signed-out token: contact messages are hidden');
+select is_empty($$update public.contact_message set read_at = now()
+                  where id = 'bbbbbbbb-0000-4000-8000-000000000001' returning id$$,
+                'signed-out token: PATCH contact_message changes 0 rows');
+select is_empty($$update public.reading set page = 7 where id = 1 returning page$$,
+                'signed-out token: PATCH reading changes 0 rows');
+
+-- A token with no session_id claim at all is not admin.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+select is(public.am_i_admin(), false, 'token without session_id: not admin');
+
+-- The admin's sub with someone else's live session is not admin.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated","session_id":"dddddddd-0000-4000-8000-000000000002"}';
+select is(public.am_i_admin(), false, 'admin sub + another user''s session: not admin');
+
+reset role;
+select is((select page from public.reading), 3, 'signed-out PATCH left the page alone');
+
+-- ---------------------------------------------------------------------------
+-- 5. Service role: server reads + rate limiter (16)
+-- Rate limiter rules (migration 20261221100000_rate_allowed.sql): per IP
+-- counts every attempt (blocked too); the global cap counts allowed only.
+-- ---------------------------------------------------------------------------
+select col_not_null('public', 'contact_attempt', 'allowed', 'contact_attempt.allowed is not null');
+
 set local role service_role;
 
 select results_eq($$select (payload->>'rating')::int from public.live_snapshot where key = 'test-feed'$$,
@@ -214,10 +295,17 @@ select ok(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), 'attempt 4 allowe
 select ok(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), 'attempt 5 allowed');
 select is(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), false,
           'attempt 6 from the same ip is blocked');
+select is(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), false,
+          'attempt 7 from the same ip is still blocked (blocked attempts count per ip)');
+select results_eq($$select allowed from public.contact_attempt where ip_hash = repeat('a', 64) order by id$$,
+                  array[true, true, true, true, true, false, false],
+                  'each attempt is recorded with its verdict');
 select ok(public.contact_rate_hit(repeat('b', 64), 600, 5, 7),
-          'another ip is allowed (7 of 7 overall)');
-select is(public.contact_rate_hit(repeat('c', 64), 600, 5, 7), false,
-          'global cap blocks the 8th attempt in the window');
+          'another ip is allowed (6 of 7 allowed overall)');
+select ok(public.contact_rate_hit(repeat('c', 64), 600, 5, 7),
+          'blocked attempts do not use the global budget (7 of 7 allowed)');
+select is(public.contact_rate_hit(repeat('f', 64), 600, 5, 7), false,
+          'global cap blocks the 8th allowed attempt in the window');
 select throws_ok($$delete from public.contact_attempt$$, '42501', null,
                  'service role cannot delete attempts (only the purge does)');
 
@@ -230,7 +318,7 @@ insert into public.contact_attempt (ip_hash, created_at)
 values (repeat('d', 64), now() - interval '25 hours');
 
 select is(private.purge_contact_attempts(), 1, 'attempt purge removes only rows older than 1 day');
-select is((select count(*)::int from public.contact_attempt), 8, 'recent attempts are kept');
+select is((select count(*)::int from public.contact_attempt), 10, 'recent attempts are kept');
 
 insert into public.contact_message (id, created_at, name, email, message, ip_hash, status)
 values

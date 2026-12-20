@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { caseStudySlugs } from "@/lib/content/slugs";
+import { adminProxy, isAdminPath } from "@/lib/admin/proxy-session";
 
 /**
  * Case studies: an unknown /work/<slug> gets a real 404 status. With Cache
@@ -46,6 +47,10 @@ export function route(
 }
 
 export function proxy(request: NextRequest) {
+  // /admin: session refresh + noindex/anti-framing headers only. It never
+  // decides who is admin; the page and every Server Action check that
+  // themselves (lib/admin/session.ts, design/m7/ADMIN.md §4–5).
+  if (isAdminPath(request.nextUrl.pathname)) return adminProxy(request);
   const slugs = process.env.NODE_ENV === "development" ? new Set(caseStudySlugs()) : SLUGS;
   const r = route(request.nextUrl.pathname, slugs);
   if (r.to === "next") return;
@@ -56,5 +61,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/work", "/work/:slug"],
+  matcher: ["/work", "/work/:slug", "/admin", "/admin/:path*"],
 };
