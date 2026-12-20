@@ -16,11 +16,15 @@ export type Fetched<T> = { ok: true; value: T; fetchedAt: string } | { ok: false
 /**
  * Where the last good value lives. `get` returns whatever was stored (or null);
  * the caller validates it, so a corrupt row is treated like a missing one.
- * Supabase `live_snapshot` (milestone 7, DB part) will implement this.
+ * `put` receives a `Snapshot` ({ value, fetchedAt }). The optional `fail`
+ * records a failed check without touching the last good value.
+ * Implemented by `memoryStore` below and by the Supabase `live_snapshot`
+ * store in lib/db/snapshot-store.ts.
  */
 export interface SnapshotStore {
   get(key: string): Promise<unknown>;
   put(key: string, payload: unknown): Promise<void>;
+  fail?(key: string, kind: FailureKind): Promise<void>;
 }
 
 /** What a snapshot row holds: the value and when it was fetched (ISO). */
@@ -77,12 +81,14 @@ export async function withSnapshot<T>(opts: {
   }
 
   log(`[live] ${opts.key}: upstream ${result.kind}, using last good value if any`);
-  let stored: unknown = null;
-  try {
-    stored = await opts.store.get(opts.key);
-  } catch {
-    log(`[live] ${opts.key}: could not read snapshot`);
-  }
+  // Concurrent, not one after the other: worst case is one store timeout, not two.
+  const [failed, read] = await Promise.allSettled([
+    (async () => opts.store.fail?.(opts.key, result.kind))(),
+    (async () => opts.store.get(opts.key))(),
+  ]);
+  if (failed.status === "rejected") log(`[live] ${opts.key}: could not record the failed check`);
+  if (read.status === "rejected") log(`[live] ${opts.key}: could not read snapshot`);
+  const stored: unknown = read.status === "fulfilled" ? read.value : null;
   const row = snapshotSchema(opts.value).safeParse(stored);
   if (row.success) {
     return { state: "stale", ...row.data, checkedAt, reason: result.kind } as LiveValue<T>;

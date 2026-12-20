@@ -10,7 +10,8 @@ import { formatAge } from "@/lib/live/snapshot";
  *  loading  skeleton bars (only if the cached value is not in the static shell)
  *  live     the numbers + green dot "Live"
  *  stale    the last good numbers + hollow dot "Last seen 3h ago"
- *  empty    the designed Kalam line, no chip. Never an error message.
+ *  empty    "—" and a neutral Kalam line, no chip. Honest both when nothing
+ *           was ever fetched and when a fetch failed. Never an error message.
  */
 export function Scoresheet() {
   return (
@@ -32,10 +33,12 @@ function Sheet({ live }: { live: Awaited<ReturnType<typeof getChessRapid>> | nul
 
   return (
     <aside className="scoresheet" aria-labelledby="scoresheet-title" aria-busy={loading || undefined}>
+      {/* Separators are CSS ::before dots; one that starts a line is clipped (chess.css). */}
       <p className="scoresheet__head">
-        <span id="scoresheet-title">Scoresheet</span>
-        <span aria-hidden="true">·</span>
-        <span>Chess.com</span>
+        <span className="scoresheet__head-in">
+          <span id="scoresheet-title">Scoresheet</span>
+          <span>Chess.com</span>
+        </span>
       </p>
       <dl className="scoresheet__rating" data-filled={rapid ? "" : undefined}>
         <dt>Rapid</dt>
@@ -43,11 +46,15 @@ function Sheet({ live }: { live: Awaited<ReturnType<typeof getChessRapid>> | nul
           {rapid ? (
             rapid.rating
           ) : loading ? (
-            <span className="scoresheet__skel scoresheet__skel--num" aria-hidden="true" />
+            // The no-break space gives the empty bar a text baseline, so the row
+            // aligns the same as the live number (no shift on loading → live).
+            <span className="scoresheet__skel scoresheet__skel--num" aria-hidden="true">
+              {"\u00a0"}
+            </span>
           ) : (
             <>
               <span aria-hidden="true">—</span>
-              <span className="sr-only">no rating yet</span>
+              <span className="sr-only">no rating right now</span>
             </>
           )}
         </dd>
@@ -58,7 +65,7 @@ function Sheet({ live }: { live: Awaited<ReturnType<typeof getChessRapid>> | nul
         ) : loading ? (
           <span className="scoresheet__skel" aria-hidden="true" />
         ) : (
-          "No games yet this week. Probably reading."
+          "Off the board for now. Probably reading."
         )}
       </p>
       <ol className="scoresheet__rows" aria-hidden="true">

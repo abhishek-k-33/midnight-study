@@ -22,16 +22,32 @@ const now = () => T0;
 const quiet = () => {};
 
 const json = (body: unknown, status = 200) =>
-  vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+  vi.fn(
+    async () =>
+      new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }),
+  );
 
-/** A fetch that never answers until its signal aborts (like a hung server). */
-const hanging = vi.fn(
-  (_url: string, init?: RequestInit) =>
-    new Promise<Response>((_, reject) => {
-      const signal = init?.signal;
-      signal?.addEventListener("abort", () => reject(signal.reason));
-    }),
-);
+/** A fetch that never answers until its signal aborts (like a hung server). Fresh per test. */
+const hanging = () =>
+  vi.fn(
+    (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => {
+        const signal = init?.signal;
+        signal?.addEventListener("abort", () => reject(signal.reason));
+      }),
+  );
+
+/** Headers arrive at once, then the body stalls until the signal aborts. Fresh per test. */
+const stalledBody = () =>
+  vi.fn(async (_url: string, init?: RequestInit) => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"chess_rapid":'));
+        init?.signal?.addEventListener("abort", () => controller.error(init.signal!.reason));
+      },
+    });
+    return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
+  });
 
 describe("fetchChessStats", () => {
   it("returns Rapid rating and games (wins + losses + draws)", async () => {
@@ -61,7 +77,11 @@ describe("fetchChessStats", () => {
   });
 
   it("tolerates unknown keys and a missing draw count", async () => {
-    const body = { ...REAL, brand_new_mode: { x: 1 }, chess_rapid: { ...REAL.chess_rapid, record: { win: 3, loss: 2 }, extra: true } };
+    const body = {
+      ...REAL,
+      brand_new_mode: { x: 1 },
+      chess_rapid: { ...REAL.chess_rapid, record: { win: 3, loss: 2 }, extra: true },
+    };
     const r = await fetchChessStats(json(body), { now });
     expect(r).toMatchObject({ ok: true, rapid: { rating: 1137, games: 5 } });
   });
@@ -72,7 +92,10 @@ describe("fetchChessStats", () => {
   });
 
   it.each([
-    ["rating is a string", { chess_rapid: { last: { rating: "1137" }, record: { win: 1, loss: 1, draw: 0 } } }],
+    [
+      "rating is a string",
+      { chess_rapid: { last: { rating: "1137" }, record: { win: 1, loss: 1, draw: 0 } } },
+    ],
     ["record missing", { chess_rapid: { last: { rating: 1137 } } }],
     ["negative wins", { chess_rapid: { last: { rating: 1137 }, record: { win: -1, loss: 1, draw: 0 } } }],
     ["body is an array", []],
@@ -87,7 +110,10 @@ describe("fetchChessStats", () => {
   });
 
   it.each([404, 429, 500, 503])("HTTP %i → http", async (status) => {
-    expect(await fetchChessStats(json({ code: 0, message: "nope" }, status))).toEqual({ ok: false, kind: "http" });
+    expect(await fetchChessStats(json({ code: 0, message: "nope" }, status))).toEqual({
+      ok: false,
+      kind: "http",
+    });
   });
 
   it("network error → network", async () => {
@@ -99,8 +125,22 @@ describe("fetchChessStats", () => {
 
   it("slow upstream → timeout (and does not wait past the limit)", async () => {
     const started = Date.now();
-    expect(await fetchChessStats(hanging, { timeoutMs: 30 })).toEqual({ ok: false, kind: "timeout" });
+    expect(await fetchChessStats(hanging(), { timeoutMs: 30 })).toEqual({ ok: false, kind: "timeout" });
     expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("body stalls after the headers → timeout (the limit covers the body too)", async () => {
+    const started = Date.now();
+    expect(await fetchChessStats(stalledBody(), { timeoutMs: 30 })).toEqual({ ok: false, kind: "timeout" });
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("non-OK: the unread error body is cancelled", async () => {
+    const cancel = vi.fn();
+    const body = new ReadableStream({ cancel });
+    const f = vi.fn(async () => new Response(body, { status: 503 }));
+    expect(await fetchChessStats(f)).toEqual({ ok: false, kind: "http" });
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 
   it("uses a 3 s timeout by default", async () => {
@@ -125,14 +165,17 @@ describe("loadChessRapid (live → stale → empty)", () => {
       fetchedAt: T0.toISOString(),
       checkedAt: T0.toISOString(),
     });
-    expect(await store.get("chesscom:rapid")).toEqual({ value: { rating: 1137, games: 4862 }, fetchedAt: T0.toISOString() });
+    expect(await store.get("chesscom")).toEqual({
+      value: { rating: 1137, games: 4862 },
+      fetchedAt: T0.toISOString(),
+    });
   });
 
   it("stale: upstream fails after a good read → last good value with its time", async () => {
     const store = memoryStore();
     await loadChessRapid({ fetchImpl: json(REAL), store, now, log: quiet });
     const later = () => new Date(T0.getTime() + 3 * 3600_000);
-    for (const fetchImpl of [json({}, 500), json({}, 404), json({ nope: 1 }), hanging]) {
+    for (const fetchImpl of [json({}, 500), json({}, 404), json({ nope: 1 }), hanging()]) {
       const r = await loadChessRapid({ fetchImpl, store, now: later, timeoutMs: 20, log: quiet });
       expect(r).toMatchObject({
         state: "stale",
@@ -149,7 +192,10 @@ describe("loadChessRapid (live → stale → empty)", () => {
   });
 
   it("empty: a corrupt snapshot row is ignored, not shown", async () => {
-    const store: SnapshotStore = { get: async () => ({ value: { rating: "high" }, fetchedAt: "yesterday" }), put: async () => {} };
+    const store: SnapshotStore = {
+      get: async () => ({ value: { rating: "high" }, fetchedAt: "yesterday" }),
+      put: async () => {},
+    };
     const r = await loadChessRapid({ fetchImpl: json({}, 503), store, now, log: quiet });
     expect(r.state).toBe("empty");
   });
@@ -163,8 +209,51 @@ describe("loadChessRapid (live → stale → empty)", () => {
         throw new Error("db down");
       },
     };
-    expect((await loadChessRapid({ fetchImpl: json(REAL), store: broken, now, log: quiet })).state).toBe("live");
-    expect((await loadChessRapid({ fetchImpl: json({}, 500), store: broken, now, log: quiet })).state).toBe("empty");
+    expect((await loadChessRapid({ fetchImpl: json(REAL), store: broken, now, log: quiet })).state).toBe(
+      "live",
+    );
+    expect((await loadChessRapid({ fetchImpl: json({}, 500), store: broken, now, log: quiet })).state).toBe(
+      "empty",
+    );
+  });
+
+  it("stale even when recording the failure throws (fail and get run independently)", async () => {
+    const inner = memoryStore();
+    await loadChessRapid({ fetchImpl: json(REAL), store: inner, now, log: quiet });
+    const log = vi.fn();
+    const store: SnapshotStore = {
+      get: inner.get,
+      put: inner.put,
+      fail: async () => {
+        throw new Error("db write down");
+      },
+    };
+    const r = await loadChessRapid({ fetchImpl: json({}, 500), store, now, log });
+    expect(r).toMatchObject({ state: "stale", value: { rating: 1137, games: 4862 } });
+    expect(log.mock.calls.map((c) => String(c[0])).join("\n")).toContain("could not record the failed check");
+  });
+
+  it("fail and get start together, not one after the other", async () => {
+    let failPending = false;
+    let getStartedWhileFailPending = false;
+    const store: SnapshotStore = {
+      get: async () => {
+        getStartedWhileFailPending = failPending;
+        return null;
+      },
+      put: async () => {},
+      fail: () => {
+        failPending = true;
+        return new Promise<void>((resolve) =>
+          setTimeout(() => {
+            failPending = false;
+            resolve();
+          }, 20),
+        );
+      },
+    };
+    await loadChessRapid({ fetchImpl: json({}, 500), store, now, log: quiet });
+    expect(getStartedWhileFailPending).toBe(true);
   });
 
   it("logs the failure kind but never the value", async () => {

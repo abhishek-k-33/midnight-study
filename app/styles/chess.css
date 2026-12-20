@@ -283,10 +283,12 @@
       6px 8px 0 rgb(7 11 22 / 0.4);
     rotate: -1.5deg;
   }
+  /* The narrow camera sheet (196px) may push "Chess.com" down a line. Each part
+     stays whole (nowrap) and carries a leading "·" in an 18px box; the inner row
+     is pulled 18px left and the head clips it, so the dot of whichever part starts
+     a line (the first one always, the second when wrapped) is hidden: no dangling dot. */
   .scoresheet__head {
-    display: flex;
-    flex-wrap: wrap; /* the narrow camera sheet (196px) may push "Chess.com" down a line */
-    gap: 2px 6px;
+    overflow: hidden;
     padding-bottom: 8px;
     border-bottom: 1.5px solid var(--color-ink-900);
     font-family: var(--font-mono);
@@ -294,6 +296,21 @@
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+  .scoresheet__head-in {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    margin-left: -18px;
+  }
+  .scoresheet__head-in > span {
+    white-space: nowrap;
+  }
+  .scoresheet__head-in > span::before {
+    content: "·" / "";
+    display: inline-block;
+    width: 18px;
+    text-align: center;
   }
   .scoresheet__rating {
     display: flex;
@@ -309,7 +326,7 @@
     color: var(--color-ink-500);
   }
   .scoresheet__rating dd {
-    min-height: 28px;
+    height: 28px; /* fixed: loading, live, stale and empty rows are the same height */
     font-family: var(--font-display);
     font-size: 28px;
     font-weight: 700;
@@ -343,6 +360,10 @@
     width: 64px;
     height: 24px;
     margin-top: 0;
+    /* Its no-break space sits on a 28px line like the live number, so both
+       baselines match and the row does not move when the value arrives. */
+    line-height: 28px;
+    color: transparent;
   }
   .scoresheet__rows {
     margin-top: 10px;

@@ -14,7 +14,7 @@ This folder holds everything the site's database needs:
 |---|---|---|
 | `contact_message` | Each message sent through the contact form: name, email, message, whether the email went out, and when you read it. Spam older than 30 days is deleted every night; real messages are kept. | Only you (the admin) and the server. Visitors can never read it. |
 | `contact_attempt` | A tiny log of "someone sent the form" with a scrambled IP, used to stop floods (max 5 per person and 30 overall per 10 minutes). Rows older than 1 day are deleted every night. | Only the server. |
-| `live_snapshot` | The last good answer from Chess.com (your rating, last game). If Chess.com is down, the site shows this with "LAST SEEN 3H AGO". | Only the server. It reads it and puts the numbers in the page. |
+| `live_snapshot` | The last good answer from Chess.com (your Rapid rating and games count). If Chess.com is down, the site shows this with "LAST SEEN 3H AGO". | Only the server. It reads it and puts the numbers in the page. |
 | `reading` | The one book you are reading now: title, author, page, total pages, a short note (240 characters max, same as `readingSchema`) and an optional ISBN for the cover. Only one row can ever exist. | The server reads it for the page. Only you can change it (from `/admin`). Nobody can delete it. |
 | `private.admin` | Your GitHub user id. This is how the database knows you are the admin. | Nobody through the website. Only you, in the Supabase SQL editor. |
 
@@ -107,6 +107,14 @@ select cron.schedule('cron-history-cleanup', '0 4 * * *',
 
 Put these in Vercel (**Project → Settings → Environment Variables**) and in a
 local `.env.local` that is **never committed**. Values below are fake.
+
+> **Builds write to the database.** When `SUPABASE_URL` and
+> `SUPABASE_SERVICE_ROLE_KEY` are set, every `next build` (and every background
+> refresh) fetches Chess.com and writes `live_snapshot`. So in Vercel, set the
+> two `SUPABASE_*` vars for **Production only**, or give Preview deployments a
+> separate Supabase project. A local `next build` with a `.env.local` that
+> points at the real project writes to it too: leave them empty locally, or
+> use a separate project.
 
 | Name | Where to find it | Secret? |
 |---|---|---|

@@ -1,5 +1,7 @@
 import "server-only";
 import { z } from "zod";
+import { dbConfigured } from "@/lib/db/rest";
+import { liveSnapshotStore } from "@/lib/db/snapshot-store";
 import { memoryStore, withSnapshot, type Fetched, type LiveValue, type SnapshotStore } from "./snapshot";
 
 /**
@@ -59,7 +61,11 @@ export async function fetchChessStats(
       signal,
       headers: { accept: "application/json", "user-agent": USER_AGENT },
     });
-    if (!res.ok) return { ok: false, kind: "http" };
+    if (!res.ok) {
+      // Free the connection: the error body is never read.
+      res.body?.cancel().catch(() => {});
+      return { ok: false, kind: "http" };
+    }
     try {
       body = await res.json();
     } catch (err) {
@@ -89,9 +95,17 @@ function isTimeout(err: unknown, signal: AbortSignal): boolean {
 
 export type ChessLive = LiveValue<Rapid>;
 
-/** Until the Supabase `live_snapshot` store lands (see SnapshotStore). */
-const defaultStore = memoryStore();
-export const CHESS_SNAPSHOT_KEY = "chesscom:rapid";
+/**
+ * Supabase `live_snapshot` when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are
+ * set, else per-process memory. Chosen once, on first use.
+ */
+let defaultStore: SnapshotStore | undefined;
+function getDefaultStore(): SnapshotStore {
+  defaultStore ??= dbConfigured() ? liveSnapshotStore() : memoryStore();
+  return defaultStore;
+}
+/** The live_snapshot row key; must match its check `^[a-z0-9_-]{1,40}$`. */
+export const CHESS_SNAPSHOT_KEY = "chesscom";
 
 /**
  * Live → stale → empty for the scoresheet. Uncached: the cached accessor is
@@ -109,7 +123,7 @@ export async function loadChessRapid(
   return withSnapshot<Rapid>({
     key: CHESS_SNAPSHOT_KEY,
     value: rapidSchema,
-    store: deps.store ?? defaultStore,
+    store: deps.store ?? getDefaultStore(),
     now: deps.now,
     log: deps.log,
     fetch: async (): Promise<Fetched<Rapid>> => {
