@@ -762,6 +762,28 @@ html.lenis body {
     .scene__title {
       font-size: clamp(32px, 2.75vw, 41px);
     }
+    /* Contact, the last scene: its panel scrolls as normal content (nothing
+       after it to hand over to), so an open form taller than the window still
+       reaches Send. The panel keeps its width: the shot (world.ts) is unchanged.
+       Pinned to the top (not centred), so opening the letter or sending it only
+       grows the panel downward instead of shifting it. The section is just tall
+       enough for the page to scroll to its top (where the camera lands: buildLegs
+       ends the last leg at the section top) with the footer (~113px) below it;
+       a taller panel makes it longer, 96px below the panel. */
+    .scene--contact {
+      height: auto;
+      min-height: calc(100svh - 104px);
+    }
+    .scene--contact .scene__hold {
+      position: relative;
+      height: auto;
+      min-height: calc(100svh - 104px);
+      align-items: flex-start;
+      padding: 0 0 96px;
+    }
+    .scene--contact .scene__hold > .scene__panel {
+      margin-top: clamp(96px, 20vh, 280px);
+    }
     /* statement: the paper sheet on the left, Mero awake beside it (world.ts) */
     .scene--statement .scene__hold {
       padding: 74px 0 16px;

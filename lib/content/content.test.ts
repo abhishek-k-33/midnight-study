@@ -47,7 +47,7 @@ describe("real content in content/", () => {
   });
 
   it("never ships a made-up email address", () => {
-    expect(site.email).toBe("hello@example.com");
+    expect(site.email).toBe("abhishekonwork33@gmail.com");
   });
 
   it("the board holds the four real projects, in game order", () => {

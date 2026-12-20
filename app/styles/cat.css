@@ -287,10 +287,6 @@
       --blink-a: cat-blink-a-72;
       --blink-b: cat-blink-b-72;
     }
-    .scene-cat--contact {
-      --blink-a: cat-blink-a-66;
-      --blink-b: cat-blink-b-66;
-    }
     .room[data-tab-hidden] .scene-cat__pose {
       animation-play-state: paused;
     }
@@ -381,26 +377,6 @@
     opacity: 1;
   }
   4.17%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes cat-blink-a-66 {
-  0%,
-  4.54% {
-    opacity: 0;
-  }
-  4.55%,
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes cat-blink-b-66 {
-  0%,
-  4.54% {
-    opacity: 1;
-  }
-  4.55%,
   100% {
     opacity: 0;
   }

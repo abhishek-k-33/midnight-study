@@ -54,6 +54,7 @@ export const ArrowUp = make("ArrowUp", [
   ["path", { d: "m5 12 7-7 7 7" }],
   ["path", { d: "M12 19V5" }],
 ]);
+export const ChevronDown = make("ChevronDown", [["path", { d: "m6 9 6 6 6-6" }]]);
 export const ArrowUpRight = make("ArrowUpRight", [
   ["path", { d: "M7 7h10v10" }],
   ["path", { d: "M7 17 17 7" }],

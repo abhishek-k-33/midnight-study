@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  boxOut,
   catBox,
   catShown,
   catWindows,
@@ -12,7 +13,7 @@ import {
   visibleBox,
   type Box,
 } from "./cats";
-import { buildLegs, SCENES, sceneUnit, type SceneId } from "./world";
+import { buildLegs, defaultFree, GAP, SCENES, sceneDef, sceneUnit, sceneView, type SceneId } from "./world";
 
 const timeline = (vw: number, vh: number) => {
   const heights = SCENES.map((s, i) => s.len * (i === 0 ? vh : sceneUnit(vw, vh)));
@@ -73,8 +74,8 @@ describe("cat places (SPEC §2)", () => {
     expect(sourceBox(happy).y + sourceBox(happy).h).toBeGreaterThan(p.clip!);
   });
 
-  it("only grounded places: Projects, About (and Contact, data only for step 8); no Skills cat", () => {
-    expect(Object.keys(PLACES).sort()).toEqual(["about", "contact", "work"]);
+  it("only grounded places: Projects and About; no Skills cat, no Contact cat (dropped in step 8)", () => {
+    expect(Object.keys(PLACES).sort()).toEqual(["about", "work"]);
   });
 
   it("the pet area is inside the cat's box, on her visible body", () => {
@@ -115,10 +116,10 @@ describe("hand-off between places (SPEC §3.3)", () => {
     [2560, 1440],
   ] as const;
   // as RoomMotion: a place's own cat in Projects and About, else the hero cat
-  // at the keyboard (the hero, Statement, How I work, Skills, Contact until step 8)
+  // at the keyboard (the hero, Statement, How I work, Skills, Contact)
   const cats = () =>
     SCENES.map((s) => {
-      const p = Object.values(PLACES).find((q) => q.scene === s.id && q.id !== "contact");
+      const p = Object.values(PLACES).find((q) => q.scene === s.id);
       return p ? { key: p.id, box: visibleBox(p) } : { key: "hero", box: HERO_CAT_BOX };
     });
 
@@ -145,6 +146,50 @@ describe("hand-off between places (SPEC §3.3)", () => {
       // Skills has no place-cat: the hero cat's window, as before step 9
       expect(catShown(win, "about", legs[idx("skills")].y1 + 1)).toBe(false);
       expect(catShown(win, "hero", legs[idx("skills")].y1 + 1)).toBe(true);
+      // Contact has no place-cat either: the hero cat's window (out of shot there)
       expect(catShown(win, "hero", legs[idx("contact")].y1 + 1)).toBe(true);
     });
+});
+
+describe("Contact shot: the sill and the envelope (step 8, design/m8/ARCHITECTURE.md)", () => {
+  // every camera size checked when the shot was chosen (camera needs ≥ 1024 × 640)
+  const SIZES = [
+    [1024, 640],
+    [1024, 768],
+    [1280, 720],
+    [1280, 800],
+    [1280, 1024],
+    [1366, 768],
+    [1440, 900],
+    [1536, 864],
+    [1680, 1050],
+    [1920, 1080],
+    [1920, 1200],
+    [2560, 1440],
+  ] as const;
+  /** the envelope on the sill (WorldArt Envelope, rotated and scaled): left / right edge, sill line */
+  const ENVELOPE = { l: 2060, r: 2130 };
+  const SILL = 694;
+
+  for (const [vw, vh] of SIZES)
+    it(`${vw}×${vh}: sill ≥ 200px down, the hero cat wholly out of shot, the envelope clear of the panel`, () => {
+      const f = defaultFree("right", vw, vh);
+      const v = sceneView(sceneDef("contact"), vw, vh, f);
+      const y = (wy: number) => wy * v.S + v.ty;
+      const x = (wx: number) => wx * v.S + v.tx;
+      expect(y(SILL)).toBeGreaterThanOrEqual(200);
+      expect(y(SILL)).toBeLessThanOrEqual(vh);
+      // no hero cat peeking in at an edge (a margin of 40px, boxOut's default)
+      expect(boxOut(HERO_CAT_BOX, v, vw, vh)).toBe(true);
+      // the envelope stays on screen, left of the panel's gap
+      expect(x(ENVELOPE.l)).toBeGreaterThanOrEqual(0);
+      expect(x(ENVELOPE.r)).toBeLessThanOrEqual(f.r - GAP);
+    });
+
+  it("stack: the vignette crop is the sill corner", () => {
+    const crop = sceneDef("contact").crop!;
+    expect(crop).toEqual([1830, 600, 400, 360]);
+    expect(SILL).toBeGreaterThan(crop[1]);
+    expect(SILL).toBeLessThan(crop[1] + crop[3]);
+  });
 });

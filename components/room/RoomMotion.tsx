@@ -25,7 +25,6 @@ import {
   SCENES,
   SCREEN_SEAT,
   SHELF_SEAT,
-  sceneUnit,
   settle,
   smooth,
   TABLE_SEAT,
@@ -777,7 +776,10 @@ export function RoomMotion() {
     /* Keyboard (§8.3): focus entering a scene moves the camera to it. */
     const settledRange = (i: number): [number, number] => {
       if (i === 0) return [tops[0], tops[0] + 0.5 * Math.max(0, heroLen - vh)];
-      return [legs[i].y1 - 2, (legs[i + 1]?.y0 ?? tops[i] + (SCENES[i].len - 1) * sceneUnit(vw, vh)) + 2];
+      // the last scene (Contact) scrolls as normal content to the page's end:
+      // all of it is settled, so tabbing down its form never pulls back to its top
+      if (!legs[i + 1]) return [legs[i].y1 - 2, document.documentElement.scrollHeight - vh + 2];
+      return [legs[i].y1 - 2, legs[i + 1].y0 + 2];
     };
     const onFocusIn = (e: FocusEvent) => {
       const el = (e.target as Element | null)?.closest<HTMLElement>("[data-scene]");
