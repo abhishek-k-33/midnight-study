@@ -1,18 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import { fontVariables } from "./fonts";
 import { SITE_URL } from "@/lib/site-url";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME, shareDefaults } from "@/lib/seo";
 import "./globals.css";
 
+/**
+ * Site-wide metadata. No canonical / og:url here: those are per page
+ * (lib/seo.ts pageMetadata), or every child (404, /admin) would inherit "/".
+ * The share image comes from app/opengraph-image.tsx (inherited by child routes).
+ */
 export const metadata: Metadata = {
-  // absolute canonical / og:url only where the real origin is known (lib/site-url.ts)
+  // relative canonicals, og:url and image URLs resolve against it (lib/site-url.ts)
   metadataBase: SITE_URL,
   title: {
-    default: "Abhishek Kushwah — Full-stack developer, design-first",
+    default: DEFAULT_TITLE,
     template: "%s · Abhishek Kushwah",
   },
-  description:
-    "Portfolio of Abhishek Kushwah, a design-first full-stack developer. I listen first, design what you need, build it end to end with React, Next.js and Postgres, and ship it.",
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
   authors: [{ name: "Abhishek Kushwah", url: "https://github.com/abhishek-k-33" }],
+  creator: "Abhishek Kushwah",
+  ...shareDefaults(),
 };
 
 export const viewport: Viewport = {

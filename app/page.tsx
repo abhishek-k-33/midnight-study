@@ -4,6 +4,10 @@ import { MotionProvider } from "@/components/motion/MotionProvider";
 import { Room } from "@/components/room/Room";
 import { getContent } from "@/lib/content";
 import { getReading } from "@/lib/db/reading";
+import { pageMetadata } from "@/lib/seo";
+
+/** The default title and description (root layout), plus this page's canonical URL. */
+export const metadata = pageMetadata({ path: "/" });
 
 /**
  * Home: the room (DESIGN.md §4.4) — one world, seven scenes, camera on desktop,
