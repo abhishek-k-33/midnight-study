@@ -13,6 +13,7 @@ import { PrincipleCard } from "@/components/content/PrincipleCard";
 import { Statement } from "@/components/content/Statement";
 import { TwoTone } from "@/components/content/TwoTone";
 import { publicFileKB } from "@/lib/content/resume";
+import { pageMetadata } from "@/lib/seo";
 import { getReading } from "@/lib/db/reading";
 import { howNotes, howPrinciples, howSteps, type HowStep } from "@/content/how-i-work";
 import {
@@ -25,11 +26,12 @@ import {
   type Project,
 } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/quick",
   title: "Quick view",
   description:
     "The quick version of Abhishek Kushwah's portfolio: projects, about, skills and contact on one plain, fast page.",
-};
+});
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const projectId = (p: Project) => `q-project-${p.meta.slug}`;
