@@ -119,3 +119,103 @@ describe("sendContact (the Server Action)", () => {
     expect(console.error).toHaveBeenCalledWith("[contact] unexpected error:", "boom");
   });
 });
+
+describe("sendContact with the database (step 7)", () => {
+  const SB = "https://abcd1234.supabase.co";
+  type Routes = { rate?: number | boolean; insert?: number; patch?: number; resend?: number };
+  /** One fake fetch for Supabase + Resend; records every call. */
+  const net = (r: Routes = {}) => {
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === `${SB}/rest/v1/rpc/contact_rate_hit`)
+        return typeof r.rate === "number"
+          ? new Response(null, { status: r.rate })
+          : new Response(JSON.stringify(r.rate ?? true), { status: 200 });
+      if (url === `${SB}/rest/v1/contact_message` && init?.method === "POST")
+        return new Response(null, { status: r.insert ?? 201 });
+      if (url.startsWith(`${SB}/rest/v1/contact_message?`) && init?.method === "PATCH")
+        return new Response(null, { status: r.patch ?? 204 });
+      if (url === "https://api.resend.com/emails") {
+        const s = r.resend ?? 200;
+        return new Response(JSON.stringify(s === 200 ? { id: "em_1" } : { message: "x" }), { status: s });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    });
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+  const urls = (f: ReturnType<typeof net>) =>
+    f.mock.calls.map(([u, i]) => `${(i as RequestInit | undefined)?.method ?? "GET"} ${String(u).split("?")[0]}`);
+  const configure = (salt = "test-salt-not-real") => {
+    vi.stubEnv("SUPABASE_URL", SB);
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_TEST_ONLY");
+    vi.stubEnv("CONTACT_HASH_SALT", salt);
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+  };
+
+  it("configured + live: rate RPC → insert → Resend → mark sent; raw IP never sent to the DB", async () => {
+    configure();
+    mocks.headers = new Headers({ "x-vercel-forwarded-for": "192.0.2.44", "user-agent": "UA/1" });
+    const f = net();
+    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
+    expect(urls(f)).toEqual([
+      `POST ${SB}/rest/v1/rpc/contact_rate_hit`,
+      `POST ${SB}/rest/v1/contact_message`,
+      "POST https://api.resend.com/emails",
+      `PATCH ${SB}/rest/v1/contact_message`,
+    ]);
+    const insert = JSON.parse(f.mock.calls[1][1]!.body as string);
+    expect(insert).toMatchObject({ status: "received", user_agent: "UA/1", name: "Ada" });
+    for (const [u, i] of f.mock.calls.filter(([u]) => String(u).startsWith(SB)))
+      expect(String(u) + String(i?.body) + JSON.stringify(i?.headers)).not.toContain("192.0.2.44");
+  });
+
+  it("saved but the email failed → sent (saved means success), marked failed", async () => {
+    configure();
+    const f = net({ resend: 500 });
+    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
+    expect(JSON.parse(f.mock.calls.at(-1)![1]!.body as string)).toEqual({ status: "failed", error_kind: "upstream" });
+  });
+
+  it("not saved and the email failed → error/failed, as before", async () => {
+    configure();
+    net({ insert: 500, resend: 500 });
+    expect(await sendContact(INITIAL_STATE, fd())).toMatchObject({ status: "error", reason: "failed" });
+  });
+
+  it("the DB rate limit says no → error/limited, nothing saved or sent", async () => {
+    configure();
+    const f = net({ rate: false });
+    expect(await sendContact(INITIAL_STATE, fd())).toMatchObject({ status: "error", reason: "limited" });
+    expect(urls(f)).toEqual([`POST ${SB}/rest/v1/rpc/contact_rate_hit`]);
+  });
+
+  it("the DB rate limit is down → the memory limiter lets a real person through", async () => {
+    configure();
+    net({ rate: 503 });
+    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
+  });
+
+  it("unconfigured production + DB: the message is saved, so the visitor sees sent", async () => {
+    configure();
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("VERCEL_ENV", "production");
+    const f = net();
+    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
+    expect(urls(f)).not.toContain("POST https://api.resend.com/emails");
+  });
+
+  it("no CONTACT_HASH_SALT → no database at all (step-8 behaviour)", async () => {
+    configure("");
+    const f = net();
+    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
+    expect(urls(f)).toEqual(["POST https://api.resend.com/emails"]);
+  });
+
+  it("pretend mode never touches the database", async () => {
+    configure();
+    vi.stubEnv("RESEND_API_KEY", "");
+    const f = net();
+    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", dev: true, n: 1 });
+    expect(f).not.toHaveBeenCalled();
+  });
+});

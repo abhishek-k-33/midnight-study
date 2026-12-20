@@ -246,13 +246,20 @@ Step 7:
 
 The UI, schema and tests do not change.
 
+**Done in step 7** (`lib/db/contact-store.ts`, `lib/db/rate-limiter.ts`, wired in `action.ts`):
+- On only with `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` + `CONTACT_HASH_SALT`, and only in `live` / `unconfigured` mode (pretend never writes the DB). Otherwise exactly the step-8 behaviour.
+- `contactStore({ ip, userAgent }, { salt })` is made per request, so the interface above is unchanged. `ip_hash` = HMAC-SHA256(key = salt, data = ip), hex; no salt → no DB for contact. The row id is a `randomUUID()` made in the app (insert with `return=minimal`, nothing read back). `user_agent` is cut to 512 code points.
+- `markDelivered` sets `sent` + `resend_id` or `failed` + `error_kind`; a row stored as `spam` (fast fill, still emailed) keeps `spam`.
+- `dbLimiter` calls `contact_rate_hit` (5 per IP, 30 overall, 10 min). Any DB failure → the per-instance memory limiter decides (never block people because the DB is down).
+- Unconfigured production (no Resend key) + DB: the message is saved, so the visitor sees "sent".
+
 **Data model for the database expert:**
 - `contact_message` (RLS on, no public access):
   - `id uuid pk`, `created_at timestamptz default now()`
   - `name text`, `email text`, `message text` (checks matching `LIMITS`)
   - `status text check in ('received','sent','failed','spam')`
   - `resend_id text null`, `error_kind text null`
-  - `ip_hash text` (sha256(ip + `CONTACT_HASH_SALT`); never store the raw IP)
+  - `ip_hash text` (HMAC-SHA256, key `CONTACT_HASH_SALT`; never store the raw IP)
   - `user_agent text null`, `read_at timestamptz null` (for the admin view)
 - `contact_attempt`: `ip_hash text`, `created_at timestamptz`, index `(ip_hash, created_at)`. Rows older than 1 day are purged.
 - Admin (`/admin`, GitHub login): a list of `contact_message` ordered by date, newest first, with a mark-read action.

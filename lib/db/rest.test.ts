@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DB_TIMEOUT_MS, dbConfigured, dbRpc, dbSelect, dbUpsert } from "./rest";
+import { DB_TIMEOUT_MS, dbConfigured, dbInsert, dbRpc, dbSelect, dbUpdate, dbUpsert } from "./rest";
 
 const SECRET = "sb_secret_TEST_ONLY_not_a_real_key";
 const JWT_KEY = "eyJhbGciOiJIUzI1NiJ9.TEST.ONLY";
@@ -287,6 +287,56 @@ describe("dbRpc", () => {
   it("refuses an odd function name", async () => {
     const f = reply(true);
     expect(await dbRpc("../reading", {}, { env, fetchImpl: f })).toEqual({ ok: false, kind: "config" });
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("dbInsert", () => {
+  it("POSTs one row to /<table> with Prefer return=minimal (no merge)", async () => {
+    const f = reply(undefined, 201);
+    expect(await dbInsert("contact_message", { id: "x", name: "A" }, { env, fetchImpl: f })).toEqual({
+      ok: true,
+      data: undefined,
+    });
+    const [url, init] = call(f);
+    expect(url).toBe("https://abcd1234.supabase.co/rest/v1/contact_message");
+    expect(init.method).toBe("POST");
+    expect(headersOf(init).prefer).toBe("return=minimal");
+    expect(JSON.parse(init.body as string)).toEqual({ id: "x", name: "A" });
+  });
+
+  it("refuses odd names / empty rows without fetching; 409 → http", async () => {
+    const f = reply(undefined, 409);
+    expect(await dbInsert("contact_message", {}, { env, fetchImpl: f })).toEqual({ ok: false, kind: "config" });
+    expect(await dbInsert("bad;table", { a: 1 }, { env, fetchImpl: f })).toEqual({ ok: false, kind: "config" });
+    expect(f).not.toHaveBeenCalled();
+    expect(await dbInsert("t", { a: 1 }, { env, fetchImpl: f })).toEqual({ ok: false, kind: "http", status: 409 });
+  });
+});
+
+describe("dbUpdate", () => {
+  it("PATCHes with encoded eq filters and Prefer return=minimal", async () => {
+    const f = reply(undefined, 204);
+    const r = await dbUpdate("contact_message", { status: "sent" }, { eq: { id: "a&b=c" } }, { env, fetchImpl: f });
+    expect(r).toEqual({ ok: true, data: undefined });
+    const [url, init] = call(f);
+    const u = new URL(url);
+    expect(u.pathname).toBe("/rest/v1/contact_message");
+    expect(u.searchParams.get("id")).toBe("eq.a&b=c");
+    expect([...u.searchParams.keys()]).toEqual(["id"]);
+    expect(init.method).toBe("PATCH");
+    expect(headersOf(init).prefer).toBe("return=minimal");
+    expect(JSON.parse(init.body as string)).toEqual({ status: "sent" });
+  });
+
+  it("refuses no filter (never updates a whole table), no values or odd names", async () => {
+    const f = reply(undefined, 204);
+    expect(await dbUpdate("t", { a: 1 }, { eq: {} }, { env, fetchImpl: f })).toEqual({ ok: false, kind: "config" });
+    expect(await dbUpdate("t", {}, { eq: { id: 1 } }, { env, fetchImpl: f })).toEqual({ ok: false, kind: "config" });
+    expect(await dbUpdate("t", { "a b": 1 }, { eq: { id: 1 } }, { env, fetchImpl: f })).toEqual({
+      ok: false,
+      kind: "config",
+    });
     expect(f).not.toHaveBeenCalled();
   });
 });

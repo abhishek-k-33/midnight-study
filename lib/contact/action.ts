@@ -1,6 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
+import { contactDbConfig, contactStore } from "@/lib/db/contact-store";
+import { dbLimiter } from "@/lib/db/rate-limiter";
 import { contactConfig } from "./config";
 import { pretendDeliverer, resendDeliverer } from "./deliver";
 import { clientIp } from "./ip";
@@ -28,7 +30,8 @@ let pretend: ReturnType<typeof pretendDeliverer> | undefined;
 export async function sendContact(prev: ContactState, formData: FormData): Promise<ContactState> {
   const n = (prev?.n ?? 0) + 1;
   try {
-    const ip = clientIp(await headers());
+    const h = await headers();
+    const ip = clientIp(h);
     const cfg = contactConfig();
     const deliverer =
       cfg.mode === "live"
@@ -36,8 +39,19 @@ export async function sendContact(prev: ContactState, formData: FormData): Promi
         : cfg.mode === "pretend"
           ? (pretend ??= pretendDeliverer({ full: process.env.NODE_ENV === "development" }))
           : null;
-    const limiter = cfg.mode === "live" ? liveLimiter : pretendLimiter;
-    return await processContact(formData, { ip, n }, { limiter, deliverer, mode: cfg.mode });
+    // Step 7: with SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + CONTACT_HASH_SALT,
+    // live and unconfigured modes save every message (saved means success,
+    // even if the email fails) and use the database rate limit, which falls
+    // back to liveLimiter when the database is down. Pretend mode (local,
+    // previews) never touches the database. Without that config: step 8 as is.
+    const db = cfg.mode === "pretend" ? null : contactDbConfig();
+    const limiter = db
+      ? dbLimiter({ salt: db.salt, fallback: liveLimiter })
+      : cfg.mode === "live"
+        ? liveLimiter
+        : pretendLimiter;
+    const store = db ? contactStore({ ip, userAgent: h.get("user-agent") }, { salt: db.salt }) : undefined;
+    return await processContact(formData, { ip, n }, { limiter, deliverer, store, mode: cfg.mode });
   } catch (e) {
     console.error("[contact] unexpected error:", (e as Error)?.message ?? e);
     return { status: "error", reason: "failed", values: echo(readValues(formData)), n };

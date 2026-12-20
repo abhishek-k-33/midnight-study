@@ -72,7 +72,7 @@ function badIdent(...names: string[]): boolean {
 
 async function call<T>(
   path: string,
-  init: { method: "GET" | "POST"; headers?: Record<string, string>; body?: unknown; expectBody: boolean },
+  init: { method: "GET" | "POST" | "PATCH"; headers?: Record<string, string>; body?: unknown; expectBody: boolean },
   deps: DbDeps,
 ): Promise<DbResult<T>> {
   const cfg = readConfig(deps.env);
@@ -185,4 +185,50 @@ export async function dbRpc(
 ): Promise<DbResult<unknown>> {
   if (badIdent(fn, ...Object.keys(args))) return { ok: false, kind: "config" };
   return call<unknown>(`/rpc/${fn}`, { method: "POST", body: args, expectBody: true }, deps);
+}
+
+/**
+ * Plain insert: `POST /rest/v1/<table>` with `Prefer: return=minimal`. A
+ * duplicate key is an error (HTTP 409), never a merge. Callers that need the
+ * new row's id generate it themselves (e.g. `crypto.randomUUID()`), so no
+ * row is ever read back.
+ */
+export async function dbInsert(
+  table: string,
+  row: Record<string, unknown>,
+  deps: DbDeps = {},
+): Promise<DbResult<void>> {
+  const cols = Object.keys(row);
+  if (cols.length === 0 || badIdent(table, ...cols)) return { ok: false, kind: "config" };
+  return call<void>(
+    `/${table}`,
+    { method: "POST", headers: { prefer: "return=minimal" }, body: row, expectBody: false },
+    deps,
+  );
+}
+
+/**
+ * Update matching rows: `PATCH /rest/v1/<table>?col=eq.value` with
+ * `Prefer: return=minimal`. At least one `eq` filter is required, so a
+ * missing filter can never update the whole table. A filter that matches no
+ * row is still `ok` (PostgREST answers 204 either way).
+ */
+export async function dbUpdate(
+  table: string,
+  values: Record<string, unknown>,
+  opts: { eq: Record<string, string | number> },
+  deps: DbDeps = {},
+): Promise<DbResult<void>> {
+  const cols = Object.keys(values);
+  const eq = Object.entries(opts.eq);
+  if (cols.length === 0 || eq.length === 0 || badIdent(table, ...cols, ...eq.map(([c]) => c))) {
+    return { ok: false, kind: "config" };
+  }
+  const q = new URLSearchParams();
+  for (const [col, value] of eq) q.append(col, `eq.${value}`);
+  return call<void>(
+    `/${table}?${q}`,
+    { method: "PATCH", headers: { prefer: "return=minimal" }, body: values, expectBody: false },
+    deps,
+  );
 }

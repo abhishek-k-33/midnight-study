@@ -131,6 +131,19 @@ local `.env.local` that is **never committed**. Values below are fake.
 - **Save a message:** insert into `contact_message` with the service key
   (status `received`, or `spam` for honeypot/timing hits), then after Resend
   answers, update `status` to `sent` + `resend_id`, or `failed` + `error_kind`.
+  A `spam` row that was still emailed (a very fast fill) keeps `spam` and only
+  gets `resend_id` / `error_kind`.
+
+**Where this lives in the app:** `lib/db/contact-store.ts` (save + mark
+delivered) and `lib/db/rate-limiter.ts` (the `contact_rate_hit` call), wired in
+`lib/contact/action.ts`. They switch on only when `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY` **and** `CONTACT_HASH_SALT` are all set, and never
+in "pretend" mode (no Resend key outside production). Then:
+- a saved message counts as received, even if the email fails (you see it in
+  `/admin`, status `failed`);
+- if the database is down, the rate limit falls back to the in-memory one
+  (people are not blocked) and the message is only emailed;
+- without the salt, nothing is stored (the IP code cannot be made safely).
 - **Chess.com success:** upsert `live_snapshot` with
   `{ key: 'chesscom', payload, fetched_at: now, checked_at: now, ok: true, error: null }`.
 - **Chess.com failure:** upsert only `{ key: 'chesscom', checked_at: now, ok: false, error }`.
