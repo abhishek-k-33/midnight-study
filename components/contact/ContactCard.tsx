@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { ContactValues } from "@/lib/contact/schema";
+import type { ContactValues } from "@/lib/contact/fields";
 import { ContactBoundary } from "./ContactBoundary";
 import { ContactForm } from "./ContactForm";
 import type { ContactCopy } from "./copy";
