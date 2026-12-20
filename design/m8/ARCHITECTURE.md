@@ -127,7 +127,7 @@ Keep "piece" and "board" out of all form copy. The `/quick` chess-word check in 
 ## Data flow
 
 **With JS:**
-1. The visitor clicks the pill. `<details>` opens, the card fades or tilts in, and focus moves to Name.
+1. The visitor clicks the pill. `<details>` opens, the card fades or tilts in, the pill turns ink-outline with its chevron turned, and focus moves to Name (`focus({ preventScroll: true })`, then the card's top is brought to 24px under the 74px header if it was above it or Name is below the fold; Lenis when present). The same happens for the note after a send; field and alert focus use `scroll-margin-top: 98px`. After a send the pill is hidden.
 2. The hidden `elapsed` input holds ms since open. It is updated on every `input` event and again in `onSubmit` right before the action, so it is open→submit even when the visitor autofills, pastes, then reads for a while.
 3. On submit, `onSubmit` runs zod. If invalid: `preventDefault`, show errors, focus the first invalid field. No request is sent.
 4. If valid, React dispatches `sendContact`. `pending` is true: the button says "Sending…", has `aria-disabled` and ignores a second submit; inputs are `readOnly` and styled cream-200. Fields are not `disabled`, because disabling would drop focus to `<body>`.
