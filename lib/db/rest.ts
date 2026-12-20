@@ -6,6 +6,11 @@ import "server-only";
  * Server only: it uses SUPABASE_SERVICE_ROLE_KEY, which skips every RLS rule.
  * It must never reach browser code, so it is never NEXT_PUBLIC_.
  *
+ * User mode (`deps.as = { token }`, step 7 admin): the call is made as the
+ * signed-in user instead. The anon/publishable key (SUPABASE_ANON_KEY) goes in
+ * `apikey` and the user's access token in `Authorization: Bearer`, so RLS
+ * applies (design/m7/ADMIN.md §7). The service key is never sent then.
+ *
  * Rules (step 7 brief):
  *   - explicit column lists only, never `select=*`;
  *   - 3 s timeout per call (covers the body too);
@@ -32,17 +37,24 @@ export type DbDeps = {
   timeoutMs?: number;
   /** Defaults to process.env; tests pass their own. */
   env?: Env;
+  /**
+   * User mode: call as this signed-in user (anon key in `apikey`, the user's
+   * access token as Bearer), so RLS applies. Omit for the service role.
+   */
+  as?: { token: string };
 };
 
-type DbConfig = { restUrl: string; key: string };
+type DbConfig = { restUrl: string; key: string; userToken?: string };
 
 /** Postgres identifiers we build into URLs: lower-case, digits, underscore. */
 const IDENT = /^[a-z_][a-z0-9_]{0,62}$/;
 
-function readConfig(env: Env = process.env): DbConfig | null {
+function readConfig(env: Env = process.env, as?: { token: string }): DbConfig | null {
   const rawUrl = env.SUPABASE_URL?.trim();
-  const key = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!rawUrl || !key) return null;
+  // User mode needs the anon/publishable key and a token; service mode the service key.
+  const key = (as ? env.SUPABASE_ANON_KEY : env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  const userToken = as?.token.trim();
+  if (!rawUrl || !key || (as && !userToken)) return null;
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -51,7 +63,7 @@ function readConfig(env: Env = process.env): DbConfig | null {
   }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) return null;
-  return { restUrl: `${url.origin}/rest/v1`, key };
+  return { restUrl: `${url.origin}/rest/v1`, key, ...(as ? { userToken } : {}) };
 }
 
 /** False when SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing or unusable. */
@@ -59,7 +71,10 @@ export function dbConfigured(env?: Env): boolean {
   return readConfig(env) !== null;
 }
 
-function authHeaders(key: string): Record<string, string> {
+function authHeaders(key: string, userToken?: string): Record<string, string> {
+  // User mode: the anon/publishable key only identifies the project; the
+  // user's JWT decides the role (authenticated) and auth.uid() for RLS.
+  if (userToken !== undefined) return { apikey: key, authorization: `Bearer ${userToken}` };
   const headers: Record<string, string> = { apikey: key };
   // A legacy service_role key is a JWT ("eyJ…"); new sb_secret_ keys are not.
   if (key.startsWith("eyJ")) headers.authorization = `Bearer ${key}`;
@@ -72,10 +87,10 @@ function badIdent(...names: string[]): boolean {
 
 async function call<T>(
   path: string,
-  init: { method: "GET" | "POST"; headers?: Record<string, string>; body?: unknown; expectBody: boolean },
+  init: { method: "GET" | "POST" | "PATCH"; headers?: Record<string, string>; body?: unknown; expectBody: boolean },
   deps: DbDeps,
 ): Promise<DbResult<T>> {
-  const cfg = readConfig(deps.env);
+  const cfg = readConfig(deps.env, deps.as);
   if (!cfg) return { ok: false, kind: "config" };
   const fetchImpl = deps.fetchImpl ?? fetch;
   const signal = AbortSignal.timeout(deps.timeoutMs ?? DB_TIMEOUT_MS);
@@ -87,7 +102,7 @@ async function call<T>(
       headers: {
         accept: "application/json",
         ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
-        ...authHeaders(cfg.key),
+        ...authHeaders(cfg.key, cfg.userToken),
         ...init.headers,
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
@@ -114,22 +129,58 @@ function isTimeout(err: unknown, signal: AbortSignal): boolean {
   return err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
 }
 
+/** PostgREST row filter: `[column, operator, value]`. `is` takes only null. */
+export type DbFilter =
+  | [column: string, op: "eq" | "neq" | "lt", value: string | number]
+  | [column: string, op: "is", value: null];
+export type DbOrder = { column: string; dir: "asc" | "desc" };
+
+/** Appends filters to `q`; false when one is malformed (bad identifier or operator). */
+function addFilters(q: URLSearchParams, filters: readonly DbFilter[]): boolean {
+  for (const [col, op, value] of filters) {
+    if (badIdent(col)) return false;
+    if (op === "is") {
+      if (value !== null) return false;
+      q.append(col, "is.null");
+    } else if (op === "eq" || op === "neq" || op === "lt") {
+      if (typeof value !== "string" && typeof value !== "number") return false;
+      if (typeof value === "number" && !Number.isFinite(value)) return false;
+      q.append(col, `${op}.${value}`);
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
- * `GET /rest/v1/<table>?select=a,b&col=eq.value&limit=n`.
- * `eq` values are URL-encoded; table and column names must be plain identifiers.
- * Returns the rows as `unknown[]`: callers validate them (zod).
+ * `GET /rest/v1/<table>?select=a,b&col=eq.value&order=col.desc&limit=n`.
+ * `eq` and `filters` values are URL-encoded; table and column names must be
+ * plain identifiers. Returns the rows as `unknown[]`: callers validate them (zod).
  */
 export async function dbSelect(
   table: string,
-  opts: { columns: readonly string[]; eq?: Record<string, string | number>; limit?: number },
+  opts: {
+    columns: readonly string[];
+    eq?: Record<string, string | number>;
+    filters?: readonly DbFilter[];
+    order?: DbOrder;
+    limit?: number;
+  },
   deps: DbDeps = {},
 ): Promise<DbResult<unknown[]>> {
   const eq = Object.entries(opts.eq ?? {});
-  if (opts.columns.length === 0 || badIdent(table, ...opts.columns, ...eq.map(([c]) => c))) {
+  if (
+    opts.columns.length === 0 ||
+    badIdent(table, ...opts.columns, ...eq.map(([c]) => c)) ||
+    (opts.order && (badIdent(opts.order.column) || (opts.order.dir !== "asc" && opts.order.dir !== "desc")))
+  ) {
     return { ok: false, kind: "config" };
   }
   const q = new URLSearchParams({ select: opts.columns.join(",") });
   for (const [col, value] of eq) q.append(col, `eq.${value}`);
+  if (!addFilters(q, opts.filters ?? [])) return { ok: false, kind: "config" };
+  if (opts.order) q.set("order", `${opts.order.column}.${opts.order.dir}`);
   if (opts.limit !== undefined) q.set("limit", String(Math.max(1, Math.floor(opts.limit))));
 
   const r = await call<unknown>(`/${table}?${q}`, { method: "GET", expectBody: true }, deps);
@@ -185,4 +236,56 @@ export async function dbRpc(
 ): Promise<DbResult<unknown>> {
   if (badIdent(fn, ...Object.keys(args))) return { ok: false, kind: "config" };
   return call<unknown>(`/rpc/${fn}`, { method: "POST", body: args, expectBody: true }, deps);
+}
+
+/**
+ * `PATCH /rest/v1/<table>?<filters>&select=<returning>` with
+ * `Prefer: return=representation`. Only the columns in `values` change.
+ * Returns the updated rows, so "0 rows" can be detected: RLS hides a row the
+ * caller may not change instead of failing. At least one filter is required,
+ * so a whole table is never updated by mistake.
+ */
+export async function dbUpdate(
+  table: string,
+  values: Record<string, unknown>,
+  opts: { filters: readonly DbFilter[]; returning: readonly string[] },
+  deps: DbDeps = {},
+): Promise<DbResult<unknown[]>> {
+  const cols = Object.keys(values);
+  if (
+    cols.length === 0 ||
+    opts.filters.length === 0 ||
+    opts.returning.length === 0 ||
+    badIdent(table, ...cols, ...opts.returning)
+  ) {
+    return { ok: false, kind: "config" };
+  }
+  const q = new URLSearchParams();
+  if (!addFilters(q, opts.filters)) return { ok: false, kind: "config" };
+  q.set("select", opts.returning.join(","));
+  const r = await call<unknown>(
+    `/${table}?${q}`,
+    { method: "PATCH", headers: { prefer: "return=representation" }, body: values, expectBody: true },
+    deps,
+  );
+  if (!r.ok) return r;
+  return Array.isArray(r.data) ? { ok: true, data: r.data } : { ok: false, kind: "shape" };
+}
+
+/**
+ * Plain insert: `POST /rest/v1/<table>` with `Prefer: return=minimal`.
+ * A conflict is an error (http 409), never a merge: use `dbUpsert` for that.
+ */
+export async function dbInsert(
+  table: string,
+  row: Record<string, unknown>,
+  deps: DbDeps = {},
+): Promise<DbResult<void>> {
+  const cols = Object.keys(row);
+  if (cols.length === 0 || badIdent(table, ...cols)) return { ok: false, kind: "config" };
+  return call<void>(
+    `/${table}`,
+    { method: "POST", headers: { prefer: "return=minimal" }, body: row, expectBody: false },
+    deps,
+  );
 }
