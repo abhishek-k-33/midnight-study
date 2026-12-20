@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–5 and 9 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Mero now sits in her places: behind the chess table in Projects (she turns curious when you hover a piece) and peeking over the bookshelf in About; click or tap her to pet her. Next: live data (Chess.com rating, Currently reading), then Contact. (The language-streak sticky note was dropped on 2026-12-14.)
+> **Status:** in progress. Milestones 1–5, 8 and 9 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Mero now sits in her places: behind the chess table in Projects (she turns curious when you hover a piece) and peeking over the bookshelf in About; click or tap her to pet her. Contact works: "Your move." opens a letter-paper form in place (with or without JavaScript) that emails me through Resend; the same form in plain words is on the quick view. Next: live data (Chess.com rating, Currently reading) and saving messages for an admin view. (The language-streak sticky note was dropped on 2026-12-14.)
 
 ### Content status
 
@@ -13,7 +13,7 @@ You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. 
 | Projects | Real: **Visual CI** (Queen, d1), **BoardScan** (Knight, f3), **Ankur (CNAMS)** (Rook, a1) with full case studies; **miniblogs** (Bishop, c4) as "Coming soon". Facts are real; the story wording is a draft for Abhishek to check ("Draft wording" tag). |
 | Skills | Real list from the résumé, in four groups. Levels are suggestions, marked "to confirm". |
 | About | Education is real. "What I've built" is real facts in drafted wording. Origins and On design are placeholders (they need Abhishek's own words). |
-| Contact | GitHub, LinkedIn and LeetCode are real. Email and the résumé PDF are still placeholders. |
+| Contact | Email, GitHub, LinkedIn, LeetCode and the public résumé PDF are real. The form needs a Resend API key on Vercel to send (see `.env.example`). |
 | How I work | The Visual CI facts are real; the crossed-out ideas and the principles are drafted. |
 
 ## Tech
@@ -104,6 +104,9 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | 4 | Bookshelf (About) | done |
 | 5 | Skills flashcards (cork board) | done |
 | 6 | Music popup | dropped |
-| 7–10 | Live data, contact, cat, launch | planned |
+| 7 | Live data + saved contact messages / admin | planned |
+| 8 | Contact (form with and without JS, Resend email) | done |
+| 9 | Mero in her places | done |
+| 10 | Launch | planned |
 
 © 2026 Abhishek Kushwah. All rights reserved.

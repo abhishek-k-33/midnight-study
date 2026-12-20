@@ -26,7 +26,6 @@ import {
 export const POSE_SRC = {
   sit: { w: 393, h: 468 },
   "sit-happy": { w: 407, h: 470 },
-  "sit-love": { w: 407, h: 470 },
   "curious-left": { w: 425, h: 428 },
   happy: { w: 444, h: 420 },
   peek: { w: 486, h: 317 },
@@ -58,7 +57,7 @@ export interface Box {
   h: number;
 }
 
-export type CatPlaceId = "work" | "about" | "contact";
+export type CatPlaceId = "work" | "about";
 
 export interface CatPlace {
   id: CatPlaceId;
@@ -134,17 +133,11 @@ function sitPair(x: number, base: number, w: number, clip?: boolean): PoseSpot[]
     { pose: "sit-happy", x, base: happyBase, w: POSE_SRC["sit-happy"].w * k, clip },
   ];
 }
-/** sit-love = sit-happy with hearts: the same body at the same spot. */
-function loveLike(pair: PoseSpot[]): PoseSpot {
-  return { ...pair[1], pose: "sit-love" };
-}
 
 /* ---------- the places (design/m9/SPEC.md §2) ---------- */
 
 /** Projects: behind the side table's right end, watching the board. */
 const WORK_SIT = sitPair(2716, 1186, 100, true);
-/** Contact (step 8): on the sill, left of the envelope. */
-const CONTACT_SIT = sitPair(1965, 690.3, 79);
 
 export const PLACES: Record<CatPlaceId, CatPlace> = {
   work: {
@@ -180,25 +173,6 @@ export const PLACES: Record<CatPlaceId, CatPlace> = {
     sizes: "(min-width: 1024px) 13vw, (min-width: 768px) 120px, 104px",
     // the far wall, the dimmest spot she sits in
     tone: "brightness(0.8) sepia(0.08)",
-  },
-  // TODO(step 8, Contact): render <SceneCat place="contact" /> in the Contact
-  // scene (stack: in its vignette, crop [1830, 600, 400, 360]; camera: pinned,
-  // the shot must put the sill top ≥ 200 px below the viewport top) and add the
-  // form's data-cat-mood="happy" hook (sit-love while the "sent" message shows).
-  // Only place her where something real holds her (the sill): a cat in empty
-  // space looks pasted on (the How I Work yarn cat and the Skills stack cat
-  // were dropped for that); ground her with the sill art, a shadow if needed.
-  contact: {
-    id: "contact",
-    scene: "contact",
-    poses: [...CONTACT_SIT, loveLike(CONTACT_SIT)],
-    pet: "sit-love",
-    blink: { pose: "sit-happy", period: 6.6 },
-    hit: { x: 1971, y: 603, w: 60, h: 86 },
-    prrr: { x: 2048, y: 610 },
-    anchor: 690.3,
-    stack: { w: [64, 84], inset: [0, 0] },
-    sizes: "(min-width: 1024px) 13vw, (min-width: 768px) 120px, 104px",
   },
 };
 

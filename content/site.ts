@@ -2,7 +2,7 @@ import type { SiteInput } from "@/lib/content/schemas";
 
 /**
  * Site-wide copy. Validated with zod at build time (lib/content).
- * PLACEHOLDERS: `email` and `resumeUrl` are not real yet (see `placeholder`).
+ * `email` and `resumeUrl` are real (public résumé without phone, city or CGPA).
  */
 export const site = {
   name: "Abhishek Kushwah",
@@ -30,12 +30,10 @@ export const site = {
     { kind: "key", text: "ship", icon: "ship" },
     { kind: "text", text: " it to real people." },
   ],
-  // PLACEHOLDER: replace with the real address before launch.
-  email: "hello@example.com",
-  // PLACEHOLDER: set to "/resume.pdf" once the PDF is in /public.
-  resumeUrl: null,
+  email: "abhishekonwork33@gmail.com",
+  resumeUrl: "/Abhishek_Kushwah_Resume.pdf",
   github: "https://github.com/abhishek-k-33",
   linkedin: "https://www.linkedin.com/in/abhishek-kushwah-538174325/",
   leetcode: "https://leetcode.com/u/MiniMystical/",
-  placeholder: { email: true, resume: true },
+  placeholder: { email: false, resume: false },
 } satisfies SiteInput;
