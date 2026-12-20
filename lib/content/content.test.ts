@@ -33,7 +33,8 @@ describe("real content in content/", () => {
     const c = loadContent(CONTENT, { skills, site, reading });
     expect(c.about.find((a) => a.meta.slug === "design-beliefs")?.meta.short).toBe("On design");
     expect(c.reading?.page).toBeLessThanOrEqual(c.reading?.pages ?? 0);
-    expect(c.reading?.placeholder).toBe(true);
+    expect(c.reading?.placeholder).toBe(false);
+    expect(c.reading?.title).toBe("The 48 Laws of Power");
     // without the reading module (older callers), there is simply no book
     expect(loadContent(CONTENT, { skills, site }).reading).toBeNull();
   });

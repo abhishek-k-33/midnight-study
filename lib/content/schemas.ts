@@ -95,7 +95,7 @@ export type AboutFrontmatter = z.infer<typeof aboutFrontmatterSchema>;
 
 /**
  * The "Currently reading" book on the shelf (DESIGN.md §5.10, §5.17).
- * Placeholder data until milestone 7 brings the live reading log.
+ * The file in content/reading.ts is the fallback when there is no live reading log.
  */
 export const readingSchema = z
   .strictObject({
