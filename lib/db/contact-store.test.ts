@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanUserAgent, contactDbConfig, contactStore, hashIp, USER_AGENT_MAX } from "./contact-store";
+import { cleanUserAgent, contactDbConfig, contactStore, hashIp, ipKey, USER_AGENT_MAX } from "./contact-store";
 
 const SECRET = "sb_secret_TEST_ONLY_not_a_real_key";
 const env = { SUPABASE_URL: "https://abcd1234.supabase.co", SUPABASE_SERVICE_ROLE_KEY: SECRET };
@@ -46,6 +46,40 @@ describe("hashIp", () => {
   it("depends on the salt and fits the ip_hash CHECK", () => {
     expect(hashIp(IP, SALT)).toMatch(/^[0-9a-f]{64}$/);
     expect(hashIp(IP, SALT)).not.toBe(hashIp(IP, SALT + "x"));
+  });
+});
+
+describe("ipKey (what gets hashed)", () => {
+  it("keeps IPv4 and non-IPs as they are", () => {
+    expect(ipKey("203.0.113.7")).toBe("203.0.113.7");
+    expect(ipKey(" 203.0.113.7 ")).toBe("203.0.113.7");
+    expect(ipKey("unknown")).toBe("unknown");
+  });
+  it("cuts IPv6 to its /64, in one canonical form", () => {
+    const k = "2001:0db8:85a3:0000::/64";
+    expect(ipKey("2001:db8:85a3::8a2e:370:7334")).toBe(k);
+    expect(ipKey("2001:0DB8:85A3:0000:0000:8A2E:0370:7334")).toBe(k);
+    expect(ipKey("2001:db8:85a3:0:ffff:ffff:ffff:ffff")).toBe(k);
+    expect(ipKey("[2001:db8:85a3::1]")).toBe(k);
+    expect(ipKey("2001:db8:85a3::1%eth0")).toBe(k);
+    expect(ipKey("::1")).toBe("0000:0000:0000:0000::/64");
+    expect(ipKey("2001:db8::")).toBe("2001:0db8:0000:0000::/64");
+    expect(ipKey("64:ff9b::192.0.2.1")).toBe("0064:ff9b:0000:0000::/64");
+  });
+  it("IPv4-mapped IPv6 stays IPv4", () => {
+    expect(ipKey("::ffff:198.51.100.9")).toBe("198.51.100.9");
+    expect(ipKey("::FFFF:198.51.100.9")).toBe("198.51.100.9");
+    expect(ipKey("::ffff:c633:6409")).toBe("198.51.100.9");
+    expect(ipKey("0:0:0:0:0:ffff:198.51.100.9")).toBe("198.51.100.9");
+  });
+  it("leaves malformed input unchanged", () => {
+    for (const bad of ["1::2::3", "1:2:3:4:5:6:7:8:9", "1:2:3", "2001:db8::zzzz", "::ffff:1.2.3.999", "1:2:3:4:5:6:7::8:9"])
+      expect(ipKey(bad)).toBe(bad);
+  });
+  it("hashIp hashes the key: two addresses in one /64 share a hash, mapped = plain IPv4", () => {
+    expect(hashIp("2001:db8:1:2::a", SALT)).toBe(hashIp("2001:db8:1:2:ffff::b", SALT));
+    expect(hashIp("2001:db8:1:2::a", SALT)).not.toBe(hashIp("2001:db8:1:3::a", SALT));
+    expect(hashIp("::ffff:203.0.113.77", SALT)).toBe(hashIp(IP, SALT));
   });
 });
 
@@ -150,12 +184,20 @@ describe("contactStore.markDelivered", () => {
     expect(bodyOf(f, 2).error_kind).toHaveLength(100);
   });
 
-  it("a row stored as spam keeps status spam (only resend_id / error_kind change)", async () => {
+  it("a row stored as spam keeps status spam when the email went out", async () => {
     const f = reply(204);
     const s = make(f);
     await s.record({ ...msg, maybeSpam: true }, "spam");
     await s.markDelivered(ID, { ok: true, emailId: "em_9" });
     expect(bodyOf(f, 1)).toEqual({ resend_id: "em_9", error_kind: null });
+  });
+
+  it("a spam row whose email failed becomes failed (the spam purge must not delete it)", async () => {
+    const f = reply(204);
+    const s = make(f);
+    await s.record({ ...msg, maybeSpam: true }, "spam");
+    await s.markDelivered(ID, { ok: false, kind: "quota" });
+    expect(bodyOf(f, 1)).toEqual({ status: "failed", error_kind: "quota" });
   });
 
   it("a failed update throws (processContact ignores it)", async () => {

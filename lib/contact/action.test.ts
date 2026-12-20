@@ -122,10 +122,11 @@ describe("sendContact (the Server Action)", () => {
 
 describe("sendContact with the database (step 7)", () => {
   const SB = "https://abcd1234.supabase.co";
-  type Routes = { rate?: number | boolean; insert?: number; patch?: number; resend?: number };
+  type Routes = { rate?: number | boolean | "network"; insert?: number; patch?: number; resend?: number };
   /** One fake fetch for Supabase + Resend; records every call. */
   const net = (r: Routes = {}) => {
     const f = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === `${SB}/rest/v1/rpc/contact_rate_hit` && r.rate === "network") throw new TypeError("fetch failed");
       if (url === `${SB}/rest/v1/rpc/contact_rate_hit`)
         return typeof r.rate === "number"
           ? new Response(null, { status: r.rate })
@@ -169,10 +170,11 @@ describe("sendContact with the database (step 7)", () => {
       expect(String(u) + String(i?.body) + JSON.stringify(i?.headers)).not.toContain("192.0.2.44");
   });
 
-  it("saved but the email failed → sent (saved means success), marked failed", async () => {
+  it("saved but the email failed → error/failed (the visitor gets the direct-email fallback), row marked failed", async () => {
     configure();
     const f = net({ resend: 500 });
-    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
+    expect(await sendContact(INITIAL_STATE, fd())).toMatchObject({ status: "error", reason: "failed", values: { name: "Ada" } });
+    expect(urls(f)).toContain(`POST ${SB}/rest/v1/contact_message`);
     expect(JSON.parse(f.mock.calls.at(-1)![1]!.body as string)).toEqual({ status: "failed", error_kind: "upstream" });
   });
 
@@ -195,13 +197,25 @@ describe("sendContact with the database (step 7)", () => {
     expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
   });
 
-  it("unconfigured production + DB: the message is saved, so the visitor sees sent", async () => {
+  it("the DB is unreachable (network) → no insert / update attempted, the email still goes", async () => {
+    configure();
+    const f = net({ rate: "network" });
+    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
+    expect(urls(f)).toEqual([`POST ${SB}/rest/v1/rpc/contact_rate_hit`, "POST https://api.resend.com/emails"]);
+  });
+
+  it("unconfigured production + DB: saved and marked failed, but the visitor still sees error/unconfigured", async () => {
     configure();
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("VERCEL_ENV", "production");
     const f = net();
-    expect(await sendContact(INITIAL_STATE, fd())).toEqual({ status: "sent", n: 1 });
-    expect(urls(f)).not.toContain("POST https://api.resend.com/emails");
+    expect(await sendContact(INITIAL_STATE, fd())).toMatchObject({ status: "error", reason: "unconfigured" });
+    expect(urls(f)).toEqual([
+      `POST ${SB}/rest/v1/rpc/contact_rate_hit`,
+      `POST ${SB}/rest/v1/contact_message`,
+      `PATCH ${SB}/rest/v1/contact_message`,
+    ]);
+    expect(JSON.parse(f.mock.calls.at(-1)![1]!.body as string)).toEqual({ status: "failed", error_kind: "unconfigured" });
   });
 
   it("no CONTACT_HASH_SALT → no database at all (step-8 behaviour)", async () => {

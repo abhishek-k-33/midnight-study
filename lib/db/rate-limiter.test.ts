@@ -39,16 +39,22 @@ describe("dbLimiter", () => {
     expect(fb.hit).not.toHaveBeenCalled();
   });
 
+  const hang = () =>
+    vi.fn(
+      (_u: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason))),
+    );
   it.each([
-    ["HTTP 500", reply({ message: "boom" }, 500), "http"],
-    ["network error", vi.fn(async () => Promise.reject(new TypeError("fetch failed"))), "network"],
-    ["not a boolean", reply({ allowed: true }), "shape"],
-  ])("DB failure (%s) → the memory limiter decides; logs only the kind", async (_n, f, kind) => {
+    ["HTTP 500", () => reply({ message: "boom" }, 500), "http", false],
+    ["not a boolean", () => reply({ allowed: true }), "shape", false],
+    ["network error", () => vi.fn(async () => Promise.reject(new TypeError("fetch failed"))), "network", true],
+    ["timeout", hang, "timeout", true],
+  ])("DB failure (%s) → the memory limiter decides; logs only the kind", async (_n, mk, kind, down) => {
     for (const verdict of [true, false]) {
       const fb = fallback(verdict);
       const lg = log();
-      const l = dbLimiter({ salt: SALT, fallback: fb, deps: { env, fetchImpl: f }, log: lg });
-      expect(await l.hit(IP)).toEqual({ ok: verdict });
+      const l = dbLimiter({ salt: SALT, fallback: fb, deps: { env, fetchImpl: mk(), timeoutMs: 20 }, log: lg });
+      expect(await l.hit(IP)).toEqual(down ? { ok: verdict, dbDown: true } : { ok: verdict });
       expect(fb.hit).toHaveBeenCalledWith(IP);
       expect(lg.warn).toHaveBeenCalledWith(expect.stringContaining("memory limiter"), kind);
     }

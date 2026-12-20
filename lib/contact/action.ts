@@ -40,8 +40,8 @@ export async function sendContact(prev: ContactState, formData: FormData): Promi
           ? (pretend ??= pretendDeliverer({ full: process.env.NODE_ENV === "development" }))
           : null;
     // Step 7: with SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + CONTACT_HASH_SALT,
-    // live and unconfigured modes save every message (saved means success,
-    // even if the email fails) and use the database rate limit, which falls
+    // live and unconfigured modes save every message (the visitor still sees
+    // "sent" only when the email went out) and use the database rate limit, which falls
     // back to liveLimiter when the database is down. Pretend mode (local,
     // previews) never touches the database. Without that config: step 8 as is.
     const db = cfg.mode === "pretend" ? null : contactDbConfig();

@@ -16,6 +16,9 @@ import { dbRpc, type DbDeps } from "./rest";
  * are never blocked just because the database is unreachable; the host's WAF
  * rule is still in front. Only the failure kind is logged.
  *
+ * A timeout or network failure also sets `dbDown`, so processContact skips
+ * saving for that request (a hanging database then costs ~3 s, not 9).
+ *
  * The RPC returns only a boolean, so a blocked hit has no retryAfterS.
  */
 export const DB_LIMITS = { windowSeconds: 600, perIp: 5, global: 30 } as const;
@@ -40,8 +43,10 @@ export function dbLimiter(opts: {
         opts.deps,
       );
       if (r.ok && typeof r.data === "boolean") return { ok: r.data };
-      log.warn("[contact] DB rate limit unavailable, using the memory limiter:", r.ok ? "shape" : r.kind);
-      return opts.fallback.hit(ip);
+      const kind = r.ok ? "shape" : r.kind;
+      log.warn("[contact] DB rate limit unavailable, using the memory limiter:", kind);
+      const verdict = await opts.fallback.hit(ip);
+      return kind === "timeout" || kind === "network" ? { ...verdict, dbDown: true } : verdict;
     },
   };
 }

@@ -9,7 +9,7 @@ import { dbConfigured, dbInsert, dbUpdate, type DbDeps } from "./rest";
  * "Step-7 seam"). Server only: it writes with the service key via rest.ts.
  *
  * Privacy: the raw IP is never sent to the database. Only
- * HMAC-SHA256(key = CONTACT_HASH_SALT, data = ip) as 64 lowercase hex chars,
+ * HMAC-SHA256(key = CONTACT_HASH_SALT, data = ipKey(ip)) as 64 lowercase hex chars,
  * which is exactly what the `ip_hash` CHECK accepts.
  *
  * No salt → no database for contact at all (contactDbConfig returns null):
@@ -30,9 +30,48 @@ export function contactDbConfig(env: Env = process.env): { salt: string } | null
   return { salt };
 }
 
-/** HMAC-SHA256(key = salt, data = ip), lowercase hex (64 chars). */
+/**
+ * The rate-limit key for an IP. IPv4 stays as it is. IPv6 is cut to its /64
+ * prefix (one home or phone usually gets a whole /64, so per-address keys
+ * would let one sender rotate through billions of "IPs"), written as four
+ * 4-digit hex groups + "::/64". IPv4-mapped IPv6 (::ffff:a.b.c.d, or the
+ * hex form ::ffff:0102:0304) becomes the plain IPv4 address. Anything that
+ * does not parse is returned unchanged (e.g. "unknown").
+ */
+export function ipKey(raw: string): string {
+  let ip = raw.trim();
+  if (!ip.includes(":")) return ip;
+  ip = ip.replace(/^\[|\]$/g, "").replace(/%.*$/, "").toLowerCase();
+  // a trailing dotted IPv4 (mapped or embedded) → two hex groups
+  const v4 = /(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (v4) {
+    const b = v4.slice(1).map(Number);
+    if (b.some((x) => x > 255)) return raw;
+    const hex = (hi: number, lo: number) => ((hi << 8) | lo).toString(16);
+    ip = ip.slice(0, v4.index) + `${hex(b[0], b[1])}:${hex(b[2], b[3])}`;
+  }
+  const halves = ip.split("::");
+  if (halves.length > 2) return raw;
+  const part = (h: string) => (h === "" ? [] : h.split(":"));
+  const head = part(halves[0]);
+  const tail = halves.length === 2 ? part(halves[1]) : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 2 ? fill < 1 : fill !== 0) return raw;
+  const groups = [...head, ...Array<string>(fill).fill("0"), ...tail];
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return raw;
+  const n = groups.map((g) => parseInt(g, 16));
+  if (n.slice(0, 5).every((x) => x === 0) && n[5] === 0xffff) {
+    return [n[6] >> 8, n[6] & 255, n[7] >> 8, n[7] & 255].join(".");
+  }
+  return `${n
+    .slice(0, 4)
+    .map((x) => x.toString(16).padStart(4, "0"))
+    .join(":")}::/64`;
+}
+
+/** HMAC-SHA256(key = salt, data = ipKey(ip)), lowercase hex (64 chars). */
 export function hashIp(ip: string, salt: string): string {
-  return createHmac("sha256", salt).update(ip).digest("hex");
+  return createHmac("sha256", salt).update(ipKey(ip)).digest("hex");
 }
 
 /**
@@ -60,9 +99,10 @@ const cap = (s: string, max = TEXT_MAX) => Array.from(s.toWellFormed()).slice(0,
  *   read back. Throws on failure (processContact logs it and carries on with
  *   email only); the error says only the failure kind, never row contents.
  * - markDelivered: sets status `sent` + resend_id, or `failed` + error_kind.
- *   A row recorded as `spam` (a fast fill that was still delivered) keeps
- *   status `spam`, so it stays labelled and the 30-day spam purge still
- *   applies; only resend_id / error_kind are filled in.
+ *   A row recorded as `spam` (a fast fill) keeps status `spam` when its
+ *   email went out (it is in the inbox; the 30-day spam purge may go). If the
+ *   email failed it becomes `failed`, so the purge can never delete a
+ *   message that nobody received.
  */
 export function contactStore(
   ctx: { ip: string; userAgent?: string | null },
@@ -99,7 +139,7 @@ export function contactStore(
       const keepSpam = spamIds.has(id);
       const values = outcome.ok
         ? { ...(keepSpam ? {} : { status: "sent" }), resend_id: cap(outcome.emailId), error_kind: null }
-        : { ...(keepSpam ? {} : { status: "failed" }), error_kind: cap(outcome.kind) };
+        : { status: "failed", error_kind: cap(outcome.kind) };
       const r = await dbUpdate("contact_message", values, { eq: { id } }, deps);
       if (!r.ok) throw new Error(`contact_message update failed (${r.kind}${r.status ? ` ${r.status}` : ""})`);
     },

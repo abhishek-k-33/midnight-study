@@ -4,7 +4,7 @@
 -- The tests do not rely on seed.sql: they clear the rows they need first.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(84);
+select plan(88);
 
 -- ---------------------------------------------------------------------------
 -- Setup (as postgres)
@@ -197,8 +197,12 @@ select throws_ok($$update public.live_snapshot set ok = true$$, '42501', null,
 reset role;
 
 -- ---------------------------------------------------------------------------
--- 5. Service role: server reads + rate limiter (12)
+-- 5. Service role: server reads + rate limiter (16)
+-- Rate limiter rules (migration 20261221100000_rate_allowed.sql): per IP
+-- counts every attempt (blocked too); the global cap counts allowed only.
 -- ---------------------------------------------------------------------------
+select col_not_null('public', 'contact_attempt', 'allowed', 'contact_attempt.allowed is not null');
+
 set local role service_role;
 
 select results_eq($$select (payload->>'rating')::int from public.live_snapshot where key = 'test-feed'$$,
@@ -214,10 +218,17 @@ select ok(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), 'attempt 4 allowe
 select ok(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), 'attempt 5 allowed');
 select is(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), false,
           'attempt 6 from the same ip is blocked');
+select is(public.contact_rate_hit(repeat('a', 64), 600, 5, 7), false,
+          'attempt 7 from the same ip is still blocked (blocked attempts count per ip)');
+select results_eq($$select allowed from public.contact_attempt where ip_hash = repeat('a', 64) order by id$$,
+                  array[true, true, true, true, true, false, false],
+                  'each attempt is recorded with its verdict');
 select ok(public.contact_rate_hit(repeat('b', 64), 600, 5, 7),
-          'another ip is allowed (7 of 7 overall)');
-select is(public.contact_rate_hit(repeat('c', 64), 600, 5, 7), false,
-          'global cap blocks the 8th attempt in the window');
+          'another ip is allowed (6 of 7 allowed overall)');
+select ok(public.contact_rate_hit(repeat('c', 64), 600, 5, 7),
+          'blocked attempts do not use the global budget (7 of 7 allowed)');
+select is(public.contact_rate_hit(repeat('f', 64), 600, 5, 7), false,
+          'global cap blocks the 8th allowed attempt in the window');
 select throws_ok($$delete from public.contact_attempt$$, '42501', null,
                  'service role cannot delete attempts (only the purge does)');
 
@@ -230,7 +241,7 @@ insert into public.contact_attempt (ip_hash, created_at)
 values (repeat('d', 64), now() - interval '25 hours');
 
 select is(private.purge_contact_attempts(), 1, 'attempt purge removes only rows older than 1 day');
-select is((select count(*)::int from public.contact_attempt), 8, 'recent attempts are kept');
+select is((select count(*)::int from public.contact_attempt), 10, 'recent attempts are kept');
 
 insert into public.contact_message (id, created_at, name, email, message, ip_hash, status)
 values
