@@ -23,7 +23,9 @@ const fallback = fallbackReading();
 
 describe("fallbackReading", () => {
   it("is content/reading.ts, validated (what the page shows today)", () => {
-    expect(fallback).toEqual({ ...contentReading, placeholder: true });
+    expect(fallback).toEqual(contentReading);
+    // the fallback must be a real book, never a placeholder (see reading-source.ts)
+    expect(fallback?.placeholder).toBe(false);
   });
   it("null if the content were ever invalid", () => {
     expect(fallbackReading({ title: "" })).toBeNull();
