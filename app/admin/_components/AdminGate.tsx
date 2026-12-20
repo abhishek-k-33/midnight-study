@@ -28,17 +28,7 @@ export async function AdminGate({ searchParams }: { searchParams: SearchParams }
         </section>
       );
     case "signed-out":
-      return <SignInCard error={signInError(sp.e)} />;
-    case "not-admin":
-      return (
-        <section className="admin-card admin-card--narrow" aria-labelledby="admin-not-owner">
-          <h2 id="admin-not-owner" className="admin-card__title">
-            Not allowed
-          </h2>
-          <p>{SIGN_IN_ERRORS["not-admin"]}</p>
-          <SignOut />
-        </section>
-      );
+      return <SignInCard error={admin.ended ? "ended" : signInError(sp.e)} />;
     case "error":
       return (
         <section className="admin-card admin-card--narrow" aria-labelledby="admin-error" role="alert">

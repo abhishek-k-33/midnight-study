@@ -31,6 +31,21 @@ describe("rest.ts user mode", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
+  it("user mode refuses a secret key in SUPABASE_ANON_KEY (config, no fetch)", async () => {
+    const f = reply(true);
+    for (const anon of ["sb_secret_oops", SECRET]) {
+      expect(
+        await dbRpc("am_i_admin", {}, { env: { ...env, SUPABASE_ANON_KEY: anon }, fetchImpl: f, as: { token: "T" } }),
+      ).toEqual({ ok: false, kind: "config" });
+    }
+    const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const legacy = `eyJ${b64({ alg: "HS256" }).slice(3)}.${b64({ role: "service_role" })}.sig`;
+    expect(
+      await dbRpc("am_i_admin", {}, { env: { ...env, SUPABASE_ANON_KEY: legacy }, fetchImpl: f, as: { token: "T" } }),
+    ).toEqual({ ok: false, kind: "config" });
+    expect(f).not.toHaveBeenCalled();
+  });
+
   it("service mode is unchanged", async () => {
     const f = reply([]);
     await dbSelect("reading", { columns: ["title"] }, { env, fetchImpl: f });
@@ -66,6 +81,53 @@ describe("dbSelect filters and order", () => {
     expect(u.searchParams.get("id")).toBe("eq.7");
     expect(u.searchParams.get("order")).toBe("created_at.desc");
     expect(u.searchParams.get("limit")).toBe("50");
+  });
+
+  it("keyset paging on two columns with a multi-column order", async () => {
+    const f = reply([]);
+    await dbSelect(
+      "contact_message",
+      {
+        columns: ["id"],
+        keyset: {
+          after: [
+            ["created_at", "2026-12-20T10:00:00.123456+00:00"],
+            ["id", "3f2b8f3e-1c2d-4e5f-8a9b-0c1d2e3f4a5b"],
+          ],
+          dir: "desc",
+        },
+        order: [
+          { column: "created_at", dir: "desc" },
+          { column: "id", dir: "desc" },
+        ],
+      },
+      { env, fetchImpl: f },
+    );
+    const u = new URL(f.mock.calls[0][0]);
+    expect(u.searchParams.get("or")).toBe(
+      '(created_at.lt."2026-12-20T10:00:00.123456+00:00",and(created_at.eq."2026-12-20T10:00:00.123456+00:00",id.lt."3f2b8f3e-1c2d-4e5f-8a9b-0c1d2e3f4a5b"))',
+    );
+    expect(u.searchParams.get("order")).toBe("created_at.desc,id.desc");
+    const asc = reply([]);
+    await dbSelect("t", { columns: ["id"], keyset: { after: [["n", 5]], dir: "asc" } }, { env, fetchImpl: asc });
+    expect(new URL(asc.mock.calls[0][0]).searchParams.get("or")).toBe('(n.gt."5")');
+  });
+
+  it("keyset refuses quotes, backslashes, bad columns and an empty cursor", async () => {
+    const f = reply([]);
+    for (const keyset of [
+      { after: [["created_at", 'x"),id.gt.(0']], dir: "desc" },
+      { after: [["created_at", "a\\b"]], dir: "desc" },
+      { after: [["created at", "x"]], dir: "desc" },
+      { after: [], dir: "desc" },
+      { after: [["n", Number.POSITIVE_INFINITY]], dir: "desc" },
+    ]) {
+      expect(await dbSelect("t", { columns: ["id"], keyset } as never, { env, fetchImpl: f })).toEqual({
+        ok: false,
+        kind: "config",
+      });
+    }
+    expect(f).not.toHaveBeenCalled();
   });
 
   it("rejects bad identifiers, operators and is-values", async () => {

@@ -10,6 +10,7 @@ import {
   PKCE_PATH,
   pkceCookieOptions,
   RT_MAX_AGE,
+  SESSION_PATH,
   sessionCookieOptions,
   tokenFits,
 } from "./cookies";
@@ -45,7 +46,11 @@ export async function startLogin(request: NextRequest, deps: RouteDeps = {}): Pr
   // so a spoofed Host header cannot send the code anywhere else.
   const redirectTo = new URL(CALLBACK_PATH, request.nextUrl.origin).toString();
   const res = NextResponse.redirect(authorizeUrl(cfg, { redirectTo, challenge }), 303);
-  res.cookies.set(names(secure).pkce, verifier, pkceCookieOptions(secure));
+  const n = names(secure);
+  res.cookies.set(n.pkce, verifier, pkceCookieOptions(secure));
+  // A new sign-in starts clean: drop any old (e.g. revoked) session cookies.
+  if (request.cookies.has(n.at)) res.cookies.set(n.at, "", expiredCookieOptions(secure, SESSION_PATH));
+  if (request.cookies.has(n.rt)) res.cookies.set(n.rt, "", expiredCookieOptions(secure, SESSION_PATH));
   res.headers.set("Cache-Control", "private, no-store");
   return res;
 }

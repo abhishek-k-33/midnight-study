@@ -55,6 +55,8 @@ function readConfig(env: Env = process.env, as?: { token: string }): DbConfig | 
   const key = (as ? env.SUPABASE_ANON_KEY : env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
   const userToken = as?.token.trim();
   if (!rawUrl || !key || (as && !userToken)) return null;
+  // User mode must never run with a secret key: it would skip RLS.
+  if (as && isSecretKey(key, env)) return null;
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -64,6 +66,26 @@ function readConfig(env: Env = process.env, as?: { token: string }): DbConfig | 
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) return null;
   return { restUrl: `${url.origin}/rest/v1`, key, ...(as ? { userToken } : {}) };
+}
+
+/**
+ * A "publishable" key that is really a secret one: `sb_secret_…`, equal to
+ * SUPABASE_SERVICE_ROLE_KEY, or a legacy JWT with role service_role.
+ * (Same rule as isSecretKey in lib/admin/config.ts.)
+ */
+function isSecretKey(key: string, env: Env): boolean {
+  if (key.startsWith("sb_secret_")) return true;
+  const service = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (service && key === service) return true;
+  const part = key.split(".")[1];
+  if (!key.startsWith("eyJ") || !part) return false;
+  try {
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "="))) as { role?: unknown };
+    return payload.role === "service_role";
+  } catch {
+    return false;
+  }
 }
 
 /** False when SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing or unusable. */
@@ -134,6 +156,36 @@ export type DbFilter =
   | [column: string, op: "eq" | "neq" | "lt", value: string | number]
   | [column: string, op: "is", value: null];
 export type DbOrder = { column: string; dir: "asc" | "desc" };
+/**
+ * Keyset ("seek") paging: rows strictly after `after` in `dir` order over
+ * those columns, e.g. after [[created_at, t], [id, u]] desc →
+ * `or=(created_at.lt."t",and(created_at.eq."t",id.lt."u"))`. Ties on the
+ * first column are not skipped. Pair it with the same multi-column `order`.
+ */
+export type DbKeyset = { after: readonly (readonly [column: string, value: string | number])[]; dir: "asc" | "desc" };
+
+/** A value for a PostgREST logic tree, double-quoted; null when it can't be quoted safely. */
+function quoted(value: string | number): string | null {
+  if (typeof value === "number") return Number.isFinite(value) ? `"${value}"` : null;
+  return /["\\]/.test(value) ? null : `"${value}"`;
+}
+
+function keysetFilter(k: DbKeyset): string | null {
+  if (k.after.length === 0 || (k.dir !== "asc" && k.dir !== "desc")) return null;
+  const op = k.dir === "desc" ? "lt" : "gt";
+  const parts: string[] = [];
+  for (let i = 0; i < k.after.length; i++) {
+    const conds: string[] = [];
+    for (let j = 0; j <= i; j++) {
+      const [col, value] = k.after[j];
+      const q = quoted(value);
+      if (badIdent(col) || q === null) return null;
+      conds.push(`${col}.${j === i ? op : "eq"}.${q}`);
+    }
+    parts.push(conds.length === 1 ? conds[0] : `and(${conds.join(",")})`);
+  }
+  return `(${parts.join(",")})`;
+}
 
 /** Appends filters to `q`; false when one is malformed (bad identifier or operator). */
 function addFilters(q: URLSearchParams, filters: readonly DbFilter[]): boolean {
@@ -164,23 +216,31 @@ export async function dbSelect(
     columns: readonly string[];
     eq?: Record<string, string | number>;
     filters?: readonly DbFilter[];
-    order?: DbOrder;
+    /** One column, or several (`order=a.desc,b.desc`). */
+    order?: DbOrder | readonly DbOrder[];
+    keyset?: DbKeyset;
     limit?: number;
   },
   deps: DbDeps = {},
 ): Promise<DbResult<unknown[]>> {
   const eq = Object.entries(opts.eq ?? {});
+  const order: readonly DbOrder[] = opts.order === undefined ? [] : "column" in opts.order ? [opts.order] : opts.order;
   if (
     opts.columns.length === 0 ||
     badIdent(table, ...opts.columns, ...eq.map(([c]) => c)) ||
-    (opts.order && (badIdent(opts.order.column) || (opts.order.dir !== "asc" && opts.order.dir !== "desc")))
+    order.some((o) => badIdent(o.column) || (o.dir !== "asc" && o.dir !== "desc"))
   ) {
     return { ok: false, kind: "config" };
   }
   const q = new URLSearchParams({ select: opts.columns.join(",") });
   for (const [col, value] of eq) q.append(col, `eq.${value}`);
   if (!addFilters(q, opts.filters ?? [])) return { ok: false, kind: "config" };
-  if (opts.order) q.set("order", `${opts.order.column}.${opts.order.dir}`);
+  if (opts.keyset) {
+    const or = keysetFilter(opts.keyset);
+    if (or === null) return { ok: false, kind: "config" };
+    q.append("or", or);
+  }
+  if (order.length > 0) q.set("order", order.map((o) => `${o.column}.${o.dir}`).join(","));
   if (opts.limit !== undefined) q.set("limit", String(Math.max(1, Math.floor(opts.limit))));
 
   const r = await call<unknown>(`/${table}?${q}`, { method: "GET", expectBody: true }, deps);

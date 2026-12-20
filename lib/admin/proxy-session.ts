@@ -11,7 +11,7 @@ import {
   sessionCookieOptions,
   tokenFits,
 } from "./cookies";
-import { refresh, type AuthDeps } from "./gotrue";
+import { logout, refresh, type AuthDeps } from "./gotrue";
 
 /**
  * The /admin branch of proxy.ts (design/m7/ADMIN.md §4 "adminProxy").
@@ -91,7 +91,11 @@ export async function adminProxy(request: NextRequest, deps: AdminProxyDeps = {}
 
   if (r.ok || (r.kind === "http" && (r.status === 400 || r.status === 401))) {
     // Revoked, reused or (r.ok) too big for a cookie: drop the session.
-    if (r.ok) log("[admin] refresh: token too large for a cookie");
+    if (r.ok) {
+      log("[admin] refresh: token too large for a cookie");
+      // End the new session at Supabase too (as the callback does); errors ignored.
+      await logout(cfg, r.data.accessToken, "local", deps);
+    }
     request.cookies.delete(n.at);
     request.cookies.delete(n.rt);
     const res = NextResponse.next({ request: { headers: request.headers } });

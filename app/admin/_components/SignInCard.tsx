@@ -5,7 +5,7 @@ import { SIGN_IN_ERRORS, type SignInError } from "@/lib/admin/copy";
  * `error` comes from a fixed set (lib/admin/copy.ts); nothing else is shown.
  */
 export function SignInCard({ error }: { error: SignInError | null }) {
-  const calm = error === "signed-out";
+  const calm = error === "signed-out" || error === "ended";
   return (
     <section className="admin-card admin-card--narrow" aria-labelledby="admin-signin">
       <h2 id="admin-signin" className="admin-card__title">

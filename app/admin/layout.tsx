@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./admin.css";
 
 /**
  * /admin shell (design/m7/ADMIN.md §2, §10): never indexed or cached by

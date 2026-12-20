@@ -53,7 +53,12 @@ export function MessageItem({ message: m, params, now }: { message: Message; par
         <input type="hidden" name="id" value={m.id} />
         <input type="hidden" name="read" value={unread ? "1" : "0"} />
         <input type="hidden" name="view" value={params.view} />
-        {params.before && <input type="hidden" name="before" value={params.before} />}
+        {params.before && params.bid && (
+          <>
+            <input type="hidden" name="before" value={params.before} />
+            <input type="hidden" name="bid" value={params.bid} />
+          </>
+        )}
         <button type="submit" className="pill admin-pill-btn">
           {unread ? "Mark as read" : "Mark as unread"}
           <span className="sr-only"> (message from {m.name})</span>

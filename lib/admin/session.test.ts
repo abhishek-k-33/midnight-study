@@ -24,9 +24,17 @@ describe("checkAdmin (getAdmin's core)", () => {
     expect(h.authorization).toBe("Bearer AT");
   });
 
-  it("false → not-admin; 401 → signed-out; 500 → error db; network → error db", async () => {
+  it("false → signed-out (session ended, fail-closed); 401 → signed-out; 500/network → error db", async () => {
     const at = jar({ ms_admin_at: "AT" });
-    expect(await checkAdmin(at, { env: authEnv, fetchImpl: rpc(() => json(false)) })).toEqual({ state: "not-admin" });
+    expect(await checkAdmin(at, { env: authEnv, fetchImpl: rpc(() => json(false)) })).toEqual({
+      state: "signed-out",
+      ended: true,
+    });
+    // anything but a literal true is never admin
+    expect(await checkAdmin(at, { env: authEnv, fetchImpl: rpc(() => json("true")) })).toEqual({
+      state: "signed-out",
+      ended: true,
+    });
     expect(await checkAdmin(at, { env: authEnv, fetchImpl: rpc(() => json({}, 401)) })).toEqual({
       state: "signed-out",
     });

@@ -79,6 +79,17 @@ describe("adminProxy", () => {
     expectHeaders(res);
   });
 
+  it("oversized new token: the new session is revoked, then both cookies cleared", async () => {
+    const big = { ...newSession, access_token: "x".repeat(3801) };
+    const f = vi.fn<FetchFn>(async (url) => (url.includes("/logout") ? new Response(null, { status: 204 }) : json(big)));
+    const res = await run(req("/admin", { ms_admin_at: fakeJwt(nowS - 10), ms_admin_rt: "RT" }), f);
+    expect(f).toHaveBeenCalledTimes(2);
+    const [logoutUrl, init] = f.mock.calls[1];
+    expect(logoutUrl).toContain("/auth/v1/logout?scope=local");
+    expect((init?.headers as Record<string, string>).authorization).toBe(`Bearer ${big.access_token}`);
+    expect(setCookies(res).every((c) => /Max-Age=0/.test(c))).toBe(true);
+  });
+
   it("network error or 500: unchanged", async () => {
     for (const f of [
       vi.fn<FetchFn>(async () => { throw new TypeError("fetch failed"); }),

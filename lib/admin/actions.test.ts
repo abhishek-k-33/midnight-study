@@ -90,9 +90,9 @@ describe("as admin", () => {
   it("markRead: PATCH with the user token, back to the same view", async () => {
     asAdmin([["/contact_message", () => json([{ id: ID }])]]);
     const to = await redirectOf(
-      markReadAction(fd({ id: ID, read: "1", view: "spam", before: "2026-12-20T10:00:00Z" })),
+      markReadAction(fd({ id: ID, read: "1", view: "spam", before: "2026-12-20T10:00:00Z", bid: ID })),
     );
-    expect(to).toBe(`/admin?view=spam&before=2026-12-20T10%3A00%3A00Z&n=read#m-${ID}`);
+    expect(to).toBe(`/admin?view=spam&before=2026-12-20T10%3A00%3A00Z&bid=${ID}&n=read#m-${ID}`);
     const patch = fetchMock.mock.calls.find(([u]) => u.includes("/contact_message"))!;
     expect(patch[1]?.method).toBe("PATCH");
     expect((patch[1]?.headers as Record<string, string>).authorization).toBe("Bearer AT");
@@ -153,10 +153,37 @@ describe("as admin", () => {
 });
 
 describe("signOutAction", () => {
-  it("deletes all three cookies even when logout fails, then redirects", async () => {
+  it("logout ok → signed-out", async () => {
+    jarState.set("ms_admin_at", "AT");
+    stubFetch(routes([["/auth/v1/logout?scope=local", () => empty(204)]]));
+    expect(await redirectOf(signOutAction())).toBe("/admin?e=signed-out");
+  });
+
+  it("only a refresh token: refresh first, then revoke with the new token", async () => {
+    jarState.set("ms_admin_rt", "RT");
+    stubFetch(
+      routes([
+        ["grant_type=refresh_token", () => json({ access_token: "NEW_AT", refresh_token: "RT2", expires_in: 3600 })],
+        ["/auth/v1/logout?scope=local", () => empty(204)],
+      ]),
+    );
+    expect(await redirectOf(signOutAction())).toBe("/admin?e=signed-out");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((fetchMock.mock.calls[1][1]?.headers as Record<string, string>).authorization).toBe("Bearer NEW_AT");
+    expect(setCalls).toHaveLength(3);
+  });
+
+  it("revoke can't be confirmed → e=signout-partial, cookies still deleted", async () => {
+    jarState.set("ms_admin_rt", "RT");
+    stubFetch(routes([["grant_type=refresh_token", () => json({}, 400)]]));
+    expect(await redirectOf(signOutAction())).toBe("/admin?e=signout-partial");
+    expect(setCalls).toHaveLength(3);
+  });
+
+  it("deletes all three cookies even when logout fails, then redirects (partial)", async () => {
     jarState.set("ms_admin_at", "AT");
     stubFetch(routes([["/auth/v1/logout?scope=local", () => json({}, 500)]]));
-    expect(await redirectOf(signOutAction())).toBe("/admin?e=signed-out");
+    expect(await redirectOf(signOutAction())).toBe("/admin?e=signout-partial");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>).authorization).toBe("Bearer AT");
     expect(setCalls.map(([n, v, o]) => [n, v, o.path, o.maxAge])).toEqual([

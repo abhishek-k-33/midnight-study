@@ -12,7 +12,7 @@ import { authConfig } from "./config";
 import { expiredCookieOptions, isSecure, names, PKCE_PATH, SESSION_PATH } from "./cookies";
 import { adminHref, type MessageNotice } from "./copy";
 import { parseListParams, saveReading, setRead } from "./data";
-import { logout } from "./gotrue";
+import { logout, refresh } from "./gotrue";
 import { parseReadingForm } from "./reading-form";
 import type { ChessState, ReadingState } from "./states";
 import { requireAdmin } from "./session";
@@ -35,7 +35,11 @@ export async function markReadAction(formData: FormData): Promise<void> {
   const token = await requireAdmin();
   const id = str(formData, "id");
   const read = str(formData, "read") === "1";
-  const params = parseListParams({ view: str(formData, "view"), before: str(formData, "before") });
+  const params = parseListParams({
+    view: str(formData, "view"),
+    before: str(formData, "before"),
+    bid: str(formData, "bid"),
+  });
   const r = await setRead(token, id, read);
   const n: MessageNotice = r.ok ? (read ? "read" : "unread") : r.why === "not-found" ? "missing" : "failed";
   redirect(adminHref({ ...params, n, hash: r.ok || r.why === "db" ? `m-${id}` : "messages" }));
@@ -79,21 +83,40 @@ export async function refreshChessAction(prev: ChessState): Promise<ChessState> 
 }
 
 /**
- * Sign out: end this device's Supabase session (errors ignored), delete all
- * three cookies, back to /admin. Needs only the cookie, not an admin check.
+ * Sign out: end this device's Supabase session, delete all three cookies,
+ * back to /admin. Needs only the cookies, not an admin check.
+ * With only a refresh token left, it refreshes first so there is an access
+ * token to revoke with. If the revoke can't be confirmed, the cookies still
+ * go, but the notice says so (e=signout-partial) instead of "signed out".
  */
 export async function signOutAction(): Promise<void> {
   const jar = await cookies();
   const secure = isSecure();
   const c = names(secure);
-  const at = jar.get(c.at)?.value;
-  const cfg = authConfig();
-  if (cfg && at) {
-    const r = await logout(cfg, at, "local");
-    if (!r.ok) console.warn(`[admin] sign out: ${r.kind}${r.status ? ` ${r.status}` : ""}`);
-  }
+  const revoked = await revokeSession(jar.get(c.at)?.value, jar.get(c.rt)?.value);
   jar.set(c.at, "", expiredCookieOptions(secure, SESSION_PATH));
   jar.set(c.rt, "", expiredCookieOptions(secure, SESSION_PATH));
   jar.set(c.pkce, "", expiredCookieOptions(secure, PKCE_PATH));
-  redirect("/admin?e=signed-out");
+  redirect(revoked ? "/admin?e=signed-out" : "/admin?e=signout-partial");
+}
+
+/** True when the session is confirmed ended at Supabase (or there was none). */
+async function revokeSession(at: string | undefined, rt: string | undefined): Promise<boolean> {
+  const cfg = authConfig();
+  if (!cfg || (!at && !rt)) return true;
+  if (at) {
+    const r = await logout(cfg, at, "local");
+    if (r.ok) return true;
+    console.warn(`[admin] sign out: ${r.kind}${r.status ? ` ${r.status}` : ""}`);
+    if (!rt) return false;
+  }
+  // No usable access token: get one from the refresh token, then revoke.
+  const fresh = await refresh(cfg, rt!);
+  if (!fresh.ok) {
+    console.warn(`[admin] sign out refresh: ${fresh.kind}${fresh.status ? ` ${fresh.status}` : ""}`);
+    return false;
+  }
+  const r = await logout(cfg, fresh.data.accessToken, "local");
+  if (!r.ok) console.warn(`[admin] sign out: ${r.kind}${r.status ? ` ${r.status}` : ""}`);
+  return r.ok;
 }

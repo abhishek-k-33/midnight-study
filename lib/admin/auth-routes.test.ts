@@ -24,6 +24,16 @@ describe("startLogin", () => {
     expect(sc(r)).toMatch(/HttpOnly/);
   });
 
+  it("clears old session cookies when a new sign-in starts", async () => {
+    const r = await startLogin(
+      new NextRequest("http://localhost:3000/admin/auth/login", { headers: { cookie: "ms_admin_at=OLD; ms_admin_rt=OLDRT" } }),
+      { env: authEnv },
+    );
+    const cookies = r.headers.getSetCookie();
+    expect(cookies.some((c) => /^ms_admin_at=; Path=\/admin;/.test(c) && /Max-Age=0/.test(c))).toBe(true);
+    expect(cookies.some((c) => /^ms_admin_rt=; Path=\/admin;/.test(c) && /Max-Age=0/.test(c))).toBe(true);
+  });
+
   it("no config → /admin?e=config", async () => {
     const r = await startLogin(new NextRequest("http://localhost:3000/admin/auth/login"), { env: {} });
     expect(loc(r)).toBe("http://localhost:3000/admin?e=config");

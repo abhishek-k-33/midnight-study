@@ -27,10 +27,14 @@ const hdr = (f: ReturnType<typeof seq>, i = 0) => f.mock.calls[i][1]?.headers as
 describe("parseListParams", () => {
   it("defaults and validation", () => {
     expect(parseListParams({})).toEqual({ view: "inbox" });
-    expect(parseListParams({ view: "spam", before: "2026-12-20T10:00:00.000Z" })).toEqual({
+    expect(parseListParams({ view: "spam", before: "2026-12-20T10:00:00.000Z", bid: ID })).toEqual({
       view: "spam",
       before: "2026-12-20T10:00:00.000Z",
+      bid: ID,
     });
+    // half a cursor is no cursor
+    expect(parseListParams({ before: "2026-12-20T10:00:00.000Z" })).toEqual({ view: "inbox" });
+    expect(parseListParams({ before: "2026-12-20T10:00:00.000Z", bid: "nope" })).toEqual({ view: "inbox" });
     expect(parseListParams({ view: "trash", before: "yesterday" })).toEqual({ view: "inbox" });
     expect(parseListParams({ view: ["spam", "inbox"] })).toEqual({ view: "spam" });
   });
@@ -45,19 +49,26 @@ describe("listMessages", () => {
     expect(u.pathname).toBe("/rest/v1/contact_message");
     expect(u.searchParams.get("select")).toBe("id,created_at,name,email,message,status,error_kind,read_at");
     expect(u.searchParams.get("status")).toBe("neq.spam");
-    expect(u.searchParams.get("order")).toBe("created_at.desc");
+    expect(u.searchParams.get("order")).toBe("created_at.desc,id.desc");
     expect(u.searchParams.get("limit")).toBe("50");
-    expect(u.searchParams.get("created_at")).toBeNull();
+    expect(u.searchParams.get("or")).toBeNull();
     expect(hdr(f)).toMatchObject({ apikey: ANON, authorization: "Bearer AT" });
   });
 
-  it("spam + before; a full page means more", async () => {
+  it("spam + cursor (created_at, id); a full page means more", async () => {
     const rows = Array.from({ length: 50 }, () => msg);
     const f = seq(json(rows));
-    const r = await listMessages("AT", { view: "spam", before: "2026-12-20T10:00:00Z" }, { env: authEnv, fetchImpl: f });
+    const r = await listMessages(
+      "AT",
+      { view: "spam", before: "2026-12-20T10:00:00Z", bid: ID },
+      { env: authEnv, fetchImpl: f },
+    );
     expect(r.ok && r.data.more).toBe(true);
     expect(url(f).searchParams.get("status")).toBe("eq.spam");
-    expect(url(f).searchParams.get("created_at")).toBe("lt.2026-12-20T10:00:00Z");
+    expect(url(f).searchParams.get("or")).toBe(
+      `(created_at.lt."2026-12-20T10:00:00Z",and(created_at.eq."2026-12-20T10:00:00Z",id.lt."${ID}"))`,
+    );
+    expect(url(f).searchParams.get("created_at")).toBeNull();
   });
 
   it("bad rows → shape; http → kind", async () => {

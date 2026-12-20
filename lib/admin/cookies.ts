@@ -5,9 +5,13 @@
  * | __Secure-ms_admin_at / ms_admin_at    | /admin      | expires_in (3600)  |
  * | __Secure-ms_admin_rt / ms_admin_rt    | /admin      | 7 days, rolling    |
  * | __Secure-ms_admin_pkce/ ms_admin_pkce | /admin/auth | 600 s              |
- * All HttpOnly, SameSite=Lax. `Secure` and the `__Secure-` prefix only on
- * Vercel (always HTTPS); local `next dev` / `next start` run over http.
- * The rule comes from env, so the writer and the reader always agree.
+ * All HttpOnly, SameSite=Lax. `Secure` and the `__Secure-` prefix on Vercel
+ * and in any production build (`next start` included: browsers treat
+ * http://localhost as secure, so it still works there). `next dev` uses the
+ * plain names. ADMIN_COOKIE_SECURE=1 / 0 overrides both rules (e.g. 0 for
+ * `next start` reached over plain http on a LAN address).
+ * The rule comes from env only (isSecure), and proxy, routes, render and
+ * actions all call it, so the writer and the reader always agree.
  * (`__Host-` is not possible: it forces Path=/.)
  */
 
@@ -33,7 +37,10 @@ export type CookieOptions = {
 };
 
 export function isSecure(env: Env = process.env): boolean {
-  return env.VERCEL === "1";
+  const override = env.ADMIN_COOKIE_SECURE?.trim();
+  if (override === "1") return true;
+  if (override === "0") return false;
+  return env.VERCEL === "1" || env.NODE_ENV === "production";
 }
 
 export function names(secure: boolean): CookieNames {

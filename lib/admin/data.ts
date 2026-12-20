@@ -38,17 +38,25 @@ export const messageSchema = z.object({
 export type Message = z.infer<typeof messageSchema>;
 
 export type MessageView = "inbox" | "spam";
-export type ListParams = { view: MessageView; before?: string };
+/** `before` + `bid`: the cursor = (created_at, id) of the last row shown. */
+export type ListParams = { view: MessageView; before?: string; bid?: string };
 
 const viewSchema = z.enum(["inbox", "spam"]);
 const beforeSchema = z.iso.datetime({ offset: true });
 
-/** Query string → list params; anything odd falls back to the defaults. */
-export function parseListParams(sp: { view?: unknown; before?: unknown }): ListParams {
+/**
+ * Query string → list params; anything odd falls back to the defaults. The
+ * cursor needs both halves (time and id), or it is dropped (= newest page).
+ */
+export function parseListParams(sp: { view?: unknown; before?: unknown; bid?: unknown }): ListParams {
   const first = (v: unknown) => (Array.isArray(v) ? v[0] : v);
   const view = viewSchema.safeParse(first(sp.view));
   const before = beforeSchema.safeParse(first(sp.before));
-  return { view: view.success ? view.data : "inbox", ...(before.success ? { before: before.data } : {}) };
+  const bid = z.uuid().safeParse(first(sp.bid));
+  return {
+    view: view.success ? view.data : "inbox",
+    ...(before.success && bid.success ? { before: before.data, bid: bid.data } : {}),
+  };
 }
 
 export type MessageList = { messages: Message[]; more: boolean };
@@ -59,10 +67,29 @@ export async function listMessages(
   deps: Deps = {},
 ): Promise<{ ok: true; data: MessageList } | { ok: false; kind: DbFailureKind }> {
   const filters: DbFilter[] = [["status", params.view === "spam" ? "eq" : "neq", "spam"]];
-  if (params.before) filters.push(["created_at", "lt", params.before]);
+  // Keyset on (created_at, id): two messages in the same instant are never skipped.
+  const keyset =
+    params.before && params.bid
+      ? {
+          after: [
+            ["created_at", params.before],
+            ["id", params.bid],
+          ] as const,
+          dir: "desc" as const,
+        }
+      : undefined;
   const r = await dbSelect(
     "contact_message",
-    { columns: MESSAGE_COLUMNS, filters, order: { column: "created_at", dir: "desc" }, limit: PAGE_SIZE },
+    {
+      columns: MESSAGE_COLUMNS,
+      filters,
+      keyset,
+      order: [
+        { column: "created_at", dir: "desc" },
+        { column: "id", dir: "desc" },
+      ],
+      limit: PAGE_SIZE,
+    },
     { ...deps, as: { token } },
   );
   if (!r.ok) return { ok: false, kind: r.kind };

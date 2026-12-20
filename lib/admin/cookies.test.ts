@@ -15,12 +15,24 @@ describe("cookies", () => {
   it("names depend on VERCEL", () => {
     expect(isSecure({ VERCEL: "1" })).toBe(true);
     expect(isSecure({})).toBe(false);
+    expect(isSecure({ NODE_ENV: "development" })).toBe(false);
     expect(names(true)).toEqual({
       at: "__Secure-ms_admin_at",
       rt: "__Secure-ms_admin_rt",
       pkce: "__Secure-ms_admin_pkce",
     });
     expect(names(false)).toEqual({ at: "ms_admin_at", rt: "ms_admin_rt", pkce: "ms_admin_pkce" });
+  });
+
+  it("secure in production builds too; ADMIN_COOKIE_SECURE overrides both ways", () => {
+    expect(isSecure({ NODE_ENV: "production" })).toBe(true);
+    expect(isSecure({ NODE_ENV: "production", ADMIN_COOKIE_SECURE: "0" })).toBe(false);
+    expect(isSecure({ VERCEL: "1", ADMIN_COOKIE_SECURE: "0" })).toBe(false);
+    expect(isSecure({ NODE_ENV: "development", ADMIN_COOKIE_SECURE: "1" })).toBe(true);
+    expect(isSecure({ NODE_ENV: "production", ADMIN_COOKIE_SECURE: "maybe" })).toBe(true);
+    // reader and writer use the same names for the same env
+    const env = { NODE_ENV: "production" };
+    expect(names(isSecure(env)).at).toBe("__Secure-ms_admin_at");
   });
 
   it("flags as in ADMIN.md §4", () => {

@@ -12,6 +12,8 @@ export const SIGN_IN_ERRORS = {
   "not-admin": "This account isn't the owner.",
   network: "Couldn't reach the database. Reload in a minute.",
   "signed-out": "You're signed out.",
+  "signout-partial": "Signed out here, but couldn't end the session at Supabase. It ends by itself within an hour; sign in and out again to retry.",
+  ended: "Your session has ended. Sign in again.",
 } as const;
 export type SignInError = keyof typeof SIGN_IN_ERRORS;
 
@@ -35,10 +37,15 @@ export function messageNotice(n: unknown): MessageNotice | null {
 }
 
 /** `/admin?view=…&before=…&n=…` (defaults left out). */
-export function adminHref(p: { view?: "inbox" | "spam"; before?: string; n?: MessageNotice; hash?: string } = {}): string {
+export function adminHref(
+  p: { view?: "inbox" | "spam"; before?: string; bid?: string; n?: MessageNotice; hash?: string } = {},
+): string {
   const q = new URLSearchParams();
   if (p.view === "spam") q.set("view", "spam");
-  if (p.before) q.set("before", p.before);
+  if (p.before && p.bid) {
+    q.set("before", p.before);
+    q.set("bid", p.bid);
+  }
   if (p.n) q.set("n", p.n);
   const s = q.toString();
   return `/admin${s ? `?${s}` : ""}${p.hash ? `#${p.hash}` : ""}`;

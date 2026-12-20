@@ -74,7 +74,7 @@ export function Messages({
           )}
           {more && last && (
             <a
-              href={adminHref({ view: params.view, before: last.created_at, hash: "messages" })}
+              href={adminHref({ view: params.view, before: last.created_at, bid: last.id, hash: "messages" })}
               className="admin-link"
             >
               Older

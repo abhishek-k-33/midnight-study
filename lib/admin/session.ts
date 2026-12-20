@@ -20,8 +20,8 @@ import { isSecure, names } from "./cookies";
 
 export type AdminCheck =
   | { state: "off" }
-  | { state: "signed-out" }
-  | { state: "not-admin" }
+  /** `ended`: cookies were there but the database said no (see checkAdmin). */
+  | { state: "signed-out"; ended?: true }
   | { state: "error"; why: "refresh" | "db" }
   | { state: "admin"; token: string };
 
@@ -42,7 +42,13 @@ export async function checkAdmin(
     return jar.get(n.rt)?.value ? { state: "error", why: "refresh" } : { state: "signed-out" };
   }
   const r = await dbRpc("am_i_admin", {}, { ...deps, env, as: { token: at } });
-  if (r.ok) return r.data === true ? { state: "admin", token: at } : { state: "not-admin" };
+  if (r.ok && r.data === true) return { state: "admin", token: at };
+  // `false` on a token we issued: the callback only ever sets cookies for the
+  // admin, so this is a session that was signed out / revoked (is_admin()
+  // checks auth.sessions) or an account removed from private.admin. Either
+  // way: signed out, fail-closed. The stale cookies can't be cleared during
+  // render; the next sign-in (login route) or a failed refresh clears them.
+  if (r.ok) return { state: "signed-out", ended: true };
   if (r.kind === "http" && r.status === 401) return { state: "signed-out" };
   return { state: "error", why: "db" };
 }
