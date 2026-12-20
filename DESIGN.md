@@ -490,7 +490,7 @@ Size 280×180 desktop, 100% × 200 mobile. Stack shows the top card plus two edg
 - Legal moves appear with a 30ms stagger per square outward from the piece (scale 0.6 → 1, spring 300ms). Reduced motion: all at once, no scale.
 - Keyboard: ARIA grid; Tab enters the board on the Queen's square; arrow keys move between squares; Enter/Space on a piece = show moves (first) / open (second); Escape clears. Screen reader label: "Queen: Pixel Sentinel, flagship full-stack project. Square d1."
 - Mobile: first tap = moves + label + an **"Open case study"** amber pill under the board; second tap or the button opens it.
-- **Scoresheet** (next to the board on desktop, below on mobile): cream paper 240px wide, ruled mono table: "RAPID 1840" (Fraunces 700 28px number), last game line "vs. <opponent> · 1–0 · Italian Game", live state chip (§5.17).
+- **Scoresheet** (next to the board on desktop, below on mobile): cream paper 240px wide (196px in camera), ruled mono table: "RAPID 1137" (Fraunces 700 28px number), then a Kalam line with the rapid games count ("4,862 rapid games so far."), live state chip (§5.17). Only Rapid is shown (no other mode, no opponent or last-game line). The "SCORESHEET · CHESS.COM" head never leaves a dangling dot when it wraps.
 
 ### 5.9 Chess-book case-study page (`/work/[slug]`)
 
@@ -598,9 +598,9 @@ Every widget shows one of four states. A tiny status chip (mono 11px caps) sits 
 | loading | skeleton bars (cream-200 on paper, night-700 on night) in the exact final size; no layout shift | none |
 | live | real value | green dot 6px (mark-good on paper / mark-good-night on night) + "LIVE" |
 | stale | last good value from DB | hollow ink-500 dot + "LAST SEEN 3H AGO" |
-| empty | designed copy in Kalam: scoresheet "No games yet this week. Probably reading." | none |
+| empty | designed copy in Kalam, neutral and true both when nothing was ever fetched and when a fetch failed: scoresheet rating "—" and "Off the board for now. Probably reading." | none |
 
-Never show an error message in a widget. Numbers use `tabular-nums` so they do not jump.
+Never show an error message in a widget. Numbers use `tabular-nums` so they do not jump. Stale needs a stored last good value: in production that is the Supabase `live_snapshot` row (lib/db/snapshot-store.ts); without a database only a per-process memory copy exists, so an outage usually shows empty, which is why the empty copy must not claim anything (for example "no games").
 
 ### 5.18 Floating tokens (hero)
 

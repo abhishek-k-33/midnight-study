@@ -3,14 +3,18 @@ import { SkipLink } from "@/components/chrome/SkipLink";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { Room } from "@/components/room/Room";
 import { getContent } from "@/lib/content";
+import { getReading } from "@/lib/db/reading";
 
 /**
  * Home: the room (DESIGN.md §4.4) — one world, seven scenes, camera on desktop,
  * vertical walk on phones, a static page under reduced motion (milestone 2).
  * Contact (step 8) holds the real form; it posts back to this page.
+ * The "Now reading" book comes from `getReading()` ("use cache", so it stays in
+ * the static shell); without a database it is content/reading.ts, as before.
  */
-export default function Home() {
-  const { site, projects, about, reading, skills } = getContent();
+export default async function Home() {
+  const { site, projects, about, skills } = getContent();
+  const reading = await getReading();
   return (
     <MotionProvider>
       <SkipLink />

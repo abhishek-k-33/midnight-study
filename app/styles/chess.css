@@ -268,7 +268,9 @@
     text-align: center;
   }
 
-  /* ---------------- scoresheet (§5.8, §5.17 empty state) ---------------- */
+  /* ---------------- scoresheet (§5.8, §5.17 live / stale / empty / loading) ----------------
+     Every state has the same height: the note slot holds two Kalam lines and the
+     chip row is always there (blank when empty), so live data never shifts layout. */
   .scoresheet {
     position: relative;
     width: var(--sheet, 240px);
@@ -281,9 +283,12 @@
       6px 8px 0 rgb(7 11 22 / 0.4);
     rotate: -1.5deg;
   }
+  /* The narrow camera sheet (196px) may push "Chess.com" down a line. Each part
+     stays whole (nowrap) and carries a leading "·" in an 18px box; the inner row
+     is pulled 18px left and the head clips it, so the dot of whichever part starts
+     a line (the first one always, the second when wrapped) is hidden: no dangling dot. */
   .scoresheet__head {
-    display: flex;
-    gap: 6px;
+    overflow: hidden;
     padding-bottom: 8px;
     border-bottom: 1.5px solid var(--color-ink-900);
     font-family: var(--font-mono);
@@ -291,6 +296,21 @@
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+  .scoresheet__head-in {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    margin-left: -18px;
+  }
+  .scoresheet__head-in > span {
+    white-space: nowrap;
+  }
+  .scoresheet__head-in > span::before {
+    content: "·" / "";
+    display: inline-block;
+    width: 18px;
+    text-align: center;
   }
   .scoresheet__rating {
     display: flex;
@@ -306,6 +326,7 @@
     color: var(--color-ink-500);
   }
   .scoresheet__rating dd {
+    height: 28px; /* fixed: loading, live, stale and empty rows are the same height */
     font-family: var(--font-display);
     font-size: 28px;
     font-weight: 700;
@@ -313,13 +334,36 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-ink-400);
   }
-  .scoresheet__empty {
+  .scoresheet__rating[data-filled] dd {
+    color: var(--color-ink-900);
+  }
+  .scoresheet__note {
+    min-height: calc(2 * 1.25 * 19px);
     margin-top: 12px;
     font-family: var(--font-hand);
     font-size: 19px;
     line-height: 1.25;
+    font-variant-numeric: tabular-nums;
     color: var(--color-ink-700);
     rotate: -1deg;
+  }
+  /* loading (§5.17): cream-200 bars in the final size */
+  .scoresheet__skel {
+    display: block;
+    width: 80%;
+    height: 14px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--color-cream-200);
+  }
+  .scoresheet__skel--num {
+    width: 64px;
+    height: 24px;
+    margin-top: 0;
+    /* Its no-break space sits on a 28px line like the live number, so both
+       baselines match and the row does not move when the value arrives. */
+    line-height: 28px;
+    color: transparent;
   }
   .scoresheet__rows {
     margin-top: 10px;
@@ -339,8 +383,31 @@
     height: 100%;
     border-left: 1px solid rgb(30 24 19 / 0.12);
   }
-  .scoresheet__tag {
+  /* status chip (§5.17): mono 11px caps; colour never carries the meaning alone */
+  .scoresheet__chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
     margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-ink-500);
+  }
+  .scoresheet__dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-mark-good);
+  }
+  .scoresheet__dot--stale {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--color-ink-500);
   }
 
   /* ---------------- "All projects" list rows (§4.3) ---------------- */

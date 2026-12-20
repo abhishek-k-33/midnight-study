@@ -13,6 +13,7 @@ import { PrincipleCard } from "@/components/content/PrincipleCard";
 import { Statement } from "@/components/content/Statement";
 import { TwoTone } from "@/components/content/TwoTone";
 import { publicFileKB } from "@/lib/content/resume";
+import { getReading } from "@/lib/db/reading";
 import { howNotes, howPrinciples, howSteps, type HowStep } from "@/content/how-i-work";
 import {
   PLAIN_LEVEL_WORDS,
@@ -44,8 +45,10 @@ const paragraphs = (text: string) => text.split(/\n\s*\n/).map((t) => t.replace(
  * chess and may not be technical. No chess words (pieces, board, games, results,
  * openings) and no CEFR levels here; tech jargon only where a plain version exists.
  */
-export default function QuickPage() {
-  const { site, projects, about, skills, reading } = getContent();
+export default async function QuickPage() {
+  const { site, projects, about, skills } = getContent();
+  // Same source as the room's shelf: the database when there is one, else content/reading.ts.
+  const reading = await getReading();
   const year = 2026; // static page: a constant keeps it prerenderable
   const resumeKB = publicFileKB(site.resumeUrl);
 
