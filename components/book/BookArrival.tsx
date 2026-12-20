@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useMotion } from "@/components/motion/MotionProvider";
 import { settleVeil, VEIL_ID } from "@/components/chess/flip";
+import { gameIds } from "@/lib/content/game-ids";
 
 /**
  * The chess-book page's small client brain (DESIGN.md §8.5, §5.9.11):
@@ -12,12 +13,13 @@ import { settleVeil, VEIL_ID } from "@/components/chess/flip";
  *    they scroll into view; the title types in after the veil has gone. Headings
  *    already on screen when it arms are left alone (no flash). Reduced motion: off.
  */
-export function BookArrival() {
+export function BookArrival({ slug }: { slug: string }) {
   const { mode } = useMotion();
 
   useEffect(() => {
     const root = document.documentElement;
-    const book = document.querySelector<HTMLElement>(".book");
+    // this game's book: another game may stay mounted, hidden, beside it (Activity)
+    const book = document.getElementById(gameIds(slug).content)?.querySelector<HTMLElement>(".book");
     if (!book) return;
     const viaVeil = !!document.getElementById(VEIL_ID);
     if (mode === "reduced") {
@@ -61,7 +63,7 @@ export function BookArrival() {
       heads.forEach((h) => h.classList.remove("ts--armed", "ts--go"));
       root.classList.remove("ts-on");
     };
-  }, [mode]);
+  }, [mode, slug]);
 
   return null;
 }

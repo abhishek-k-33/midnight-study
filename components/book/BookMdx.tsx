@@ -3,6 +3,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { BoardDiagram } from "@/components/chess/BoardDiagram";
 import { Board, parsePosition, type Square } from "@/lib/chess";
 import { MARKS, mdxError, moveProps, outcomeProps, type Mark, type MoveProps } from "@/lib/content/casestudy";
+import type { GameIds } from "@/lib/content/game-ids";
 import { Typeset, typesetTotal } from "./Typeset";
 
 type MDXComponents = NonNullable<Parameters<typeof compileMDX>[0]["components"]>;
@@ -19,7 +20,7 @@ type MDXComponents = NonNullable<Parameters<typeof compileMDX>[0]["components"]>
  * goes (`to`) and a ring on the target; without `to` (a final position), just the
  * outlined piece. No dot clouds in the book: one idea per diagram.
  */
-export function MoveDiagram({ p, hidden = false }: { p: MoveProps; hidden?: boolean }) {
+export function MoveDiagram({ p, ids, hidden = false }: { p: MoveProps; ids: GameIds; hidden?: boolean }) {
   const board = Board.from(parsePosition(p.position));
   const from = p.from as Square | undefined;
   return (
@@ -31,19 +32,19 @@ export function MoveDiagram({ p, hidden = false }: { p: MoveProps; hidden?: bool
       caption={p.caption}
       tone="paper"
       hidden={hidden}
+      idPrefix={ids.diagram(Number(p.n), hidden)}
     />
   );
 }
 
 /** A move (§5.9.5, §5.9.7): numbered heading + mark, its diagram, then the prose. */
-function Move(raw: Record<string, string> & { children?: ReactNode }) {
-  const { children, ...rest } = raw;
+function Move({ children, ids, ...rest }: { children?: ReactNode; ids: GameIds; [prop: string]: unknown }) {
   const p = moveProps.parse(rest);
   const n = Number(p.n);
   const mark = p.mark ? MARKS[p.mark as Mark] : null;
   return (
-    <section className="move" aria-labelledby={`move-${n}`} data-move={n}>
-      <h2 id={`move-${n}`} className="move__title">
+    <section className="move" aria-labelledby={ids.move(n)} data-move={n}>
+      <h2 id={ids.move(n)} className="move__title">
         <span className="move__n">{n}.</span> <Typeset text={p.title} />
         {mark && (
           <>
@@ -61,7 +62,7 @@ function Move(raw: Record<string, string> & { children?: ReactNode }) {
       {/* in the reading order for screen readers; on desktop the pinned column
           (DiagramRail) shows it instead */}
       <div className="move__diagram">
-        <MoveDiagram p={p} />
+        <MoveDiagram p={p} ids={ids} />
       </div>
       <div className="move__prose">{children}</div>
     </section>
@@ -104,10 +105,10 @@ function Lesson({ children }: { children?: ReactNode }) {
 }
 
 /** §5.9.12: the result numbers. */
-function FinalPosition({ children }: { children?: ReactNode }) {
+function FinalPosition({ children, ids }: { children?: ReactNode; ids: GameIds }) {
   return (
-    <section className="final" aria-labelledby="final-title">
-      <h2 id="final-title" className="final__title">
+    <section className="final" aria-labelledby={ids.final}>
+      <h2 id={ids.final} className="final__title">
         <Typeset text="Final position" />
       </h2>
       <ul className="final__grid">{children}</ul>
@@ -125,10 +126,10 @@ function Outcome(raw: Record<string, string>) {
   );
 }
 
-function Differently({ children }: { children?: ReactNode }) {
+function Differently({ children, ids }: { children?: ReactNode; ids: GameIds }) {
   return (
-    <section className="differently" aria-labelledby="differently-title">
-      <h3 id="differently-title" className="differently__title">
+    <section className="differently" aria-labelledby={ids.differently}>
+      <h3 id={ids.differently} className="differently__title">
         What I’d play differently
       </h3>
       {children}
@@ -136,20 +137,27 @@ function Differently({ children }: { children?: ReactNode }) {
   );
 }
 
-const components = {
-  Move,
-  Note,
-  Lesson,
-  FinalPosition,
-  Outcome,
-  Differently,
-  a: (props: ComponentProps<"a">) => <a className="book-link" {...props} />,
-} as unknown as MDXComponents;
+/**
+ * The book components for one game. The components with ids get the page's
+ * slug-scoped ids (see gameIds) bound in, so two games kept mounted by Activity
+ * never share an id.
+ */
+function bookComponents(ids: GameIds): MDXComponents {
+  return {
+    Move: (p: Record<string, string> & { children?: ReactNode }) => <Move {...p} ids={ids} />,
+    Note,
+    Lesson,
+    FinalPosition: (p: { children?: ReactNode }) => <FinalPosition {...p} ids={ids} />,
+    Outcome,
+    Differently: (p: { children?: ReactNode }) => <Differently {...p} ids={ids} />,
+    a: (props: ComponentProps<"a">) => <a className="book-link" {...props} />,
+  } as unknown as MDXComponents;
+}
 
 /** Compile + render a case-study body. A compile error names the content file. */
-export async function BookMdx({ source, file }: { source: string; file: string }) {
+export async function BookMdx({ source, file, ids }: { source: string; file: string; ids: GameIds }) {
   try {
-    const { content } = await compileMDX({ source, components });
+    const { content } = await compileMDX({ source, components: bookComponents(ids) });
     return content;
   } catch (err) {
     throw mdxError(file, err);
