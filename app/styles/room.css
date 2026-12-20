@@ -484,14 +484,14 @@ html.lenis body {
     border-color: rgb(122 110 95 / 0.45);
     box-shadow: 0 0 0 var(--color-ink-900);
   }
+  /* §5.16: the paper labels "drop in with a 2deg settle": position and tilt only.
+     They stay solid (were 25% opacity before their word: unreadable, 1.4.3). */
   .statement--paper[data-scrub] .st-tech {
     transition:
       transform var(--dur-spring) var(--ease-spring),
-      translate var(--dur-spring) var(--ease-spring),
-      opacity var(--dur-fast) var(--ease-out);
+      translate var(--dur-spring) var(--ease-spring);
   }
   .statement--paper[data-scrub] .st-tech:not(.is-on) {
-    opacity: 0.25;
     translate: 0 -8px;
     transform: rotate(6deg);
   }

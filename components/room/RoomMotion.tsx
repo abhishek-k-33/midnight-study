@@ -14,6 +14,7 @@ import {
   type CatPlaceId,
   type CatWindow,
 } from "@/lib/room/cats";
+import { headerClearance } from "@/lib/room/clearance";
 import { SHOW_SCENE_EVENT } from "@/lib/room/shelf";
 import { scanAt, stepAt, stepScrollY } from "@/lib/room/steps";
 import {
@@ -325,7 +326,7 @@ export function RoomMotion() {
         if (fr) return fr.getBoundingClientRect().top + Y - HEADER_PX - 16;
       }
       // reduced: the section top (head, tabs and the frame below them)
-      return sec.getBoundingClientRect().top + Y - (parseFloat(getComputedStyle(sec).scrollMarginTop) || 0);
+      return sec.getBoundingClientRect().top + Y - headerClearance(sec);
     };
     const restore = () => {
       if (!place || place.mode === mode || performance.now() - place.at > 1500 || !live()) return;
@@ -337,7 +338,7 @@ export function RoomMotion() {
         window.scrollTo({ top: hiwStepY(place.step), behavior: "instant" });
       } else if (el) {
         const top = el.getBoundingClientRect().top + window.scrollY;
-        const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+        const margin = headerClearance(el);
         const hold = Math.max(0, el.offsetHeight - window.innerHeight);
         window.scrollTo({ top: top - margin + place.f * hold, behavior: "instant" });
       }

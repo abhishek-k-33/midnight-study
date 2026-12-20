@@ -25,7 +25,10 @@
     --s: 12px;
     position: relative;
     isolation: isolate;
-    overflow: hidden;
+    /* not overflow: hidden. It clipped the chips' focus rings on the 52px phone pill
+       (a 42px logo chip leaves 3.5px inside the border; the ring is 5px). The board
+       clips itself to the pill's round end instead (.glass__board below). */
+    overflow: visible;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -66,6 +69,8 @@
     left: 0;
     width: 35%;
     overflow: hidden;
+    /* the round left end of the pill (was clipped by .glass overflow: hidden) */
+    border-radius: inherit;
     pointer-events: none;
     -webkit-mask: linear-gradient(90deg, #000 0, #000 18%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
     mask: linear-gradient(90deg, #000 0, #000 18%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
@@ -89,9 +94,12 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     /* Moves north-east: one pattern period (2 squares) per 3s. Same motion as the
-       mockup's background-position, done with transform so it stays on the compositor. */
+       mockup's background-position, done with transform so it stays on the compositor.
+       3 cycles on load, then it rests (WCAG 2.2.2); the end frame is one whole period
+       on, so it looks the same as the start. Header.tsx runs it again while the
+       header is hovered / holds focus (BOARD_RUNS in lib/motion/board.ts = the 3 here). */
     .glass__board i {
-      animation: board-run 3s linear infinite;
+      animation: board-run 3s linear 3 forwards;
     }
     .site-header[data-paused] .glass__board i {
       animation-play-state: paused;
@@ -108,6 +116,10 @@
     background: rgb(247 241 227 / 0.82);
     border-radius: 999px;
     box-shadow: 0 0 0 1px rgb(30 24 19 / 0.12);
+  }
+  /* the hairline above overrides the base ring (same layer order): put it back */
+  .glass__chip:focus-visible {
+    box-shadow: var(--focus-ring);
   }
   .glass__logo {
     display: inline-flex;
@@ -248,7 +260,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 36px;
+    /* 44px (§10.2): its overflow: hidden (the label clips while the width springs)
+       rules out a larger invisible hit area, so the pill itself is 44px */
+    height: 44px;
     padding: 0 16px;
     overflow: hidden;
     white-space: nowrap;
@@ -459,7 +473,7 @@
     min-width: 0;
   }
   .sheet__email .copy-email__btn {
-    height: 40px;
+    height: 44px;
     flex: none;
   }
   /* :modal, not [open]: only a sheet that is really open as a modal locks the page */
@@ -510,9 +524,10 @@
   }
 
   /* ≥ 44px hit areas (§10.2) without changing the visual size of the chips.
-     The extension stays inside the 52/58px pill, so overflow: hidden does not clip it. */
+     The extension stays inside the 52/58px pill. */
   .glass__logo,
-  .glass__menu {
+  .glass__menu,
+  .glass__quick {
     position: relative;
   }
   .glass__logo::before,
@@ -520,6 +535,13 @@
     content: "";
     position: absolute;
     inset: -3px;
+    border-radius: 999px;
+  }
+  /* Quick view: 40px → 44px (2px above and below, still inside the 58px pill) */
+  .glass__quick::before {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
     border-radius: 999px;
   }
 }

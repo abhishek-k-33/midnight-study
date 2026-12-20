@@ -9,8 +9,9 @@ const CAP = 600;
  * spans with their delay, words kept whole so lines still break at spaces.
  * Server-rendered and visible by default (no JS = plain text). TypesetArm (client)
  * hides and types the headings that are below the fold when it arms; reduced
- * motion never arms. The text stays one string for screen readers: the spans are
- * plain inline elements and the caret is aria-hidden.
+ * motion never arms. Screen readers get the plain title once, from an sr-only
+ * span: the per-letter spans are aria-hidden (some readers announce inline
+ * spans one letter at a time). The heading's id and anchors are on the parent.
  */
 /** Words and spaces, each word with the index of its first character. */
 function split(text: string) {
@@ -40,25 +41,28 @@ export function Typeset({ text }: { text: string }) {
         { "--ts-total": `${typesetTotal(text)}ms`, "--ts-step": `${Math.round(step)}ms` } as CSSProperties
       }
     >
-      {parts.map((w, wi) =>
-        w.space ? (
-          w.text
-        ) : (
-          <span key={w.at} className="ts-w">
-            {[...w.text].map((c, ci) => (
-              <span
-                key={ci}
-                className="ts-c"
-                style={{ "--d": `${Math.round(step * (w.at + ci))}ms` } as CSSProperties}
-              >
-                {c}
-              </span>
-            ))}
-            {/* the resting caret, inside the last word so it never wraps alone */}
-            {wi === last && <span className="ts-caret" aria-hidden="true" />}
-          </span>
-        ),
-      )}
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {parts.map((w, wi) =>
+          w.space ? (
+            w.text
+          ) : (
+            <span key={w.at} className="ts-w">
+              {[...w.text].map((c, ci) => (
+                <span
+                  key={ci}
+                  className="ts-c"
+                  style={{ "--d": `${Math.round(step * (w.at + ci))}ms` } as CSSProperties}
+                >
+                  {c}
+                </span>
+              ))}
+              {/* the resting caret, inside the last word so it never wraps alone */}
+              {wi === last && <span className="ts-caret" aria-hidden="true" />}
+            </span>
+          ),
+        )}
+      </span>
     </span>
   );
 }

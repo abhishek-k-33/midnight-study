@@ -320,6 +320,7 @@
     font-weight: 600;
   }
   .admin-form button:disabled,
+  .admin-form button[aria-disabled="true"],
   .admin-chess button:disabled {
     background: var(--color-cream-200);
     color: var(--color-ink-500);

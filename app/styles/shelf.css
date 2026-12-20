@@ -386,6 +386,17 @@ html:has(dialog.tome[open]) {
       opacity var(--dur-fast) var(--ease-out),
       translate var(--dur-spring) var(--ease-spring);
   }
+  /* a bridge over the 18px gap down to the spine, so the pointer can move from
+     the spine onto the note without it closing (WCAG 1.4.13 hoverable). It takes
+     the note's pointer-events (inherited): only live while the note is hovered open. */
+  .spine__note::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 24px;
+  }
   .spine__note-arrow {
     position: absolute;
     left: 58%;
@@ -402,15 +413,25 @@ html:has(dialog.tome[open]) {
   /* hover only where there is a real hover: on touch, :hover sticks after a
      tap and the note would never go (a tap toggles data-said instead) */
   @media (hover: hover) {
-    .spine-slot:has(.spine:hover) .spine__note {
+    /* hoverable: once open, the note itself (and its bridge) keeps it open.
+       Only here: on touch it never takes taps, so it cannot block the row-1
+       spines it overlaps on phones (a tap elsewhere or Escape closes it). */
+    .spine-slot:has(.spine:hover, .spine__note:hover) .spine__note {
       opacity: 1;
       translate: -62% 0;
+      pointer-events: auto;
     }
   }
   .spine-slot:has(.spine:focus-visible) .spine__note,
   .spine-slot[data-said] .spine__note {
     opacity: 1;
     translate: -62% 0;
+  }
+  /* Escape dismissed it (Bookshelf): hidden until the pointer leaves / focus moves */
+  .shelf .spine-slot[data-hushed] .spine__note {
+    opacity: 0;
+    translate: -62% 6px;
+    pointer-events: none;
   }
 
   /* ==================== the open book: a modal <dialog> ==================== */
@@ -662,10 +683,11 @@ html:has(dialog.tome[open]) {
     border-radius: 2px;
   }
   /* focus lands here when a book opens: a pencil mark in the margin, not a box
-     round the whole page (the transparent outline shows in forced colours) */
+     round the whole page (the transparent outline shows in forced colours).
+     amber-800, not 600: ≥ 3:1 on the cream page (WCAG 1.4.11), still the amber pencil */
   .tome__read:focus-visible {
     outline: 2px solid transparent;
-    box-shadow: inset 3px 0 0 var(--color-amber-600);
+    box-shadow: inset 3px 0 0 var(--color-amber-800);
   }
   .tome__text {
     max-width: 60ch;

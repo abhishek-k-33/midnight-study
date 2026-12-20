@@ -56,6 +56,9 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
   const [last, setLast] = useState(0);
   /** the Steel Ball Run note, shown by a click / tap (hover and focus show it in CSS) */
   const [said, setSaid] = useState(false);
+  /** Escape hid the note: it stays hidden until the pointer leaves it / focus moves on */
+  const [hushed, setHushed] = useState(false);
+  const sbrSlot = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const ctl = useRef<{ open: (id: string) => void; modeChanged: () => void } | null>(null);
@@ -553,6 +556,28 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
     return () => window.clearTimeout(t);
   }, [said]);
 
+  /* The note is dismissable (WCAG 1.4.13): Escape hides it however it is open
+     (hover, focus, a tap), and a tap / click anywhere else closes a tapped one. */
+  useEffect(() => {
+    const slot = sbrSlot.current;
+    if (!slot) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (!said && !slot.matches(":hover") && !slot.querySelector(".spine:focus-visible")) return;
+      setSaid(false);
+      setHushed(true);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (said && !slot.contains(e.target as Node | null)) setSaid(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [said]);
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // Alt+Arrow (history), Ctrl+Home/End (page) and the like are not ours
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -593,6 +618,7 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
           setLast(k);
           if (sbr) {
             setSaid((v) => !v);
+            setHushed(false);
             return;
           }
           e.preventDefault();
@@ -609,7 +635,15 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
     );
     if (!sbr) return btn;
     return (
-      <span key={b.id} className="spine-slot" data-said={said || undefined}>
+      <span
+        key={b.id}
+        ref={sbrSlot}
+        className="spine-slot"
+        data-said={said || undefined}
+        data-hushed={hushed || undefined}
+        onPointerLeave={() => setHushed(false)}
+        onBlur={() => setHushed(false)}
+      >
         {btn}
         <span id="sbr-note" className="spine__note" aria-hidden="true">
           Favourite read. Still thinking about the ending.

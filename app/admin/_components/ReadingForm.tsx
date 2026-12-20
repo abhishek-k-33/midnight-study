@@ -42,7 +42,15 @@ export function ReadingForm({ initial, source }: { initial: ReadingValues; sourc
   const errorList = READING_FIELDS.filter((f) => errors[f]);
 
   return (
-    <form action={formAction} className="admin-paper admin-form">
+    <form
+      action={formAction}
+      // saving: the button stays focusable (aria-disabled, not disabled, so focus is
+      // not dropped to <body>); a second submit is blocked here, like the contact form
+      onSubmit={(e) => {
+        if (pending) e.preventDefault();
+      }}
+      className="admin-paper admin-form"
+    >
       {source === "fallback" && state.status === "idle" && (
         <p className="admin-form__hint">
           No book saved in the database yet: these are the site&rsquo;s built-in values. Save to put them live.
@@ -126,7 +134,7 @@ export function ReadingForm({ initial, source }: { initial: ReadingValues; sourc
       })}
 
       <div className="admin-form__foot">
-        <button type="submit" className="pill pill--amber" aria-disabled={pending || undefined} disabled={pending}>
+        <button type="submit" className="pill pill--amber" aria-disabled={pending || undefined}>
           {pending ? "Saving…" : "Save the book"}
         </button>
         <p aria-live="polite" className="admin-form__done">

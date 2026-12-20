@@ -111,47 +111,22 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
   const topOf = (d: DeckData) => Math.min(tops[d.id] ?? 0, d.cards.length - 1);
   const button = (id: string) => cards.current.get(id)?.querySelector<HTMLButtonElement>(".fcard__flip");
 
-  // Q1: the board fading out (the camera moved on) takes keyboard focus off a
-  // card, so Space / Enter can no longer turn a card nobody can see. Only once
-  // the board has stayed faded 300ms, the camera is still, and focus has been
-  // on the board at least 1.5s: a card focused from elsewhere glides the
-  // camera here and the board is faded until it lands (a glide takes about a
-  // second; a mode switch passes through too).
+  // Q1: when keyboard focus arrived on the board (camera). A board the camera
+  // has moved away from ignores Enter / Space on its cards (press, below) once
+  // focus has been there 1.5s; focus itself stays where it is (it is never
+  // dropped to <body>: that loses the visitor's place, WCAG 2.4.3). A card
+  // focused from elsewhere glides the camera here (about a second), and the
+  // board is faded until it lands: that press still counts.
   useEffect(() => {
     const board = root.current;
-    const scene = board?.closest("[data-scene]");
-    const room = board?.closest(".room");
-    if (!camera || !board || !scene) return;
-    let t = 0;
+    if (!camera || !board) return;
     // focus already on the board (e.g. a mode switch) counts from now
     focusedAt.current = board.contains(document.activeElement) ? performance.now() : -Infinity;
-    const check = () => {
-      const a = document.activeElement;
-      if (!scene.hasAttribute("data-faded") || !(a instanceof HTMLElement) || !board.contains(a)) return;
-      const wait = focusedAt.current + 1500 - performance.now();
-      if (wait > 0) t = window.setTimeout(check, wait + 50);
-      else if (room?.classList.contains("is-moving")) t = window.setTimeout(check, 300);
-      else a.blur();
-    };
-    const schedule = () => {
-      window.clearTimeout(t);
-      if (scene.hasAttribute("data-faded")) t = window.setTimeout(check, 300);
-    };
-    // focus landing on a board that is already faded (and the glide that
-    // would bring it in is then cancelled) is checked too
     const onFocusIn = () => {
       focusedAt.current = performance.now();
-      schedule();
     };
-    const mo = new MutationObserver(schedule);
-    mo.observe(scene, { attributes: true, attributeFilter: ["data-faded"] });
     board.addEventListener("focusin", onFocusIn);
-    if (focusedAt.current > -Infinity) schedule();
-    return () => {
-      mo.disconnect();
-      board.removeEventListener("focusin", onFocusIn);
-      window.clearTimeout(t);
-    };
+    return () => board.removeEventListener("focusin", onFocusIn);
   }, [camera]);
 
   // Q4: back from a case study, focus returns to the proof link that was followed.
