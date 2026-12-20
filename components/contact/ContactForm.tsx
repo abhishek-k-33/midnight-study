@@ -179,7 +179,8 @@ export function ContactForm({
 
   const field = (f: Field) => {
     const err = errors[f];
-    const describedBy = [f === "message" && `${fid(f)}-hint`, err && `${fid(f)}-err`].filter(Boolean).join(" ");
+    // the message hint is inside the label (part of the name already): not described again
+    const describedBy = err ? `${fid(f)}-err` : "";
     const common = {
       id: fid(f),
       name: f,
@@ -271,6 +272,7 @@ export function ContactForm({
           <p className="contact-form__greeting" aria-hidden="true">
             {copy.greeting}
           </p>
+          <p className="contact-form__required">All fields are needed.</p>
           <div className="contact-form__row">
             {field("name")}
             {field("email")}

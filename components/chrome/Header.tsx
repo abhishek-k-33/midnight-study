@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MeroAvatar } from "@/components/cat/MeroAvatar";
 import { FileText, List, X } from "@/components/icons";
+import { restIterations } from "@/lib/motion/board";
 import { CopyEmail } from "./CopyEmail";
 import { HashLink } from "./HashLink";
 import { NAV } from "./nav";
@@ -24,7 +25,7 @@ export function Header({
   name: string;
   monogram: string;
   email: string;
-  /** the public PDF (content/site.ts); "coming soon" while null */
+  /** the public PDF (content/site.ts): a real link in the menu; muted "coming soon" text while null */
   resumeUrl?: string | null;
 }) {
   const header = useRef<HTMLElement>(null);
@@ -111,11 +112,64 @@ export function Header({
     };
   }, []);
 
-  /* ---------- pause the running board while the tab is hidden ---------- */
+  /* ---------- the running board ----------
+     CSS runs it 3 cycles on load, then it rests (header.css). It runs again while
+     the pill is hovered or holds keyboard focus (the menu sheet does not count: it covers
+     the page), and when that ends it finishes the cycle it is in (restIterations).
+     Reduced motion: no animation, so nothing here does anything. Once play() has
+     been called the CSS play-state no longer applies, so the hidden-tab pause is
+     done here too (the data-paused attribute covers the time before that). */
   useEffect(() => {
-    const onVis = () => header.current?.toggleAttribute("data-paused", document.hidden);
+    const head = header.current;
+    const pill = head?.querySelector<HTMLElement>(".glass");
+    const tile = pill?.querySelector<HTMLElement>(".glass__board i");
+    if (!head || !pill || !tile) return;
+    const anim = () => tile.getAnimations()[0];
+    const run = () => {
+      const a = anim();
+      if (!a?.effect) return;
+      a.effect.updateTiming({ iterations: Infinity });
+      if (!document.hidden && a.playState !== "running") a.play();
+    };
+    const rest = () => {
+      const a = anim();
+      if (!a?.effect) return;
+      const t = a.currentTime === null ? 0 : Number(a.currentTime);
+      a.effect.updateTiming({ iterations: restIterations(t, Number(a.effect.getTiming().duration)) });
+    };
+    // keyboard focus, like the hide-on-scroll above: a mouse click leaves focus
+    // on a nav link, which must not keep the board running after the pointer left
+    const keyboardInside = () => !!pill.querySelector(":focus-visible");
+    const onEnter = () => run();
+    const onLeave = () => {
+      if (!keyboardInside()) rest();
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      if ((e.target as Element).matches(":focus-visible")) run();
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!pill.contains(e.relatedTarget as Node | null) && !pill.matches(":hover")) rest();
+    };
+    const onVis = () => {
+      head.toggleAttribute("data-paused", document.hidden);
+      const a = anim();
+      if (!a) return;
+      if (document.hidden) {
+        if (a.playState === "running") a.pause();
+      } else if (a.playState === "paused") a.play();
+    };
+    pill.addEventListener("pointerenter", onEnter);
+    pill.addEventListener("pointerleave", onLeave);
+    pill.addEventListener("focusin", onFocusIn);
+    pill.addEventListener("focusout", onFocusOut);
     document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
+    return () => {
+      pill.removeEventListener("pointerenter", onEnter);
+      pill.removeEventListener("pointerleave", onLeave);
+      pill.removeEventListener("focusin", onFocusIn);
+      pill.removeEventListener("focusout", onFocusOut);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
 
   /* ---------- menu sheet: close it when the layout grows past the Menu button (≥ 1024) ---------- */
@@ -248,10 +302,11 @@ export function Header({
                 Résumé (PDF)
               </a>
             ) : (
-              <span className="pill sheet__pill">
+              // not a control: plain muted text, not a pill that looks pressable
+              <p className="inline-flex min-h-11 items-center gap-2 px-6 text-[17px] text-mist-400">
                 <FileText aria-hidden="true" className="size-5" />
                 Résumé · coming soon
-              </span>
+              </p>
             )}
           </div>
         </div>

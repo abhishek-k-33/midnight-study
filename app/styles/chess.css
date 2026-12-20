@@ -780,10 +780,24 @@
     );
   }
 }
-/* short camera windows: the list rows lose their piece names to keep the board big */
+/* short camera windows: the list rows lose their piece names to keep the board big.
+   Only the visible name, and only visually: screen readers still hear "Knight on e4"
+   (the sr-only " on {square}" beside it is left alone). */
 @media (min-width: 64rem) and (min-height: 40rem) and (max-height: 47.99rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .work__list .plist__piece span {
-    display: none;
+  .work__list .plist__piece-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  /* the name's box is now empty: no gap after the icon (as when it was gone) */
+  .work__list .plist__piece {
+    gap: 0;
   }
   /* the lede repeats what the board and the list show: keep the list whole */
   .scene--work .work__lede {

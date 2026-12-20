@@ -7,6 +7,7 @@ import { useMotion } from "@/components/motion/MotionProvider";
 import { pickTarget, ring, stepSquare, type GridKey } from "@/lib/chess/notation";
 import { squareColour, toCoord } from "@/lib/chess/squares";
 import { FILES, type PieceType, type Square } from "@/lib/chess/types";
+import { headerClearance } from "@/lib/room/clearance";
 import { HEADER_PX } from "@/lib/room/world";
 import {
   entryKey,
@@ -148,7 +149,7 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
       if (work) {
         const top = work.getBoundingClientRect().top + window.scrollY;
         // same layout: exactly where the visitor was; otherwise the top of the scene
-        const margin = parseFloat(getComputedStyle(work).scrollMarginTop) || 0;
+        const margin = headerClearance(work);
         const y = ret.size === size ? top + ret.offset : top - margin;
         const l = lenisRef.current;
         if (l) l.scrollTo(y, { immediate: true, force: true });

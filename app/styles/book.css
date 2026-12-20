@@ -215,9 +215,18 @@
     box-shadow: var(--shadow-label);
   }
   .summary__pill {
+    position: relative;
     min-height: 40px;
     padding-inline: 16px;
     font-size: 14px;
+  }
+  /* a 44px hit area (§10.2) on the 40px pill: 2px more above and below, inside
+     the 8px gap between wrapped rows, so neighbours never overlap */
+  .summary__pill::before {
+    content: "";
+    position: absolute;
+    inset: -4px -2px;
+    border-radius: inherit;
   }
   .summary__none {
     font-family: var(--font-hand);

@@ -230,6 +230,15 @@
     color: var(--color-ink-900);
   }
 
+  /* §10.2 the fixed header (74px) never covers what focus or a #hash brings into
+     view. Not in camera mode: there RoomMotion and Lenis place every scroll
+     themselves (and scroll padding would shift the scenes' settled tops). No JS
+     = no data-motion, so it applies there too. */
+  html:not([data-motion="camera"]) {
+    scroll-padding-top: 96px;
+    scroll-padding-bottom: 16px;
+  }
+
   /* §10.1 — two rings: ink inside, amber outside. Never removed. */
   :focus-visible {
     outline: 2px solid transparent;
@@ -243,6 +252,15 @@
    ========================================================================== */
 
 @layer components {
+  /* Where html's scroll padding applies (base, above), these elements' own
+     header clearance would count twice (margin + padding): drop it there.
+     Camera mode keeps them (no scroll padding there). */
+  html:not([data-motion="camera"])
+    :is(.scene, .hiw-tab, .contact-field__input, .contact-alert, .contact-note__title) {
+    scroll-margin-top: 0;
+    scroll-margin-bottom: 0;
+  }
+
   /* Page frame: max 1368px content inside the outer margin */
   .frame {
     width: 100%;
