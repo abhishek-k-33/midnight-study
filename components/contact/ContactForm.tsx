@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { CopyEmail } from "@/components/chrome/CopyEmail";
-import { ArrowRight, Mail } from "@/components/icons";
+import { ArrowRight, ChevronDown, Mail } from "@/components/icons";
+import { useMotion } from "@/components/motion/MotionProvider";
 import { sendContact } from "@/lib/contact/action";
 import { HONEYPOT } from "@/lib/contact/spam";
 import {
@@ -15,7 +16,11 @@ import {
   type Field,
   type FieldErrors,
 } from "@/lib/contact/schema";
+import { settle } from "@/lib/room/world";
 import type { ContactCopy } from "./copy";
+
+/** the fixed header (74px) + 24px: where the card's top goes when it is brought into view */
+const CARD_TOP = 98;
 
 /**
  * The contact form (DESIGN.md §5.11, design/m8/ARCHITECTURE.md): a native
@@ -50,6 +55,8 @@ export function ContactForm({
   onSend?: (v: ContactValues) => void;
 }) {
   const [state, formAction, pending] = useActionState(sendContact, INITIAL_STATE, permalink);
+  const { lenis } = useMotion();
+  const card = useRef<HTMLDetailsElement>(null);
   const uid = useId();
   const fid = (f: Field) => `${uid}-${f}`;
   const form = useRef<HTMLFormElement>(null);
@@ -72,6 +79,25 @@ export function ContactForm({
 
   const focusField = (f: Field) => form.current?.querySelector<HTMLElement>(`#${CSS.escape(fid(f))}`)?.focus();
 
+  /**
+   * Focus without the browser's own scroll, then bring the card's top to just
+   * under the header if it is above it, or if `el` is below the fold. (The
+   * browser would scroll `el` to the edge: the heading above it, or the note
+   * itself after the flip, ended up under the frosted header.)
+   */
+  const reveal = (el: HTMLElement | null | undefined) => {
+    if (!el || !card.current) return;
+    el.focus({ preventScroll: true });
+    const top = card.current.getBoundingClientRect().top;
+    const r = el.getBoundingClientRect();
+    if (top >= CARD_TOP && r.bottom <= window.innerHeight - 16) return;
+    const y = window.scrollY + top - CARD_TOP;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (lenis && !still) lenis.scrollTo(y, { duration: 0.6, easing: settle });
+    else window.scrollTo({ top: y, behavior: "instant" });
+  };
+  const nameField = () => form.current?.querySelector<HTMLElement>(`#${CSS.escape(fid("name"))}`);
+
   // after each answer from the server: focus where the news is
   const seen = useRef(state.n);
   useEffect(() => {
@@ -80,7 +106,7 @@ export function ContactForm({
     if (state.status === "invalid") {
       const first = FIELDS.find((f) => state.errors[f]);
       if (first) focusField(first);
-    } else if (state.status === "sent") note.current?.focus();
+    } else if (state.status === "sent") reveal(note.current);
     else if (state.status === "error") alertBox.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per answer (state.n)
   }, [state]);
@@ -88,7 +114,7 @@ export function ContactForm({
   const onToggle = (e: React.SyntheticEvent<HTMLDetailsElement>) => {
     if (!e.currentTarget.open) return;
     openedAt.current ??= Date.now();
-    if (state.status === "idle") focusField("name");
+    if (state.status === "idle") reveal(nameField());
   };
 
   // time from opening the form to sending it (spam check; no JS → none). Set
@@ -97,6 +123,18 @@ export function ContactForm({
   const stamp = () => {
     openedAt.current ??= Date.now();
     if (elapsed.current) elapsed.current.value = String(Date.now() - openedAt.current);
+  };
+
+  // a field shown as wrong clears as soon as it is right (new errors still wait for Send)
+  const recheck = (e: FormEvent<HTMLFormElement>) => {
+    stamp();
+    const f = (e.target as HTMLInputElement).name as Field;
+    if (!errors[f]) return;
+    const r = parseContact(new FormData(e.currentTarget));
+    if (!r.ok && r.errors[f]) return;
+    const rest = { ...errors };
+    delete rest[f];
+    setLocal({ errors: rest, n: state.n });
   };
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -163,6 +201,7 @@ export function ContactForm({
 
   return (
     <details
+      ref={card}
       className="contact-card"
       data-state={sent ? "sent" : "form"}
       open={startOpen || state.status !== "idle"}
@@ -171,12 +210,13 @@ export function ContactForm({
       <summary className="pill pill--amber contact-card__pill">
         <Mail aria-hidden="true" className="size-5" strokeWidth={2} />
         {copy.open}
+        <ChevronDown aria-hidden="true" className="contact-card__chev" strokeWidth={2.25} />
       </summary>
 
       {sent ? (
         <div className="contact-paper contact-paper--note contact-flip">
           <h3 ref={note} tabIndex={-1} className="contact-note__title">
-            {copy.sent}
+            {sentLines(copy.sent)}
           </h3>
           <p className="contact-note__text">{copy.sentMore}</p>
           {state.dev && (
@@ -203,7 +243,7 @@ export function ContactForm({
           ref={form}
           action={formAction}
           onSubmit={onSubmit}
-          onInput={stamp}
+          onInput={recheck}
           className="contact-paper contact-form"
           aria-label="Contact form"
         >
@@ -263,5 +303,17 @@ export function ContactForm({
         </form>
       )}
     </details>
+  );
+}
+
+/** "Sent. It's on its way…": a deliberate break after the first sentence (not mid-phrase). */
+function sentLines(text: string) {
+  const i = text.indexOf(". ");
+  if (i < 0) return text;
+  return (
+    <>
+      {text.slice(0, i + 1)}{" "}
+      <span className="contact-note__line">{text.slice(i + 2)}</span>
+    </>
   );
 }

@@ -426,7 +426,8 @@ export default function QuickPage() {
                   <p className="max-w-[46ch] text-body text-mist-300">
                     Have a project, a role or a question? Email me and tell me what you need.
                   </p>
-                  <a href={`mailto:${site.email}`} className="pill pill--amber mt-8 h-14">
+                  {/* ink-outline: the form's pill below is the one amber action here */}
+                  <a href={`mailto:${site.email}`} className="pill mt-8 h-14">
                     <Mail aria-hidden="true" className="size-5" strokeWidth={2} />
                     Email me
                   </a>
@@ -447,17 +448,13 @@ export default function QuickPage() {
                 />
                 <ContactRow
                   label="GitHub"
-                  value={site.github.replace(/^https:\/\//, "")}
+                  value={urlHandle(site.github)}
                   href={site.github}
                   icon={<ArrowUpRight aria-hidden="true" className="size-5" />}
                 />
                 <ContactRow
                   label="LinkedIn"
-                  value={
-                    site.linkedin
-                      ? site.linkedin.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")
-                      : "Coming soon"
-                  }
+                  value={site.linkedin ? urlHandle(site.linkedin) : "Coming soon"}
                   href={site.linkedin ?? undefined}
                   icon={<ArrowUpRight aria-hidden="true" className="size-5" />}
                   placeholder={!site.linkedin}
@@ -465,7 +462,7 @@ export default function QuickPage() {
                 {site.leetcode && (
                   <ContactRow
                     label="LeetCode"
-                    value={site.leetcode.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}
+                    value={urlHandle(site.leetcode)}
                     href={site.leetcode}
                     icon={<ArrowUpRight aria-hidden="true" className="size-5" />}
                   />
@@ -596,6 +593,14 @@ function ProjectRow({ project: p, n }: { project: Project; n: number }) {
   );
 }
 
+/** The handle at the end of a profile URL (the row's label names the site, as in the room's list). */
+const urlHandle = (url: string) => url.replace(/\/$/, "").split("/").pop() ?? url;
+
+/**
+ * One contact row. Under 480px the label sits above the value (11px mono
+ * label, 16px value, 8px gap). Profiles show their handle, not the whole URL,
+ * so nothing breaks mid-word; wrapping anywhere is only a last resort.
+ */
 function ContactRow({
   label,
   value,
@@ -611,18 +616,26 @@ function ContactRow({
 }) {
   const inner = (
     <>
-      <span className="label text-mist-400">{label}</span>
-      <span className="flex min-w-0 flex-wrap items-center gap-3">
-        <span className={`break-all text-body sm:text-body-l ${href ? "text-cream-100" : "text-mist-400"}`}>
+      <span className="label text-mist-400 max-[479px]:col-start-1 max-[479px]:row-start-1 max-[479px]:text-[11px]">
+        {label}
+      </span>
+      <span className="flex min-w-0 flex-wrap items-center gap-3 max-[479px]:col-start-1 max-[479px]:row-start-2">
+        <span
+          className={`[overflow-wrap:anywhere] text-[16px] min-[480px]:text-body sm:text-body-l ${href ? "text-cream-100" : "text-mist-400"}`}
+        >
           {value}
         </span>
         {placeholder && <PlaceholderTag />}
       </span>
-      <span className={`nudge justify-self-end ${href ? "text-amber-400" : "text-night-600"}`}>{icon}</span>
+      <span
+        className={`nudge justify-self-end max-[479px]:col-start-2 max-[479px]:row-span-2 max-[479px]:row-start-1 ${href ? "text-amber-400" : "text-night-600"}`}
+      >
+        {icon}
+      </span>
     </>
   );
   const grid =
-    "grid min-h-18 grid-cols-[5rem_1fr_auto] items-center gap-x-4 px-2 py-4 md:grid-cols-[3rem_minmax(0,4fr)_minmax(0,5fr)_auto] md:gap-x-6";
+    "grid min-h-18 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-2 py-4 min-[480px]:grid-cols-[5rem_minmax(0,1fr)_auto] min-[480px]:gap-y-0 md:grid-cols-[3rem_minmax(0,4fr)_minmax(0,5fr)_auto] md:gap-x-6";
   return (
     <li className="border-b hairline">
       {href ? (
