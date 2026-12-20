@@ -4,7 +4,6 @@ import curiousLeft from "@/assets/mero/curious-left.png";
 import happy from "@/assets/mero/happy.png";
 import peek from "@/assets/mero/peek.png";
 import sitHappy from "@/assets/mero/sit-happy.png";
-import sitLove from "@/assets/mero/sit-love.png";
 import sit from "@/assets/mero/sit.png";
 import { catBox, idlePose, PLACES, sourceBox, type CatPlaceId, type CatPose, type PoseSpot } from "@/lib/room/cats";
 import { PetButton } from "./PetButton";
@@ -12,7 +11,6 @@ import { PetButton } from "./PetButton";
 const SRC: Record<CatPose, StaticImageData> = {
   sit,
   "sit-happy": sitHappy,
-  "sit-love": sitLove,
   "curious-left": curiousLeft,
   happy,
   peek,

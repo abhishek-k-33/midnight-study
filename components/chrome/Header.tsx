@@ -15,7 +15,18 @@ import { NAV } from "./nav";
  * and Quick view on the right. Below 1024px the nav, email and Quick
  * view move into a full-screen Menu sheet.
  */
-export function Header({ name, monogram, email }: { name: string; monogram: string; email: string }) {
+export function Header({
+  name,
+  monogram,
+  email,
+  resumeUrl = null,
+}: {
+  name: string;
+  monogram: string;
+  email: string;
+  /** the public PDF (content/site.ts); "coming soon" while null */
+  resumeUrl?: string | null;
+}) {
   const header = useRef<HTMLElement>(null);
   const nav = useRef<HTMLElement>(null);
   const hl = useRef<HTMLSpanElement>(null);
@@ -231,10 +242,17 @@ export function Header({ name, monogram, email }: { name: string; monogram: stri
               <List aria-hidden="true" className="size-5" />
               Quick view
             </Link>
-            <span className="pill sheet__pill">
-              <FileText aria-hidden="true" className="size-5" />
-              Résumé · coming soon
-            </span>
+            {resumeUrl ? (
+              <a href={resumeUrl} className="pill sheet__pill">
+                <FileText aria-hidden="true" className="size-5" />
+                Résumé (PDF)
+              </a>
+            ) : (
+              <span className="pill sheet__pill">
+                <FileText aria-hidden="true" className="size-5" />
+                Résumé · coming soon
+              </span>
+            )}
           </div>
         </div>
       </dialog>

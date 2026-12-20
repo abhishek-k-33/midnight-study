@@ -4,7 +4,7 @@
 > - Only **Projects** (behind the side table) and **About** (on the bookshelf crown) have a place-cat.
 > - **How I Work**: the yarn cat was built, then dropped (looked pasted on: too big, floating, wrong light). How I Work keeps the hero cat at the keyboard, as before.
 > - **Skills**: no cat in any mode (camera would shrink the board 17%; the stack cat floated on nothing).
-> - **Contact**: data only in `lib/room/cats.ts`, to be placed in step 8, only where something real holds her.
+> - **Contact**: no cat. She was built on the window sill in step 8 (2026-12-20; feet on the sill, a contact shadow, `sit-love` on "sent") and then dropped by the owner: she still did not sit with the surroundings. Contact keeps the hero cat's window (out of shot there). `sit-love` was removed with her. §2.5 below is history.
 > - No "tada" on Ship (case study only), no "fume" anywhere.
 > - A static colour grade (no animation) tones the place-cats to the room light.
 > - DESIGN.md §7–§8 hold the up-to-date rules. The mockups kept here are for Projects and About only.
@@ -153,7 +153,7 @@ Decision:
 
 Stack: under the board (`.scene--skills .cork` bottom edge), right inset 16px, width 80px (375) / 96px (768+), with a flat contact shadow under her (the hero's `.mero-shadow` style; there is no drawn floor here). Reserve: `.scene--skills .cork { margin-bottom: 96px }`. Mocks: `mock-stack-375-skills.png`, `mock-stack-768-skills.png`. Nothing in the board's middle column, in any mode.
 
-### 2.5 Contact — sitting beside the envelope (hook only; Contact is built later)
+### 2.5 Contact — sitting beside the envelope (DROPPED in step 8; kept as history)
 
 **Picture:** on the window sill, left of the envelope, in front of the window.
 
@@ -163,7 +163,7 @@ Stack: under the board (`.scene--skills .cork` bottom edge), right inset 16px, w
 | On screen | 1440: ≈ 122 × 146px |
 | Blink | period **6.6s** |
 | Petting | `sit-love` |
-| "Sent" hook | the form sets `data-cat-mood="happy"` on `#contact` on success → she shows `sit-love` and stays so while the success message is shown; cleared when the form is reset |
+| "Sent" hook | (built in step 8, then removed with her) no script: `.scene--contact:has(.contact-card[data-state="sent"])` in `app/styles/cat.css` shows her `sit-love` layer (blink stopped, squash once) while the success note is shown, and lets go when "Write another" resets the form. Works after a POST without JS too. |
 | Errors | no change to the cat (the error text carries the meaning; see Q3) |
 
 Framing requirement for the Contact build: today's placeholder shot puts the sill only ~83px below the header at 1440×900 (her ears would be ~9px from the header). The Contact shot must put the **sill top ≥ 200px below the viewport top** at every camera size, so her head clears the header by ≥ 24px. (1280×720 and 1366×768 already do: `mock-camera-1280-contact.png`.)

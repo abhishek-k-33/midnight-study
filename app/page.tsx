@@ -8,7 +8,7 @@ import { getReading } from "@/lib/db/reading";
 /**
  * Home: the room (DESIGN.md §4.4) — one world, seven scenes, camera on desktop,
  * vertical walk on phones, a static page under reduced motion (milestone 2).
- * Contact is a placeholder until its milestone.
+ * Contact (step 8) holds the real form; it posts back to this page.
  * The "Now reading" book comes from `getReading()` ("use cache", so it stays in
  * the static shell); without a database it is content/reading.ts, as before.
  */
@@ -18,7 +18,7 @@ export default async function Home() {
   return (
     <MotionProvider>
       <SkipLink />
-      <Header name={site.name} monogram={site.monogram} email={site.email} />
+      <Header name={site.name} monogram={site.monogram} email={site.email} resumeUrl={site.resumeUrl} />
 
       <main id="content" tabIndex={-1} className="outline-none">
         <Room site={site} projects={projects} about={about} reading={reading} skills={skills} />

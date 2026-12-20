@@ -540,10 +540,12 @@ Top to bottom:
 
 ### 5.11 Contact
 
-- Scene: Mero **sit** pose beside the envelope. Heading "Your move." (Fraunces 600 `--fs-display-l`, cream-100, single tone).
-- Main amber pill: "Offer a draw (let's collaborate)", 56px tall.
-- Plain list below (asymmetric layout): email + Copy, GitHub, LinkedIn, Résumé (PDF, size shown e.g. "PDF · 120 KB").
-- **Form** (opens in place, on a cream letter-paper card, max 560px): fields Name, Email, Message; labels above (14px/600 ink-900).
+Built in step 8 (2026-12-20). Architecture: `design/m8/ARCHITECTURE.md`. Code: `components/room/ContactScene.tsx`, `components/contact/*`, `lib/contact/*`, `app/styles/contact.css`.
+
+- Scene: the window sill with the envelope; **no place-cat** (Mero on the sill was built in step 8, then dropped by the owner: she did not sit with the room's light and scale; §8.4). Heading "Your move." (Fraunces 600, the scene title size, cream-100, single tone), one line of text, then the pill and the links. Camera: panel on the right; Contact is the last scene, so its panel scrolls as normal content (a tall open form still reaches Send on a 640px-high window). Stack / reduced: text, pill, card and links, then the sill vignette (crop `[1830, 600, 400, 360]`), no cat. Camera: the shot keeps the hero cat at the keyboard wholly out of frame at every camera size, so no cat peeks in at an edge.
+- Main amber pill: "Offer a draw (let's collaborate)", 56px tall. It is the `<summary>` of a native `<details>`, so the form opens in place with or without JS; focus goes to Name when it opens (JS).
+- Plain list below: email (mailto) + Copy, GitHub, LinkedIn, LeetCode (the handle; the row label names the site), Résumé ("Résumé · PDF · 8 KB", the size read from `/public` at build; the row is hidden while `site.resumeUrl` is null).
+- **Form** (opens in place, on a cream letter-paper card, max 560px): cream-50 paper with the index-card margin line and faint blue rules (§5.6), the paper grain (§5.16), a -0.4deg tilt, a handwritten "Dear Abhishek," (Kalam 22px ink-700, decorative). Fields Name, Email, Message; labels above (14px/600 ink-900). Name and Email share a row when the card is ≥ 31rem wide (container query), else they stack.
 
 | Field state | Style |
 |---|---|
@@ -552,10 +554,14 @@ Top to bottom:
 | focus-visible | focus ring (§10.1); border stays ink |
 | filled | as default |
 | error | border mark-bad 2px + 1px inner mark-bad (`box-shadow: inset 0 0 0 1px`), message below in mark-bad 14px with a small "!" icon, `aria-invalid="true"`, `aria-describedby`; the cat does not change (the error text carries the meaning; no fume, step 9) |
-| disabled (sending) | fill cream-200, text ink-500 |
+| sending (read-only) | fill cream-200, text ink-500 (`readOnly`, not `disabled`, so focus stays put) |
 
-- Submit: amber pill "Send it". Sending: label "Sending…" + spinner-free animation (three dots in Kalam). Success: card flips over to a note "Sent. Mero is carrying it to my inbox."; the place-cat on the sill is planned to react (step 8: `sit-love` while the message shows, the form setting `data-cat-mood="happy"` on `#contact`; not built yet); no separate feedback sticker (one cat on screen, §8.4). Focus moves to that message. Server error: "That didn't go through. Email me directly: <email>".
-- Honeypot field is visually hidden **and** `aria-hidden`, `tabindex=-1`.
+- Messages: name "Please tell me your name." · email "That email doesn't look right. Check for a typo?" · message "A few more words, please (at least 10 characters)." · too long "Keep it under 4,000 characters." The hint "(at least 10 characters)" sits in the Message label and in its `aria-describedby`.
+- Submit: amber pill "Send it". Sending: label "Sending" + three dots in Kalam that pulse (static under reduced motion); `aria-disabled`, a second click is ignored; a `role=status` says "Sending…". With JS the fields are checked first and nothing is sent while one is wrong (focus to the first wrong field).
+- Success: the card turns over (rotateY, 600ms ease-settle; a 150ms fade under reduced motion) to a note "Sent. It’s on its way to my inbox." with "Write another" (a real link, `/?write#contact`, so it also gives a fresh form without JS); focus moves to the note. That flip and the note are the whole reaction: no cat reacts and there is no feedback sticker. Without a Resend key (local, previews) a dashed mono note says nothing was emailed.
+- Errors: too many sends → "That's a lot of letters at once. Try again in a few minutes, or email me directly: <email>"; anything else (no key in production, Resend down, the action throwing) → "That didn't go through. Email me directly: <email>" with a mailto link and Copy. What was typed is kept; when the action throws, the fallback card's "Try again" reopens the form with the typed text.
+- Honeypot field is visually hidden (off screen, not `display:none`) **and** `aria-hidden`, `tabindex=-1`, with no label and a meaningless name (`hp_x91`, `autocomplete="one-time-code"`) so autofill leaves it empty; a hit is dropped quietly. Plus a 3s time-to-fill check (open → submit): a fast message is still delivered, with a `[maybe spam] ` subject, never dropped. Rate limit: a Vercel WAF rule (5 POSTs / 10 min / IP) and a small in-memory limiter. Email: Resend REST API via `fetch` (text only, the visitor as reply-to).
+- `/quick`: the same form under "Email me", plain words ("Write me a message", "Send message", "Sent. Thanks, I'll reply soon."), no greeting cat.
 
 ### 5.12 "To be continued ⟵"
 
@@ -689,7 +695,7 @@ Mero is **she/her**. Use it in all copy, alt text and notes (decided 2026-12-08)
 
 The main art is pose sheet 2 (`concepts/cat-poses-2/*.png`, 16 cut-outs, ~400–490px). Style: charcoal fill (~`#3A3A3A`), thick wobbly near-black outline, fur tufts, hatched blush marks, amber eyes with slit or round pupils, amber doodle stars. Note: this art has a tiny nose and small mouths in some poses; the brief (cat art update) accepts this.
 
-Baked place poses (step 9, `tools/bake-mero.sh` → `assets/mero/`): `sit-happy` (blink frame of `sit`), `peek`, `happy`, `curious-left` (mirrored so she looks left at the board, with the "?" copied back unmirrored) and `sit-love` (`sit-happy` with three hearts from `happy`).
+Baked place poses (step 9, `tools/bake-mero.sh` → `assets/mero/`): `sit-happy` (blink frame of `sit`), `peek`, `happy`, `curious-left` (mirrored so she looks left at the board, with the "?" copied back unmirrored). `sit-love` (`sit-happy` with hearts) was baked for the Contact cat and removed with her (step 8).
 
 Asset rules:
 - Export each pose as **WebP (and AVIF)** at 2× the largest display size, with the rim light **baked in** (see 7.3). Hero sleeping/stretch/hello poses need a new high-res export (≥ 600px wide) because the current ~460px files are sharp only up to ~225px CSS.
@@ -702,7 +708,6 @@ Asset rules:
 | Hero, asleep on keyboard | 240 / 180 / 140px | body ≈ 1.1 × keyboard width; lamp ≈ 2.2 × cat height; cat height ≤ headline block height |
 | Projects: behind the side table's right end (`sit`, clipped at the tabletop) | 100 world units wide; 178 / 121px at 1440 / 1024; stack 112 / 88px (768 / 375) | 65 units of her show above the table, 41 units right of the board |
 | About: peeking over the bookshelf crown (`peek`) | 158 world units; 204 / 148px at 1440 / 1024; stack 120 / 104px | the ledge line of the art on the crown's ink line |
-| Contact (step 8): on the sill, left of the envelope (`sit`) | 79 world units; ≈ 122px at 1440 | 15 units to the envelope |
 | Logo avatar | 36px circle (head only) | |
 | 404 | 280 / 220 / 180px | |
 
@@ -726,9 +731,9 @@ The cat never covers text or controls. Minimum 24px clear space from any text bo
 | peek | About: on the bookshelf crown |
 | curious | Projects: a piece hovered / focused (the left-facing bake, `curious-left`); 404 page |
 | curious-left | `curious` mirrored to look at the board, "?" unmirrored |
-| sit | Projects (clipped by the table), Contact (step 8); the hero after hello |
-| sit-happy | blink frame for sit: 300ms, every 7.2s in Projects (Contact 6.6s, step 8) |
-| sit-love | Contact only (step 8): petting and "sent". A Skills stack cat under the board was tried and dropped: with nothing to sit on she looked pasted on |
+| sit | Projects (clipped by the table); the hero after hello |
+| sit-happy | blink frame for sit: 300ms, every 7.2s in Projects, 6.6s in Contact |
+| sit-love | Not used (removed). It was the Contact cat's pose (petting, and the "sent" note); she was tried on the window sill in step 8 and dropped. A Skills stack cat under the board was also tried and dropped: with nothing to sit on she looked pasted on |
 | yarn | not used (a yarn cat in How I Work was tried in step 9 and dropped: she read as pasted on beside the monitor) |
 | pounce | not used |
 | surprised | not used |
@@ -787,7 +792,7 @@ GSAP equivalents: spring = `CustomEase` from the same bezier (or `back.out(1.6)`
 | How I work | pinned 5 × 100vh; step 1 notes appear (stagger 60ms); step 2 cross-outs draw; step 3 scan line sweeps (top→bottom, 1.2s mapped to scroll); step 4 terminal types `✓ deployed`; step 5 numbers pop + dotted threads draw | — |
 | About | camera pans left to shelf; books get the lamp reveal left to right | Currently-reading glow fades in |
 | Skills | camera to cork board; card stack slides in from the desk (settle) | Threads draw on hover/focus only |
-| Contact | camera to envelope; Mero is already on the sill | "To be continued ⟵" at the very bottom |
+| Contact | camera to the sill and the envelope; no cat in shot (the hero cat is out of frame) | "To be continued ⟵" at the very bottom |
 
 ScrollTrigger: camera `scrub: 0.8`; text reveals `scrub: false` (play once on enter at 70% viewport). Lenis: `lerp: 0.1`, `wheelMultiplier: 1`, disabled on touch (native scroll) and under reduced motion.
 
@@ -795,15 +800,15 @@ ScrollTrigger: camera `scrub: 0.8`; text reveals `scrub: false` (play once on en
 
 ### 8.4 Mero in her places
 
-(Step 9, `design/m9/SPEC.md`; replaces the guide walk, the paw prints, the pen knock and the meow egg.) Mero does not walk between sections: in each section she is **already sitting in a fitting place** when the camera arrives, and petting her makes her happy. Places: Projects (behind the side table's right end, watching the board), About (peeking over the bookshelf crown), Contact (on the sill beside the envelope, step 8). She only sits where a real object holds her: How I Work and Skills have no place-cat (a yarn cat by the monitor and a Skills cat under the cork board in the stack layouts were tried and dropped, both looked pasted on), and the hero cat stays at the keyboard there. Data: `lib/room/cats.ts`; component: `components/cat/SceneCat.tsx`.
+(Step 9, `design/m9/SPEC.md`; replaces the guide walk, the paw prints, the pen knock and the meow egg.) Mero does not walk between sections: in each section she is **already sitting in a fitting place** when the camera arrives, and petting her makes her happy. Places: Projects (behind the side table's right end, watching the board), About (peeking over the bookshelf crown), Contact (on the window sill left of the envelope, step 8). She only sits where a real object holds her: How I Work and Skills have no place-cat (a yarn cat by the monitor and a Skills cat under the cork board in the stack layouts were tried and dropped, both looked pasted on), and the hero cat stays at the keyboard there. Data: `lib/room/cats.ts`; component: `components/cat/SceneCat.tsx`.
 
-- **One Mero on screen.** Camera: each place-cat is pinned on her world spot (she moves and zooms with the room) and shows only while her scene is up; every swap happens while both spots are out of shot (if a long pan shows both, they swap half-way with a 200ms fade; a cat fading out stays pinned on her spot until the fade is over). The hero cat hides only while the Projects and About cats are up; in every other scene (How I Work, Skills, Contact until step 8) she is at the keyboard as before.
+- **One Mero on screen.** Camera: each place-cat is pinned on her world spot (she moves and zooms with the room) and shows only while her scene is up; every swap happens while both spots are out of shot (if a long pan shows both, they swap half-way with a 200ms fade; a cat fading out stays pinned on her spot until the fade is over). The hero cat hides only while the Projects, About and Contact cats are up; in How I Work and Skills she is at the keyboard as before.
 - **Never over content:** ≥ 24px from any text box, never over a control, and her pet button ≥ 8px from any other control. Stack reserves above the chess board: 56px (375) / 64px (768+), and her hit area stops 4px above the frame (only 6px thick on phones). Things in front of her (the tabletop, the shelf crown) are done with a clip line.
 - **No entrance:** no fade-in, no scale-in; she is part of the room, like the lamp.
-- **Grounded in the room's light:** the baked poses are brighter and flatter than the painted room, so each place has a fixed grade on her images (a static CSS `filter`, never animated): Projects `brightness(.84) sepia(.1)`, About `brightness(.8) sepia(.08)`. No contact shadow is needed: the tabletop and the shelf crown stand in front of her feet.
-- **Pose changes** inside a place: an opacity swap between stacked layers (140ms `--ease-out`) plus the squash on her feet, `scale(1.06, .92)` → 1, 250ms spring. Projects: a piece hovered, selected or focused → `curious-left` (CSS `:has()` on the board's own state classes), back to `sit` 400ms after (also under reduced motion, where the swap itself is instant).
-- **Idle:** a slow blink only where a blink pair exists (`sit` → `sit-happy` for 300ms: Projects every 7.2s, Contact 6.6s (step 8); first after 2s), only while her place is in view and the tab is visible. Nothing else loops.
-- **Petting** (click, tap, Enter / Space): `happy` (Projects, About, clipped) or `sit-love` (Contact, step 8) + the squash, and a handwritten **"prrr"** (Kalam 20px, amber-300, −6deg, aria-hidden) beside her head on the lamp side that rises 8px and fades out over 1200ms. The pose returns after 1400ms; that is also the cool-down.
+- **Grounded in the room's light:** the baked poses are brighter and flatter than the painted room, so each place has a fixed grade on her images (a static CSS `filter`, never animated): Projects `brightness(.84) sepia(.1)`, About `brightness(.8) sepia(.08)`. Projects and About need no contact shadow (the tabletop and the shelf crown stand in front of her feet). A Contact cat on the window sill was built in step 8 (own grade, feet overlapping the sill, a contact shadow) and dropped by the owner: even so she did not sit with the surroundings, so Contact has no place-cat.
+- **Pose changes** inside a place: an opacity swap between stacked layers (140ms `--ease-out`) plus the squash on her feet, `scale(1.06, .92)` → 1, 250ms spring. Projects: a piece hovered, selected or focused → `curious-left` (CSS `:has()` on the board's own state classes), back to `sit` 400ms after (also under reduced motion, where the swap itself is instant). Contact: the form's "sent" note is up → `sit-love` (CSS `:has()` on the card's `data-state`), the blink stops, until "Write another".
+- **Idle:** a slow blink only where a blink pair exists (`sit` → `sit-happy` for 300ms: Projects every 7.2s, Contact 6.6s; first after 2s), only while her place is in view and the tab is visible. Nothing else loops.
+- **Petting** (click, tap, Enter / Space): `happy` (Projects, About, clipped) + the squash, and a handwritten **"prrr"** (Kalam 20px, amber-300, −6deg, aria-hidden) beside her head on the lamp side that rises 8px and fades out over 1200ms. The pose returns after 1400ms; that is also the cool-down.
 
 ### 8.5 Transitions into and out of case studies
 
@@ -905,7 +910,7 @@ Never remove focus styles. Chess squares use an inset version (`inset 0 0 0 3px 
 - **Landmarks:** header, main, one `h1` (hero), `h2` per section, footer. Skip link "Skip to content" (first focusable, a cream pill that appears at top-left on focus).
 - **Dialogs** (menu sheet, book, form success) trap focus and restore it.
 - **Font loading:** `next/font` self-hosted, Latin subset. **Preload only** Fraunces (`wght` 600 + italic 400 used in the hero) and Instrument Sans. Newsreader, Plex Mono, Kalam: `display: swap`, not preloaded (Kalam may use `optional` on slow connections). Greeting script subsets load after `load` event. Use `next/font` automatic fallback metrics (`adjustFontFallback`) so the swap does not shift layout. Font budget: ≤ 180 KB for first view.
-- **Performance:** LCP element = the hero headline (text), never the room art. Room SVG for the hero ≤ 60 KB gzipped; other scenes lazy-load when 1 viewport away. Cat poses are WebP/AVIF, ≤ 25 KB each, only the hero poses (sleeping, stretch, hello) load first. Place poses (4 files in use: `sit-happy`, `peek`, `happy`, `curious-left`; `sit-love` waits for Contact, step 8) load lazily with their scenes. Grain = one 6 KB tile. No video. Fixed scene heights → CLS 0.
+- **Performance:** LCP element = the hero headline (text), never the room art. Room SVG for the hero ≤ 60 KB gzipped; other scenes lazy-load when 1 viewport away. Cat poses are WebP/AVIF, ≤ 25 KB each, only the hero poses (sleeping, stretch, hello) load first. Place poses (6 files in use: `sit`, `sit-happy`, `sit-love` (Contact), `peek`, `happy`, `curious-left`) load lazily with their scenes. Grain = one 6 KB tile. No video. Fixed scene heights → CLS 0.
 - **Motion budget:** see §8.8. Pause all loops when the tab is hidden and when the element is off-screen.
 - **Forced colors (Windows High Contrast):** pills keep their 2px borders (system colours); decorative glows are removed with `@media (forced-colors: active)`.
 

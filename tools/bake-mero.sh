@@ -49,15 +49,3 @@ magick "$SRC/curious.png" -flop -channel A -fx "i>=12 && i<67 && j>=27 && j<128 
 magick "$SRC/curious.png" -crop "$Q" +repage "$work/q.png"
 magick "$work/cl.png" "$work/q.png" -geometry +12+27 -compose over -composite "$work/curious-left.png"
 bake curious-left "$work/curious-left.png"
-
-# sit-love: sit-happy with three hearts from happy.png round her head (left,
-# top right, right) in place of the sparkle dots on her right.
-magick "$SRC/happy.png" -crop 46x48+19+130 +repage "$work/h1.png"
-magick "$SRC/happy.png" -crop 41x38+394+55 +repage "$work/h2.png"
-magick "$SRC/happy.png" -crop 46x49+377+113 +repage "$work/h3.png"
-magick "$SRC/sit-happy.png" -channel A -fx "i>=332 && j>=58 && j<170 ? 0 : u" +channel \
-  "$work/h2.png" -geometry +52+36 -compose over -composite \
-  "$work/h1.png" -geometry +344+28 -compose over -composite \
-  "$work/h3.png" -geometry +352+112 -compose over -composite \
-  "$work/sit-love.png"
-bake sit-love "$work/sit-love.png"

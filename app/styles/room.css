@@ -762,6 +762,18 @@ html.lenis body {
     .scene__title {
       font-size: clamp(32px, 2.75vw, 41px);
     }
+    /* Contact, the last scene: its panel scrolls as normal content (nothing
+       after it to hand over to), so an open form taller than the window still
+       reaches Send. The panel keeps its width: the shot (world.ts) is unchanged. */
+    .scene--contact {
+      height: auto;
+      min-height: calc(var(--len) * max(100svh, 62.5vw));
+    }
+    .scene--contact .scene__hold {
+      position: relative;
+      height: auto;
+      min-height: 100svh;
+    }
     /* statement: the paper sheet on the left, Mero awake beside it (world.ts) */
     .scene--statement .scene__hold {
       padding: 74px 0 16px;

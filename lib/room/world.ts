@@ -223,11 +223,14 @@ export const SCENES: readonly SceneDef[] = [
     side: "left",
   },
   // the desk corner under the window: the envelope on the sill, the lamp, the
-  // record player, pencils and scoresheet. Text on the right, over plain wall.
+  // record player. Text on the right, over plain wall. The box keeps the sill
+  // ≥ 200px below the viewport top and the hero cat at the keyboard wholly out
+  // of shot at every camera size, so no cat peeks in at an edge (no place-cat
+  // here: cats.test.ts, "Contact shot", step 8)
   {
     id: "contact",
     len: 1.2,
-    key: { box: [1940, 610, 260, 500], s: 2.2 },
+    key: { box: [1960, 560, 300, 480], s: 2.2 },
     side: "right",
     crop: [1830, 600, 400, 360],
   },

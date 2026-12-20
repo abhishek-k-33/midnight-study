@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HashLink } from "@/components/chrome/HashLink";
+import { ContactCard } from "@/components/contact/ContactCard";
+import { PLAIN_COPY } from "@/components/contact/copy";
 import { SkipLink } from "@/components/chrome/SkipLink";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, FileText, Mail } from "@/components/icons";
 import { HandNote } from "@/components/content/HandNote";
@@ -10,6 +12,8 @@ import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { PrincipleCard } from "@/components/content/PrincipleCard";
 import { Statement } from "@/components/content/Statement";
 import { TwoTone } from "@/components/content/TwoTone";
+import { publicFileKB } from "@/lib/content/resume";
+import { getReading } from "@/lib/db/reading";
 import { howNotes, howPrinciples, howSteps, type HowStep } from "@/content/how-i-work";
 import {
   PLAIN_LEVEL_WORDS,
@@ -41,9 +45,12 @@ const paragraphs = (text: string) => text.split(/\n\s*\n/).map((t) => t.replace(
  * chess and may not be technical. No chess words (pieces, board, games, results,
  * openings) and no CEFR levels here; tech jargon only where a plain version exists.
  */
-export default function QuickPage() {
-  const { site, projects, about, skills, reading } = getContent();
+export default async function QuickPage() {
+  const { site, projects, about, skills } = getContent();
+  // Same source as the room's shelf: the database when there is one, else content/reading.ts.
+  const reading = await getReading();
   const year = 2026; // static page: a constant keeps it prerenderable
+  const resumeKB = publicFileKB(site.resumeUrl);
 
   return (
     <div className="relative isolate overflow-x-clip">
@@ -426,6 +433,10 @@ export default function QuickPage() {
                     <Mail aria-hidden="true" className="size-5" strokeWidth={2} />
                     Email me
                   </a>
+                  <p className="mt-8 text-small text-mist-400">Or write here and it comes to my inbox:</p>
+                  <div className="mt-3 quick-contact">
+                    <ContactCard copy={PLAIN_COPY} email={site.email} permalink="/quick#q-contact" />
+                  </div>
                 </div>
               </div>
 
@@ -464,7 +475,7 @@ export default function QuickPage() {
                 )}
                 <ContactRow
                   label="Résumé"
-                  value={site.resumeUrl ? "PDF" : "PDF · coming soon"}
+                  value={site.resumeUrl ? `PDF${resumeKB ? ` · ${resumeKB} KB` : ""}` : "PDF · coming soon"}
                   href={site.resumeUrl ?? undefined}
                   icon={<FileText aria-hidden="true" className="size-5" />}
                   placeholder={site.placeholder.resume}
