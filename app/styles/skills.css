@@ -549,6 +549,8 @@
         max(860px, 45vw)
       );
       --cu: calc(var(--cork-w) / var(--bw));
+      /* the vertical unit: = cu, except on a short board (Flashcards sets it) */
+      --cuy: var(--cu);
       position: absolute;
       z-index: 1;
       left: calc(var(--panel-r) + (100vw - var(--panel-r) - var(--cork-w)) / 2);
@@ -558,12 +560,23 @@
       margin: 0;
       padding: 0;
     }
+    /* a short window (the plain board would be under 660px tall; Flashcards sets
+       data-short): the board takes more of the height, 20px clear of the header
+       and the foot instead of 48px, so the spread strips (24px each, WCAG 2.5.8)
+       leave the cards their room (shortLayout in lib/room/cork.ts) */
+    .cork[data-short] {
+      --cork-w: min(
+        100vw - var(--panel-r) - 112px,
+        (100svh - 74px - 16px - 40px) * var(--bw) / var(--bh),
+        max(860px, 45vw)
+      );
+    }
     /* the drawn cork shows through: the board itself is bare (and never moves:
-       RoomMotion measures it to seat it on the art) */
+       RoomMotion measures it to seat it on the art). Sized from --cork-w. */
     .cork__board {
       display: block;
-      width: calc(var(--bw) * var(--cu));
-      height: calc(var(--bh) * var(--cu));
+      width: var(--cork-w);
+      height: calc(var(--cork-w) * var(--bh) / var(--bw));
       padding: 0;
       border: 0;
       border-radius: 0;
@@ -581,14 +594,14 @@
     .deck {
       position: absolute;
       left: calc(var(--x) * var(--cu));
-      top: calc(var(--y) * var(--cu));
+      top: calc(var(--y) * var(--cuy));
       width: calc(248 * var(--cu));
-      height: calc(var(--h) * var(--cu));
+      height: calc(var(--h) * var(--cuy));
     }
     .deck__label {
       position: absolute;
       left: 0;
-      top: calc(5 * var(--cu));
+      top: calc(5 * var(--cuy));
       margin: 0;
       height: max(26px, calc(30 * var(--cu)));
       padding-inline: calc(12 * var(--cu));
@@ -598,9 +611,9 @@
       display: block;
       position: absolute;
       left: 0;
-      top: calc(48 * var(--cu));
+      top: calc(48 * var(--cuy));
       width: 100%;
-      height: calc((var(--h) - 48) * var(--cu));
+      height: calc((var(--h) - 48) * var(--cuy));
       margin: 0;
       padding: 0;
     }
@@ -612,9 +625,10 @@
       left: 0;
       top: 0;
       width: 100%;
-      height: calc(124 * var(--cu));
+      height: calc(124 * var(--cuy));
       z-index: calc(1 + var(--slot));
-      translate: 0 calc(var(--slot) * 24 * var(--cu));
+      /* the strip pitch: 24 cu; on a short board --strip units = max(24px, 24k) */
+      translate: 0 calc(var(--slot) * var(--strip, 24) * var(--cuy));
       rotate: none;
       transition: translate 480ms cubic-bezier(0.33, 0, 0.2, 1);
     }
@@ -626,7 +640,7 @@
       display: flex;
       align-items: center;
       gap: calc(8 * var(--cu));
-      height: calc(24 * var(--cu) - 2px);
+      height: calc(var(--strip, 24) * var(--cuy) - 2px);
       margin: 0;
       padding-inline: calc(12 * var(--cu));
       opacity: 0;
@@ -671,6 +685,19 @@
     .fcard__body .fcard__bar {
       margin: calc(10 * var(--cu)) 0 0;
     }
+    /* short board: the top card is a little shorter for its width (k < cu), so
+       its insides close up a little: padding, the gap above the bar, and the
+       foot's spare height. Every line stays (the project line too); sizes of
+       type and badges are unchanged. */
+    .cork[data-short] .fcard__face {
+      padding-block: calc(7 * var(--cuy));
+    }
+    .cork[data-short] .fcard__body .fcard__bar {
+      margin-top: calc(6 * var(--cuy));
+    }
+    .cork[data-short] .fcard__foot {
+      min-height: 16px;
+    }
     /* one line, however long the name: ~0.56em a letter, 170cu beside the badge */
     .fcard__name {
       font-size: min(calc(24 * var(--cu)), calc(300 * var(--cu) / var(--len, 8)));
@@ -685,10 +712,12 @@
     .fcard[data-buried] .fcard__front::after {
       display: none;
     }
+    /* the strip's button: the whole band that shows, ≥ 24px when spread; the
+       next card (in front) starts right below it, so no two overlap */
     .fcard[data-buried] .fcard__flip {
       z-index: 2;
       bottom: auto;
-      height: calc(24 * var(--cu));
+      height: calc(var(--strip, 24) * var(--cuy));
       border-radius: 7px 7px 0 0;
     }
     /* a focused strip: the tab turns amber inside a 2px ink ring. The usual
@@ -764,7 +793,7 @@
     .ctoken {
       position: absolute;
       left: calc(var(--x) * var(--cu));
-      top: calc(var(--y) * var(--cu));
+      top: calc(var(--y) * var(--cuy));
     }
     .ctoken__disc {
       position: absolute;
@@ -848,7 +877,7 @@
     .cork__pencil {
       position: absolute;
       left: calc(var(--bw) / 2 * var(--cu));
-      top: calc((var(--bh) - 24) * var(--cu));
+      top: calc((var(--note-y, var(--bh) - 24)) * var(--cuy));
       translate: -50% -100%;
       width: max-content;
       max-width: calc(148 * var(--cu));

@@ -20,6 +20,10 @@ import {
   cardAnchor,
   cardLabel,
   deckBox,
+  FLAT,
+  isShort,
+  noteFoot,
+  shortLayout,
   deckKey,
   levelBadge,
   levelSteps,
@@ -30,6 +34,7 @@ import {
   topsForCamera,
   visualOrder,
   type CardData,
+  type CorkLayout,
   type DeckData,
   type ProofProject,
 } from "@/lib/room/cork";
@@ -96,6 +101,8 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
   const [focus, setFocus] = useState<string | null>(null);
   const [said, setSaid] = useState("");
   const root = useRef<HTMLDivElement>(null);
+  /** camera, short windows: the vertical unit (px), the layout, the board's height in those units */
+  const [fit, setFit] = useState<{ k: number; L: CorkLayout; units: number } | null>(null);
   const cards = useRef(new Map<string, HTMLLIElement>());
   // when keyboard focus last arrived on the board (Q1, camera)
   const focusedAt = useRef(-Infinity);
@@ -128,6 +135,39 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
     board.addEventListener("focusin", onFocusIn);
     return () => board.removeEventListener("focusin", onFocusIn);
   }, [camera]);
+
+  // Camera, short windows (the plain board would be under 660px tall): strips
+  // of at least 24px (WCAG 2.5.8). The board then gets more of the window's
+  // height (data-short, skills.css) and its content a vertical unit of its own
+  // (shortLayout): cards keep their width (names as before), the strips are
+  // spread to 24px, pads and the row gap are tighter. Tall windows, stack,
+  // reduced motion and no JS keep the plain board (nothing set here).
+  useEffect(() => {
+    const board = root.current?.querySelector<HTMLElement>(".cork__board");
+    if (!camera || !board) return;
+    const measure = () => {
+      const h = board.offsetHeight;
+      const w = board.offsetWidth;
+      if (!h || !w) return;
+      if (!isShort(h, window.innerHeight)) return setFit(null);
+      const { k, L } = shortLayout(h, w / BOARD.w);
+      const units = h / k;
+      setFit((f) =>
+        f && Math.abs(f.k - k) < 1e-4 && Math.abs(f.units - units) < 0.01 ? f : { k, L, units },
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(board);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      setFit(null);
+    };
+  }, [camera]);
+  const short = camera ? fit : null;
+  const L = short ? short.L : FLAT;
 
   // Q4: back from a case study, focus returns to the proof link that was followed.
   useEffect(() => {
@@ -252,7 +292,18 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
       className="cork"
       data-flashcards
       data-ready={ready || undefined}
-      style={{ "--bw": BOARD.w, "--bh": BOARD.h } as CSSProperties}
+      data-short={short ? "" : undefined}
+      style={
+        {
+          "--bw": BOARD.w,
+          "--bh": BOARD.h,
+          ...(short && {
+            "--cuy": `${short.k.toFixed(4)}px`,
+            "--strip": Number(L.strip.toFixed(3)),
+            "--note-y": Number(noteFoot(L).toFixed(2)),
+          }),
+        } as CSSProperties
+      }
     >
       <div className="cork__board">
         {unsure && (
@@ -264,7 +315,9 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
         {/* camera only: string from the active card to its projects' tokens */}
         <svg
           className="cork__threads"
-          viewBox={`0 0 ${BOARD.w} ${BOARD.h}`}
+          viewBox={`0 0 ${BOARD.w} ${short ? Number(short.units.toFixed(2)) : BOARD.h}`}
+          // short board: the two axes have their own units (cu across, k down)
+          preserveAspectRatio={short ? "none" : undefined}
           aria-hidden="true"
           focusable="false"
         >
@@ -274,8 +327,8 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
                 const i = tokens.findIndex((t) => t.slug === p.slug);
                 if (i < 0) return null;
                 const n = decks[activeDeck].cards.length;
-                const from = cardAnchor(activeDeck, n);
-                const d = threadPath(activeDeck, from, tokenCentre(i, tokens.length));
+                const from = cardAnchor(activeDeck, n, L);
+                const d = threadPath(activeDeck, from, tokenCentre(i, tokens.length, L));
                 return (
                   <g key={p.slug} style={{ "--k": k } as CSSProperties}>
                     <path className="cork__thread-case" d={d} pathLength={1} />
@@ -290,7 +343,7 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
 
         <ul className="cork__tokens" aria-hidden="true">
           {tokens.map((t, i) => {
-            const c = tokenCentre(i, tokens.length);
+            const c = tokenCentre(i, tokens.length, L);
             return (
               <li
                 key={t.slug}
@@ -311,7 +364,7 @@ export function Flashcards({ decks, tokens }: { decks: DeckData[]; tokens: Proof
         {decks.map((d, g) => {
           const n = d.cards.length;
           const top = topOf(d);
-          const box = deckBox(g, n);
+          const box = deckBox(g, n, L);
           const headId = `deck-${d.id}`;
           // the deck's one tab stop: the card with focus, else the top card
           const fi = focus ? d.cards.findIndex((c) => c.id === focus) : -1;

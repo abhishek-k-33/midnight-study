@@ -864,6 +864,9 @@ export function RoomMotion() {
     }
     const ro = new ResizeObserver(onResize);
     ro.observe(room);
+    // the Skills board changes size on its own on short windows (Flashcards
+    // sets data-short after its first measure): seat it again when it does
+    for (const s of seated) if (s.frame.classList.contains("cork__board")) ro.observe(s.frame);
 
     measure();
     // a real mode switch (not the first mount, nor the page shown again on
