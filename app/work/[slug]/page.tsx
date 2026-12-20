@@ -14,7 +14,7 @@ import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { ResultChip } from "@/components/content/ResultChip";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { PIECE_INFO } from "@/lib/chess";
-import { getContent, nextGame, resultText, type Project } from "@/lib/content";
+import { gameIds, getContent, nextGame, resultText, type Project } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 
 /**
@@ -67,11 +67,13 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
   const m = p.meta;
   const next = nextGame(projects, m.slug);
   const head = { gameNo: m.gameNo, title: m.title, opening: m.opening };
+  // slug-scoped: the room and another game can stay mounted beside this page (Activity)
+  const ids = gameIds(m.slug);
   const links = Object.entries(m.links).filter(([, href]) => !!href) as [keyof typeof LINK_NAMES, string][];
 
   return (
     <MotionProvider>
-      <SkipLink />
+      <SkipLink target={ids.content} />
       <div className="book-page">
         <header className="book-top">
           <BackToBoard slug={m.slug} head={head} />
@@ -79,8 +81,8 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
             Quick view
           </Link>
         </header>
-        <main id="content" tabIndex={-1} className="outline-none">
-          <article className="book" aria-labelledby="book-title">
+        <main id={ids.content} tabIndex={-1} className="outline-none">
+          <article className="book" aria-labelledby={ids.title}>
             <div className="book__runhead" aria-hidden="true">
               <span>
                 <span className="book__runlong">The Midnight Study · </span>Annotated games
@@ -90,7 +92,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
 
             <header className="book__titleblock">
               <p className="book__game">Game {m.gameNo}</p>
-              <h1 id="book-title" className="book__title">
+              <h1 id={ids.title} className="book__title">
                 <Typeset text={m.title} />
               </h1>
               <p className="book__opening">{m.opening}</p>
@@ -105,9 +107,9 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
               </p>
             </header>
 
-            <section className="summary" aria-labelledby="summary-title">
+            <section className="summary" aria-labelledby={ids.summary}>
               <div>
-                <h2 id="summary-title" className="summary__title">
+                <h2 id={ids.summary} className="summary__title">
                   In short
                 </h2>
                 <p className="summary__text">{m.summary}</p>
@@ -152,8 +154,8 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
             </section>
 
             <div className="book__moves">
-              <BookMdx source={p.body} file={p.file} />
-              <DiagramRail body={p.body} />
+              <BookMdx source={p.body} file={p.file} ids={ids} />
+              <DiagramRail body={p.body} ids={ids} />
             </div>
 
             <Image src={hello} alt="" className="book__mero" sizes="120px" width={120} />
@@ -170,7 +172,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
           </article>
         </main>
       </div>
-      <BookArrival />
+      <BookArrival slug={m.slug} />
     </MotionProvider>
   );
 }

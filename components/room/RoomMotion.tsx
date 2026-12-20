@@ -26,6 +26,7 @@ import {
   SCREEN_SEAT,
   SHELF_SEAT,
   settle,
+  sheetSeat,
   smooth,
   TABLE_SEAT,
   toTransform,
@@ -60,7 +61,8 @@ import {
  * On each scene: --out (0 → 1) fades its panel as the camera leaves for the next one;
  *   --in (0 → 1) fades its text-side scrim in as it arrives.
  * Seated elements (camera mode): HTML that stands on a spot in the world.
- *   The board stands on the side table; the How I work stage (its screen and
+ *   The board stands on the side table (the scoresheet lies beside it, seated
+ *   on the board's spot); the How I work stage (its screen and
  *   the sticky notes) sits on the desk monitor's screen; the spines stand on
  *   the shelf; the flashcards lie on the cork board. While the camera
  *   travels to and away from them, a transform keeps them on that spot (they
@@ -140,13 +142,13 @@ export function RoomMotion() {
     const seatOn = (
       id: SceneId,
       el: Element | null | undefined,
-      frame: string,
+      frame: string | HTMLElement | null | undefined,
       hold: string,
       world: Seat,
       tilt: boolean,
     ) => {
       const i = SCENES.findIndex((s) => s.id === id);
-      const f = el?.querySelector<HTMLElement>(frame);
+      const f = typeof frame === "string" ? el?.querySelector<HTMLElement>(frame) : frame;
       const h = el?.closest<HTMLElement>(hold);
       if (el instanceof HTMLElement && f && h)
         seated.push({
@@ -190,6 +192,20 @@ export function RoomMotion() {
     const hiwI = SCENES.findIndex((s) => s.id === "how-i-work");
     const workI = SCENES.findIndex((s) => s.id === "work");
     const workSheet = sections[workI]?.querySelector<HTMLElement>(".work__sheet") ?? null;
+    // Projects: the scoresheet lies on the same table, beside the board. It is
+    // seated on the board's frame (same pivot and spot, so the same transform
+    // but the tilt): it moves rigidly with the room. Held in the sticky hold
+    // instead, it slid with the page scroll while the camera (smoothed, behind
+    // the scroll) still carried the board, e.g. on a header jump past Projects.
+    // After the board in `seated`: its measure needs the board untransformed.
+    seatOn(
+      "work",
+      workSheet,
+      sceneEl("work")?.querySelector<HTMLElement>(".work__board .cboard__frame"),
+      ".scene__hold",
+      TABLE_SEAT,
+      false,
+    );
     const hiwHold = sections[hiwI]?.querySelector<HTMLElement>(".hiw") ?? null;
     const hiwTrack = hiwHold?.parentElement ?? null;
     seatOn("how-i-work", hiwHold?.querySelector(".hiw-stage--live"), ".scr", ".hiw", SCREEN_SEAT, false);
@@ -415,7 +431,6 @@ export function RoomMotion() {
       if (hiwTrack)
         hiwTrackAt = { top: hiwTrack.getBoundingClientRect().top + y, span: hiwTrack.offsetHeight - vh };
       if (camera) {
-        workSheet?.style.removeProperty("--sheet-shift");
         // the real panel edges (they do not move horizontally while held)
         const frees: (Free | undefined)[] = panels.map((p, i) => {
           if (!p || i === 0) return undefined;
@@ -448,13 +463,15 @@ export function RoomMotion() {
         // under the board's layout spot without showing past the world's right
         // edge, so clampView moves the world (and the seated board) right. The
         // scoresheet moves the same way (else the board slides under it), as
-        // far as the screen allows.
-        const ws = seated.find((s) => s.i === workI);
-        if (ws?.seat && workSheet && legs[workI]) {
+        // far as the screen allows (sheetSeat).
+        const ws = seated.find((s) => s.i === workI && s.el !== workSheet);
+        const sheet = seated.find((s) => s.el === workSheet);
+        if (ws?.seat && sheet && legs[workI]) {
           const v = legs[workI].b;
           const shift = TABLE_SEAT.x * v.S + v.tx - ws.seat.x;
-          const space = vw - 16 - workSheet.getBoundingClientRect().right;
-          if (shift > 0.5) workSheet.style.setProperty("--sheet-shift", Math.min(shift, Math.max(0, space)).toFixed(1));
+          // measured untransformed (the loop above cleared its transform)
+          const space = vw - 16 - sheet.el.getBoundingClientRect().right;
+          sheet.world = sheetSeat(shift, space, v.S);
         }
         // where each pinned cat's box is positioned from (its hold or section)
         for (const c of pinned) {
@@ -894,7 +911,6 @@ export function RoomMotion() {
         c.querySelector<HTMLElement>(".scene-cat__box")?.style.removeProperty("transform");
       }
       room.removeAttribute("data-hero-cat");
-      workSheet?.style.removeProperty("--sheet-shift");
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);

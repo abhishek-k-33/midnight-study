@@ -158,3 +158,41 @@ describe("the board stands on the side table (seat framing)", () => {
     expect(v.S).toBeCloseTo(588 / TABLE_SEAT.w, 3);
   });
 });
+
+describe("sheetSeat (the scoresheet rides on the board's spot, camera)", () => {
+  const { sheetSeat, TABLE_SEAT } = world;
+  // where a world spot lands on screen at view v
+  const at = (s: { x: number; y: number }, v: { S: number; tx: number; ty: number }) => [
+    s.x * v.S + v.tx,
+    s.y * v.S + v.ty,
+  ];
+
+  it("is the board's own spot when the world is not clamped (so both move as one)", () => {
+    expect(sheetSeat(0, 200, 0.4)).toEqual(TABLE_SEAT);
+    expect(sheetSeat(0.3, 200, 0.4)).toEqual(TABLE_SEAT);
+  });
+
+  it("follows a clamp shift as far as the screen allows, and keeps the rest as a fixed world offset", () => {
+    const held = { S: 0.4, tx: -100, ty: 20 };
+    // room for the whole shift: same spot as the board
+    expect(sheetSeat(60, 100, held.S).x).toBeCloseTo(TABLE_SEAT.x, 6);
+    // only 25px of room: while held it lands 35px left of the board's spot
+    const s = sheetSeat(60, 25, held.S);
+    expect(at(s, held)[0] - at(TABLE_SEAT, held)[0]).toBeCloseTo(-35, 6);
+    expect(s.y).toBe(TABLE_SEAT.y);
+    // no room at all: it stays in its layout place (follows none of the shift)
+    expect(at(sheetSeat(60, -5, held.S), held)[0] - at(TABLE_SEAT, held)[0]).toBeCloseTo(-60, 6);
+  });
+
+  it("is a world point: the gap to the board scales with the zoom instead of sliding", () => {
+    const s = sheetSeat(60, 25, 0.4);
+    for (const v of [
+      { S: 0.4, tx: -100, ty: 20 },
+      { S: 0.2, tx: 300, ty: -50 },
+      { S: 0.8, tx: -900, ty: 10 },
+    ]) {
+      const gap = at(s, v)[0] - at(TABLE_SEAT, v)[0];
+      expect(gap).toBeCloseTo((-35 / 0.4) * v.S, 6);
+    }
+  });
+});

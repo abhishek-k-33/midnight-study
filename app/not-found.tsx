@@ -16,7 +16,7 @@ const EMPTY = Board.from([]);
 export default function NotFound() {
   return (
     <main
-      id="content"
+      id="not-found"
       className="frame grid min-h-svh content-center items-center gap-x-16 gap-y-12 py-24 md:grid-cols-[minmax(0,38rem)_minmax(0,300px)] md:justify-start"
     >
       <div className="flex flex-col items-start gap-6">

@@ -116,6 +116,20 @@ export interface Seat {
 export const TABLE_SEAT: Seat = { x: 2510, y: 1150, w: 330 };
 
 /**
+ * The scoresheet's world spot (camera). It lies on the side table beside the
+ * board, seated on the board's own spot (RoomMotion), so it moves and scales
+ * rigidly with the room. When clampView moves the world right on wide screens
+ * (1920+), the board ends up `shift` px right of its layout spot while held;
+ * the sheet follows only as far as the screen allows (`space` px to the right
+ * edge). The rest is taken off its spot in world units (`S`: the held zoom), so
+ * it stays a fixed point of the room while the camera travels.
+ */
+export function sheetSeat(shift: number, space: number, S: number): Seat {
+  const follow = shift > 0 ? Math.min(shift, Math.max(0, space)) : shift;
+  return { ...TABLE_SEAT, x: TABLE_SEAT.x + (follow - shift) / S };
+}
+
+/**
  * The monitor's screen (RoomArt Monitor: frame 834, 410, 220 × 146) in world
  * units. How I work seats its HTML screen on it: the shot puts this screen's
  * bottom edge right under the measured HTML screen, at the same width.
