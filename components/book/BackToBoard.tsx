@@ -31,7 +31,8 @@ export function BackToBoard({
     if (!ret) return;
     e.preventDefault();
     rearmReturn(ret);
-    const book = document.querySelector<HTMLElement>(".book");
+    // this page's book: another game may stay mounted, hidden, beside it (Activity)
+    const book = e.currentTarget.closest(".book-page")?.querySelector<HTMLElement>(".book");
     if (book && mode !== "reduced") coverForBack(book, head);
     window.history.back();
   };
