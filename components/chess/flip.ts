@@ -404,7 +404,7 @@ if (typeof window !== "undefined") {
   const n = nav();
   const onNavigate = (type: string, url: string) => {
     if (type === "traverse") traversedAt = performance.now();
-    // a new entry other than the game being opened (the skip link's #content,
+    // a new entry other than the game being opened (the skip link's #game-<slug>,
     // another page) means "Back" no longer leads to the board
     if (type !== "push" || !lastOpen) return;
     const u = new URL(url, location.href);

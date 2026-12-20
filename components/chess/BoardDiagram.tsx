@@ -18,6 +18,12 @@ interface Props {
   className?: string;
   /** A visual copy of a diagram that is also in the reading order (aria-hidden). */
   hidden?: boolean;
+  /**
+   * Makes the arrow's SVG marker id unique in the document. Needed wherever the
+   * same move can be drawn twice (the book's inline diagram + its rail copy, or
+   * two games kept mounted by Activity).
+   */
+  idPrefix?: string;
 }
 
 /** Grid placement for a square: column = file, row counted from the top (rank 8). */
@@ -37,7 +43,7 @@ function centre(square: Square) {
  * its target; a knight's arrow bends once (long leg first). It stops short of the
  * target centre so the head sits inside the target ring.
  */
-function MoveArrow({ from, to, knight }: { from: Square; to: Square; knight: boolean }) {
+function MoveArrow({ from, to, knight, id }: { from: Square; to: Square; knight: boolean; id: string }) {
   const [x1, y1] = centre(from);
   const [x2, y2] = centre(to);
   const pts: [number, number][] = [[x1, y1]];
@@ -51,7 +57,7 @@ function MoveArrow({ from, to, knight }: { from: Square; to: Square; knight: boo
     <svg className="board-diagram__arrow" viewBox="0 0 8 8" aria-hidden="true" focusable="false">
       <defs>
         <marker
-          id={`ah-${from}-${to}`}
+          id={id}
           viewBox="0 0 4 4"
           refX="1.2"
           refY="2"
@@ -63,7 +69,7 @@ function MoveArrow({ from, to, knight }: { from: Square; to: Square; knight: boo
           <path d="M0 0L4 2L0 4z" className="board-diagram__arrowhead" />
         </marker>
       </defs>
-      <path d={d} className="board-diagram__arrowline" markerEnd={`url(#ah-${from}-${to})`} />
+      <path d={d} className="board-diagram__arrowline" markerEnd={`url(#${id})`} />
     </svg>
   );
 }
@@ -87,6 +93,7 @@ export function BoardDiagram({
   tone = "night",
   className = "",
   hidden = false,
+  idPrefix = "board",
 }: Props) {
   const mover = from ? board.at(from) : undefined;
   const moverName = mover ? PIECE_INFO[mover.type].name.toLowerCase() : "";
@@ -140,7 +147,14 @@ export function BoardDiagram({
           {moves.map((sq) => (
             <span key={sq} className="board-diagram__dot" style={place(sq)} />
           ))}
-          {from && to && <MoveArrow from={from} to={to} knight={mover?.type === "knight"} />}
+          {from && to && (
+            <MoveArrow
+              from={from}
+              to={to}
+              knight={mover?.type === "knight"}
+              id={`${idPrefix}-ah-${from}-${to}`}
+            />
+          )}
         </div>
       </div>
       <figcaption className="board-diagram__caption">

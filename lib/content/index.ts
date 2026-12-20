@@ -23,3 +23,4 @@ export function getContent(): Content {
   return cache;
 }
 export * from "./casestudy";
+export * from "./game-ids";

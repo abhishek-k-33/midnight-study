@@ -60,8 +60,8 @@ export const SPINES = ["oxblood", "teal", "cream", "night"] as const;
 /**
  * About slugs the bookshelf uses itself: "reading" and "sbr" are the other
  * books on the shelf, and each book's dialog is `book-<slug>` with its title
- * `book-<slug>-title` (and a project page's heading is `book-title`), so
- * "title" and any slug ending in "-title" would collide with those ids.
+ * `book-<slug>-title`, so "title" and any slug ending in "-title" could
+ * collide with those ids. (Case-study pages use `game-<slug>-…`, see game-ids.ts.)
  */
 export const RESERVED_ABOUT_SLUGS = ["reading", "sbr", "title"] as const;
 const aboutSlug = slug.refine(
