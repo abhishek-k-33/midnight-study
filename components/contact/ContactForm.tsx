@@ -10,17 +10,35 @@ import {
   FIELDS,
   INITIAL_STATE,
   LIMITS,
-  parseContact,
   readValues,
   type ContactValues,
   type Field,
   type FieldErrors,
-} from "@/lib/contact/schema";
+} from "@/lib/contact/fields";
 import { settle } from "@/lib/room/world";
 import type { ContactCopy } from "./copy";
 
 /** the fixed header (74px) + 24px: where the card's top goes when it is brought into view */
 const CARD_TOP = 98;
+
+/**
+ * The zod check (lib/contact/schema.ts) is fetched on demand, when the form is
+ * open (opened, or open from the start), so zod is not in the page's
+ * first-load JavaScript. Until it has arrived, a submit simply goes to the
+ * server, which runs the same check and sends any errors back.
+ */
+let parseContact: typeof import("@/lib/contact/schema").parseContact | null = null;
+let loadingCheck: Promise<void> | null = null;
+const loadCheck = () => {
+  loadingCheck ??= import("@/lib/contact/schema").then(
+    (m) => {
+      parseContact = m.parseContact;
+    },
+    () => {
+      loadingCheck = null; // try again on the next open or input
+    },
+  );
+};
 
 /**
  * The contact form (DESIGN.md §5.11, design/m8/ARCHITECTURE.md): a native
@@ -75,6 +93,7 @@ export function ContactForm({
   // JS runs: the browser's own bubbles give way to ours (they stay without JS)
   useEffect(() => {
     if (form.current) form.current.noValidate = true;
+    if (card.current?.open) loadCheck();
   });
 
   const focusField = (f: Field) => form.current?.querySelector<HTMLElement>(`#${CSS.escape(fid(f))}`)?.focus();
@@ -113,6 +132,7 @@ export function ContactForm({
 
   const onToggle = (e: React.SyntheticEvent<HTMLDetailsElement>) => {
     if (!e.currentTarget.open) return;
+    loadCheck();
     openedAt.current ??= Date.now();
     if (state.status === "idle") reveal(nameField());
   };
@@ -130,6 +150,7 @@ export function ContactForm({
     stamp();
     const f = (e.target as HTMLInputElement).name as Field;
     if (!errors[f]) return;
+    if (!parseContact) return loadCheck();
     const r = parseContact(new FormData(e.currentTarget));
     if (!r.ok && r.errors[f]) return;
     const rest = { ...errors };
@@ -144,7 +165,7 @@ export function ContactForm({
     }
     stamp();
     const fd = new FormData(e.currentTarget);
-    const r = parseContact(fd);
+    const r = parseContact?.(fd) ?? { ok: true as const };
     if (r.ok) {
       setLocal(null);
       onSend?.(readValues(fd));
