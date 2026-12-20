@@ -32,3 +32,22 @@ describe("proxy: /work/<slug>", () => {
     expect(route("/work/%ZZ", slugs)).toEqual({ to: "404" });
   });
 });
+
+describe("proxy: /admin branch", () => {
+  it("the matcher covers /admin and keeps /work", async () => {
+    const { config } = await import("@/proxy");
+    expect(config.matcher).toEqual(["/work", "/work/:slug", "/admin", "/admin/:path*"]);
+  });
+
+  it("/admin requests get the admin headers; /work routing is unchanged", async () => {
+    const { NextRequest } = await import("next/server");
+    const { proxy } = await import("@/proxy");
+    const admin = await proxy(new NextRequest("http://localhost:3000/admin"));
+    expect(admin?.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(admin?.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    const work = await proxy(new NextRequest("http://localhost:3000/work"));
+    expect(work?.status).toBe(308);
+    expect(work?.headers.get("location")).toBe("http://localhost:3000/#work");
+    expect(work?.headers.get("x-robots-tag")).toBeNull();
+  });
+});
