@@ -15,7 +15,7 @@ import { ResultChip } from "@/components/content/ResultChip";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { PIECE_INFO } from "@/lib/chess";
 import { getContent, nextGame, resultText, type Project } from "@/lib/content";
-import { SITE_URL } from "@/lib/site-url";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * A case study as a page of an annotated chess book (DESIGN.md §5.9):
@@ -40,20 +40,13 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
   const p = find(slug);
   if (!p) return { title: "Game not found" };
   const title = `${p.meta.title} · Game ${p.meta.gameNo}`;
-  const path = `/work/${p.meta.slug}`;
-  return {
+  return pageMetadata({
+    path: `/work/${p.meta.slug}`,
     title,
+    shareTitle: `${title} · ${resultText(p)}`,
     description: p.meta.summary,
-    // canonical + og:url only when the site's origin is known (lib/site-url.ts):
-    // a relative or localhost canonical is worse than none
-    ...(SITE_URL && { alternates: { canonical: path } }),
-    openGraph: {
-      type: "article",
-      title: `${title} · ${resultText(p)}`,
-      description: p.meta.summary,
-      ...(SITE_URL && { url: path }),
-    },
-  };
+    type: "article",
+  });
 }
 
 const LINK_NAMES = { live: "Live site", repo: "Code", npm: "npm package", docs: "Docs" } as const;
