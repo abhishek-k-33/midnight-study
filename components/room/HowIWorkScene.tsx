@@ -79,7 +79,6 @@ export function HowIWorkScene() {
       <h3 className="hiw__step-title font-display text-cream-100">{s.title}</h3>
       <p className="hiw__step-text text-body text-mist-300">{s.text}</p>
       {NOTE_STEPS.has(k) && <NotesForReaders step={k} />}
-      {k === howSteps.length - 1 && <PlaceholderTag className="mt-4">Placeholder copy</PlaceholderTag>}
     </Fragment>
   ));
 
