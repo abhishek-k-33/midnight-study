@@ -8,7 +8,7 @@ import { skills } from "@/content/skills";
 import { ContentError, loadContent } from "./collect";
 import { plainStatus, plainSummary, projectsUsingSkill, queenMoves } from "./derive";
 import { splitFrontmatter } from "./frontmatter";
-import { formatResult, projectFrontmatterSchema, skillSchema } from "./schemas";
+import { formatResult, projectFrontmatterSchema, skillSchema, type SkillInput } from "./schemas";
 
 const CONTENT = path.join(process.cwd(), "content");
 
@@ -61,7 +61,7 @@ describe("real content in content/", () => {
   });
 
   it("every skill level is confirmed (no 'levels to confirm' tag)", () => {
-    expect(skills.some((s) => s.placeholder)).toBe(false);
+    expect((skills as readonly SkillInput[]).some((s) => s.placeholder)).toBe(false);
   });
 
   it("computes skill proof from project stacks, including aliases", () => {
