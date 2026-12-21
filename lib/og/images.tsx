@@ -134,7 +134,8 @@ export function ogSummary(summary: string, max = 100): string {
   const first = summary.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? summary;
   if (first.length <= max) return first;
   const cut = first.slice(0, max - 1);
-  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:\s]+$/, "")}…`;
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[,;:\s]+$/, "")}…`;
 }
 
 /** Long titles step down so they stay on two lines of the page. */

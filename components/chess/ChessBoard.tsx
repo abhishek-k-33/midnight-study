@@ -363,11 +363,13 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
                 const sq = `${f}${r}` as Square;
                 const p = bySquare.get(sq);
                 const isTarget = targets.has(sq);
+                // a plain position (row 1 = top), so arrow-key users know where they are
+                const where = `row ${9 - Number(r)}, column ${FILES.indexOf(f) + 1}`;
                 const label = p
                   ? p.label
                   : isTarget && activePiece
-                    ? `Empty square. Press Enter to open ${activePiece.title}.`
-                    : "Empty square";
+                    ? `Empty, ${where}. Press Enter to open ${activePiece.title}.`
+                    : `Empty, ${where}`;
                 return (
                   <div
                     key={sq}

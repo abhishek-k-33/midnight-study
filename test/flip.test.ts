@@ -43,7 +43,7 @@ describe("return to the board", () => {
     expect(isReturnEntry(ret({ entry: "" }), "", 5000)).toBe(false);
   });
 
-  it("Back to the board goes back only to the room entry the game was opened from", () => {
+  it("Back to projects goes back only to the room entry the case study was opened from", () => {
     // Navigation API: the previous entry must be the saved room entry
     expect(backTarget("vrt", "room-key", 4, opened())).not.toBeNull();
     // after the skip link (#content) or another page, the previous entry is something else

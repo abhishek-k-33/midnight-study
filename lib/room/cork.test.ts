@@ -102,7 +102,7 @@ describe("buildDecks", () => {
     title: "Visual CI",
     piece: "queen",
     caseStudy: true,
-    meta: "Queen · 1–0 shipped",
+    meta: "Flagship · Shipped",
   };
   const skills = [
     skill("Node.js", "Backend & tools"),
