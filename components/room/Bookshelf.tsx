@@ -130,7 +130,10 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
     const SHOWN: Keyframe[] = [{ visibility: "visible" }, { visibility: "visible" }];
     /** a perspective that keeps the turning lid on screen (lib/room/shelf.ts liftPerspective) */
     const fitStage = (stage: HTMLElement, st: DOMRect) => {
-      stage.style.perspective = `${liftPerspective(st.width / 2, st.height, window.innerHeight - 16)}px`;
+      const perspective = liftPerspective(st.width / 2, st.height, window.innerHeight - 16);
+      stage.style.perspective = `${perspective}px`;
+      // the flight is seen from here (perspective-origin: the stage's centre)
+      return { perspective, originX: st.left + st.width / 2, originY: st.top + st.height / 2 };
     };
     const T = (x: number, y: number, s: number, r: number) =>
       `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)}) rotateY(${r}deg)`;
@@ -142,13 +145,17 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       const s = spine.getBoundingClientRect();
       if (!visible(s)) return false;
       const st = p.stage.getBoundingClientRect();
-      fitStage(p.stage, st);
-      const f = flightFrom(s, {
-        left: st.left + st.width / 2,
-        top: st.top,
-        width: st.width / 2,
-        height: st.height,
-      });
+      const view = fitStage(p.stage, st);
+      const f = flightFrom(
+        s,
+        {
+          left: st.left + st.width / 2,
+          top: st.top,
+          width: st.width / 2,
+          height: st.height,
+        },
+        view,
+      );
       p.closed.style.setProperty("--thick", `${f.thick.toFixed(1)}px`);
       spine.toggleAttribute("data-out", true);
       const FLY = 700;
@@ -234,19 +241,36 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       const s = spine.getBoundingClientRect();
       if (!visible(s)) return null;
       const st = p.stage.getBoundingClientRect();
-      fitStage(p.stage, st);
-      const f = flightFrom(s, {
-        left: st.left + st.width / 2,
-        top: st.top,
-        width: st.width / 2,
-        height: st.height,
-      });
+      const view = fitStage(p.stage, st);
+      const f = flightFrom(
+        s,
+        {
+          left: st.left + st.width / 2,
+          top: st.top,
+          width: st.width / 2,
+          height: st.height,
+        },
+        view,
+      );
       p.closed.style.setProperty("--thick", `${f.thick.toFixed(1)}px`);
       const SHUT = 260;
       const FLY = 300;
       const all = { fill: "forwards" as const };
       run(p.close, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, ...all });
       run(p.closed, SHOWN, { duration: SHUT + FLY, ...all });
+      // into the slot spine first: off to the side of the eye, the turned book
+      // would still show a sliver of its cover over the next spine, which would
+      // vanish at the handover; it fades as the book slides in
+      p.covers.forEach((el) =>
+        run(
+          el,
+          [{ opacity: 1 }, { opacity: 1, offset: (SHUT + FLY * 0.55) / (SHUT + FLY) }, { opacity: 0 }],
+          {
+            duration: SHUT + FLY,
+            ...all,
+          },
+        ),
+      );
       run(p.lid, [{ transform: "rotateY(-180deg)" }, { transform: "rotateY(0deg)" }], {
         duration: SHUT,
         easing: PAGE,
@@ -375,7 +399,17 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       reason = how;
       const done = () => {
         closing = false;
-        if (d.open) d.close(); // → onClose does the rest
+        // the spine comes back exactly where the book landed, at rest: closing
+        // the dialog focuses it, and Back then moves focus away for a moment,
+        // so its focus / hover pose waits until focus has settled (onClose)
+        if (d.open) {
+          const spine = spineOf(id);
+          spine?.toggleAttribute("data-landing", true);
+          // back on the shelf in the same frame the book goes (the close event,
+          // where onClose runs, comes a task later: a frame with neither)
+          spine?.removeAttribute("data-out");
+          d.close(); // → onClose does the rest
+        }
         stop();
       };
       if (how === "hide" || modeRef.current === "reduced") return done();
@@ -383,7 +417,12 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       stop();
       const spine = spineOf(id);
       const anim = (modeRef.current === "camera" && flyClose(d, spine)) || sheetClose(d);
-      anim.then(done, done);
+      // let the landed pose be painted once before the spine takes over (the
+      // finished promise settles before the frame that reaches the end is drawn)
+      // (only if this close is still the one under way: a hide may have won meanwhile)
+      const land = () =>
+        requestAnimationFrame(() => requestAnimationFrame(() => closing && current === id && done()));
+      anim.then(land, done);
     };
 
     const onClose = (e: Event) => {
@@ -400,7 +439,10 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       lenisRef.current?.start();
       const spine = spineOf(id);
       spine?.removeAttribute("data-out");
+      // focus has settled on the spine: let its focus / hover pose slide out (CSS transition)
+      const settle = () => requestAnimationFrame(() => spine?.removeAttribute("data-landing"));
       if (reopen === id) {
+        spine?.removeAttribute("data-landing");
         // Back then Forward while it was closing (whoever closed it): the
         // entry wants it open, so it stays on that entry and opens again
         reopen = null;
@@ -419,7 +461,10 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
         }, 1000);
         window.history.back();
       }
-      if (how === "hide" || !spine) return;
+      if (how === "hide" || !spine) {
+        spine?.removeAttribute("data-landing");
+        return;
+      }
       spine.focus({ preventScroll: true });
       // the layout changed under the open book (a resize, a mode switch): the
       // page may have moved anywhere meanwhile, so go back to the shelf
@@ -430,6 +475,12 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
         } else if (moved || !visible(spine.getBoundingClientRect())) {
           spine.scrollIntoView({ block: "center", behavior: "instant" });
         }
+        // the step back over the book's entry is a same-page traversal: the browser
+        // drops focus (to <body>, or onto the #about target): give it back to the spine
+        const a = document.activeElement;
+        if (spine.isConnected && (!a || a === document.body || (a !== spine && a.contains(spine))))
+          spine.focus({ preventScroll: true });
+        settle();
       };
       if (stepping) afterBack = anchor;
       else anchor();
