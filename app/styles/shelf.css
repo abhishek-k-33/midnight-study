@@ -273,6 +273,13 @@ html:has(dialog.tome[open]) {
     opacity: 0;
     transition: none;
   }
+  /* just landed (Bookshelf.tsx onClose): at rest, exactly where the flying book
+     stopped, until focus has settled; then its focus / hover pose slides out */
+  .spine.spine[data-landing] {
+    translate: none;
+    scale: none;
+    transition: none;
+  }
   .spine__body {
     position: absolute;
     inset: 0;

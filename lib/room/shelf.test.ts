@@ -78,6 +78,21 @@ describe("flightFrom: the closed book's start keyframe", () => {
     expect(cover.height * f.scale).toBeCloseTo(spine.height);
     expect(f.thick * f.scale).toBeCloseTo(spine.width);
   });
+  it("in perspective: the turned spine, thick/2 behind the stage, is projected exactly onto the spine", () => {
+    const view = { perspective: 3150, originX: 713, originY: 450 };
+    const f = flightFrom(spine, cover, view);
+    // project the spine face's centre and size the way the stage does (depth -thick/2, about the origin)
+    const k = view.perspective / (view.perspective + f.thick / 2);
+    const cx = cover.left + f.x,
+      cy = cover.top + cover.height / 2 + f.y;
+    expect(view.originX + (cx - view.originX) * k).toBeCloseTo(spine.left + spine.width / 2);
+    expect(view.originY + (cy - view.originY) * k).toBeCloseTo(spine.top + spine.height / 2);
+    expect(cover.height * f.scale * k).toBeCloseTo(spine.height);
+    expect(f.thick * f.scale * k).toBeCloseTo(spine.width);
+    // seen head-on (the spine at the origin) nothing moves
+    const head = flightFrom(spine, cover, { perspective: 3150, originX: 330, originY: 515 });
+    expect(cover.left + head.x).toBeCloseTo(spine.left + spine.width / 2);
+  });
   it("survives an empty cover rect", () => {
     const f = flightFrom(spine, { left: 0, top: 0, width: 0, height: 0 });
     expect(Number.isFinite(f.scale) && Number.isFinite(f.thick)).toBe(true);
