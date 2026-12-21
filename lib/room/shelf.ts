@@ -94,14 +94,31 @@ export interface Rect {
  * left-middle point onto the spine's centre), scale, and the box depth
  * (`thick`, px before scaling) that makes the turned spine as wide as the button.
  */
-export function flightFrom(spine: Rect, cover: Rect) {
+export function flightFrom(spine: Rect, cover: Rect, view?: View) {
   const scale = cover.height > 0 ? spine.height / cover.height : 1;
+  const thick = scale > 0 ? spine.width / scale : spine.width;
+  const cx = spine.left + spine.width / 2;
+  const cy = spine.top + spine.height / 2;
+  // In 3D (the stage's perspective) the turned spine lies thick/2 behind the
+  // stage plane (the box turns about its centre, and scale() leaves depth alone),
+  // so it is drawn k times smaller, pulled towards the perspective origin. Aim
+  // for the point (and size) that this projection carries onto the spine.
+  const k = view && view.perspective > 0 ? view.perspective / (view.perspective + thick / 2) : 1;
+  const ox = view?.originX ?? cx;
+  const oy = view?.originY ?? cy;
   return {
-    x: spine.left + spine.width / 2 - cover.left,
-    y: spine.top + spine.height / 2 - (cover.top + cover.height / 2),
-    scale,
-    thick: scale > 0 ? spine.width / scale : spine.width,
+    x: ox + (cx - ox) / k - cover.left,
+    y: oy + (cy - oy) / k - (cover.top + cover.height / 2),
+    scale: scale / k,
+    thick,
   };
+}
+
+/** Where the flight is seen from: the stage's perspective (px) and perspective origin (viewport px). */
+export interface View {
+  perspective: number;
+  originX: number;
+  originY: number;
 }
 
 /**
