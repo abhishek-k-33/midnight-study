@@ -1,6 +1,6 @@
 ---
-# REAL PROJECT (the Queen). Facts come from Abhishek's résumé. The story wording between the
-# facts is drafted for him ("Draft wording" tag): Abhishek checks it, then sets placeholder: false.
+# REAL PROJECT (the Queen). Facts come from Abhishek's résumé; the wording was confirmed by him
+# (2026-12-21).
 title: Visual CI
 slug: visual-ci
 opening: The Queen's Gambit
@@ -12,14 +12,12 @@ year: 2026
 role: Designer and sole developer
 stack: [JavaScript, Node.js, Playwright, SQLite, Docker, GitHub Actions, WCAG AA]
 summary: An open-source visual regression testing tool. It screenshots a site at every screen size, compares each shot with an approved one, and flags layouts that broke.
-# DRAFT (plain): everyday-words sentence for /quick, drafted for Abhishek to confirm.
 plain: A free tool that takes pictures of a website at every screen size and warns the team when a change has broken how a page looks.
 links:
   repo: https://github.com/abhishek-k-33/Visual_Regression_Testing
   live: https://abhishek-k-33.github.io/Visual_Regression_Testing/
   npm: https://www.npmjs.com/package/visual-regression-ci
 caseStudy: true
-placeholder: true
 ---
 
 
@@ -62,7 +60,7 @@ to drag between the old and the new screenshot.
 A patch of red pixels tells you *where* something changed. A reviewer also wants to know *what*.
 The "what changed" panel groups the changed pixels and explains which element changed and how.
 
-<Note>Draft wording: a screenshot of the "what changed" panel goes here.</Note>
+<Figure src="/work/visual-ci/what-changed.webp" alt="Visual CI review screen: the approved baseline and the new screenshot side by side, and below them the what changed panel listing two regions: the heading color changed from blue to red, and the button changed color and moved 30 pixels right." width="1326" height="1005" caption="The demo run: the panel names each change, the property, and its old and new value." />
 
 </Move>
 
