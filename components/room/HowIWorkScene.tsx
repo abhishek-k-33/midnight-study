@@ -1,5 +1,4 @@
 import { Fragment, type CSSProperties } from "react";
-import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { PrincipleCard } from "@/components/content/PrincipleCard";
 import { howNotes, howPrinciples, howSteps, type HowNote } from "@/content/how-i-work";
 import { CAMERA_QUERY } from "@/lib/motion/modes";
@@ -136,7 +135,6 @@ export function HowIWorkScene() {
           <h3 id="hiw-principles" className="hiw-cards__title font-display text-cream-100">
             Four rules I keep on the desk
           </h3>
-          <PlaceholderTag>Placeholder copy</PlaceholderTag>
         </div>
         <ul className="hiw-cards__list" aria-labelledby="hiw-principles">
           {howPrinciples.map((p, i) => (

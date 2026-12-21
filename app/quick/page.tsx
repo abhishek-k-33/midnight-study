@@ -199,7 +199,6 @@ export default async function QuickPage() {
                     How I built one real project, Visual CI: a tool that checks whether a website still looks
                     right after every change.
                   </p>
-                  <PlaceholderTag className="mt-4">Placeholder copy</PlaceholderTag>
                 </div>
               </div>
 
