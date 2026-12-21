@@ -60,8 +60,8 @@ describe("real content in content/", () => {
     ]);
   });
 
-  it("every skill is still marked as a level to confirm", () => {
-    expect(skills.every((s) => s.placeholder)).toBe(true);
+  it("every skill level is confirmed (no 'levels to confirm' tag)", () => {
+    expect(skills.some((s) => s.placeholder)).toBe(false);
   });
 
   it("computes skill proof from project stacks, including aliases", () => {
