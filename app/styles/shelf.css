@@ -51,7 +51,9 @@ html:has(dialog.tome[open]) {
     padding-bottom: clamp(40px, 8vw, 88px);
   }
   .scene--about .about__intro {
-    padding-bottom: var(--sp-6, 32px);
+    /* room for Mero peeking over the shelf's crown (she rises ~80px above it):
+       she stays >= 24px below the last line of text */
+    padding-bottom: 56px;
   }
   @media (min-width: 64rem) {
     .scene--about .scene__hold.about {
