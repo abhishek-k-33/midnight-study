@@ -104,6 +104,18 @@ export function flightFrom(spine: Rect, cover: Rect) {
   };
 }
 
+/**
+ * The stage perspective (px) for the flight: the lid turning about the spine
+ * swings its free edge `lid` px towards the eye; at perspective p that edge is
+ * drawn `height * p / (p - lid)` tall. Keep it inside the viewport (`room`, the
+ * viewport height less a margin), or the upright lid runs off the top and the
+ * bottom of the screen. Never flatter than `base` (the CSS value).
+ */
+export function liftPerspective(lid: number, height: number, room: number, base = 2200): number {
+  if (lid <= 0 || height <= 0 || room <= height) return base;
+  return Math.max(base, Math.ceil((lid * room) / (room - height)));
+}
+
 const WORDS = [
   "One",
   "Two",

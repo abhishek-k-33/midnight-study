@@ -61,3 +61,18 @@ describe("return to the board", () => {
     expect(backTarget("vrt", null, 5, opened())).toBeNull();
   });
 });
+
+describe("book flight perspective", () => {
+  it("liftPerspective keeps the upright lid inside the viewport, never flatter than the CSS value", async () => {
+    const { liftPerspective } = await import("@/lib/room/shelf");
+    // 1440×900: the spread is 1120×740, the lid 560 wide, 884px of room
+    const p = liftPerspective(560, 740, 884);
+    expect(p).toBeGreaterThan(2200);
+    expect((740 * p) / (p - 560)).toBeLessThanOrEqual(884 + 1);
+    // a tall window: the CSS 2200px already fits
+    expect(liftPerspective(560, 740, 1064)).toBe(2200);
+    // nothing to fit
+    expect(liftPerspective(0, 740, 884)).toBe(2200);
+    expect(liftPerspective(560, 900, 884)).toBe(2200);
+  });
+});
