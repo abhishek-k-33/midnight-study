@@ -1,7 +1,7 @@
 /**
  * The contact form's words (design/m8/ARCHITECTURE.md, DESIGN.md §5.11).
- * Room (/study): a touch of chess and Mero. The plain page (/): plain words only (no chess words,
- * DESIGN.md §5.13). Plain data: server components pass it to the client form.
+ * Room (/study): a touch of Mero. The plain page (/): plain words only (DESIGN.md §5.13).
+ * Plain data: server components pass it to the client form.
  */
 export interface ContactCopy {
   /** the pill that opens the form */
@@ -17,7 +17,7 @@ export interface ContactCopy {
 }
 
 export const ROOM_COPY: ContactCopy = {
-  open: "Offer a draw (let’s collaborate)",
+  open: "Send a message (let’s collaborate)",
   sent: "Sent. It’s on its way to my inbox.",
   sentMore: "I read every message and reply within a few days.",
   send: "Send it",

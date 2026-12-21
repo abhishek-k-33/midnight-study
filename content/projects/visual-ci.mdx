@@ -21,7 +21,7 @@ caseStudy: true
 ---
 
 
-<Move n="1" mark="!" title="Tests that cannot see the page" position="Qd1 Ra1 Nf3 Bc4" from="d1" to="d3" caption="The opening position. The Queen has room on the d-file and both diagonals.">
+<Move n="1" mark="!" title="Tests that cannot see the page" position="Qd1 Ra1 Nf3 Bc4" from="d1" to="d3" caption="Step 1: tests that pass while a page looks broken.">
 
 Unit tests check what code *does*. They do not check what a page *looks like*. A layout can
 break at one screen size while every test still passes.
@@ -36,7 +36,7 @@ CI fills.
 
 </Move>
 
-<Move n="2" mark="!" title="Every screen size, every pixel" position="Qd3 Ra1 Nf3 Bc4" from="d3" to="d5" caption="The Queen steps up the d-file: one engine that takes and compares the screenshots.">
+<Move n="2" mark="!" title="Every screen size, every pixel" position="Qd3 Ra1 Nf3 Bc4" from="d3" to="d5" caption="Step 2: one engine that takes and compares the screenshots.">
 
 The core is one engine. Playwright opens each page in a real browser at every screen size and
 takes a screenshot. Each shot is compared with an approved version using pixel diffing, and the
@@ -47,7 +47,7 @@ laptop and on a CI machine.
 
 </Move>
 
-<Move n="3" mark="!" title="A dashboard people can actually review in" position="Qd5 Ra1 Nf3 Bc4" from="d5" to="b7" caption="The Queen swings to the long diagonal: the review dashboard.">
+<Move n="3" mark="!" title="A dashboard people can actually review in" position="Qd5 Ra1 Nf3 Bc4" from="d5" to="b7" caption="Step 3: the review dashboard.">
 
 A diff is only useful if someone can read it quickly. I designed the review dashboard for that:
 dark and light themes, a layout that works on a phone, WCAG AA contrast, and a comparison slider
@@ -55,7 +55,7 @@ to drag between the old and the new screenshot.
 
 </Move>
 
-<Move n="4" mark="!!" title="Say what changed, not just where" position="Qb7 Ra1 Nf3 Bc4" from="b7" to="d7" caption="The Queen lands on d7: the “what changed” panel.">
+<Move n="4" mark="!!" title="Say what changed, not just where" position="Qb7 Ra1 Nf3 Bc4" from="b7" to="d7" caption="Step 4: the “what changed” panel.">
 
 A patch of red pixels tells you *where* something changed. A reviewer also wants to know *what*.
 The "what changed" panel groups the changed pixels and explains which element changed and how.
@@ -64,7 +64,7 @@ The "what changed" panel groups the changed pixels and explains which element ch
 
 </Move>
 
-<Move n="5" mark="!" title="Ship it like real software" position="Qd7 Ra1 Nf3 Bc4" from="d7" caption="The final position, with the Queen developed and the other pieces in place.">
+<Move n="5" mark="!" title="Ship it like real software" position="Qd7 Ra1 Nf3 Bc4" from="d7" caption="Step 5: released three ways and tested like real software.">
 
 Visual CI is released three ways: as an npm package, as a Docker image, and as a GitHub Action
 that comments on pull requests. The current version is v1.1.0.

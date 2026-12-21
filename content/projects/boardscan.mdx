@@ -21,7 +21,7 @@ placeholder: true
 ---
 
 
-<Move n="1" mark="!" title="Find the board before reading it" position="Nf3 Qd1 Ra1 Bc4" from="f3" to="e5" caption="The Knight jumps to the centre: first, find the board in the photo.">
+<Move n="1" mark="!" title="Find the board before reading it" position="Nf3 Qd1 Ra1 Bc4" from="f3" to="e5" caption="Step 1: first, find the board in the photo.">
 
 A photo of a real board is taken from an angle, so the squares are not neat little boxes. Before
 any piece can be read, the board has to be found and flattened.
@@ -33,7 +33,7 @@ the grid, and a homography that turns the tilted board into a flat, top-down one
 
 </Move>
 
-<Move n="2" mark="!" title="Thirteen answers per square" position="Ne5 Qd1 Ra1 Bc4" from="e5" to="c6" caption="The Knight hops again: each square becomes one small question.">
+<Move n="2" mark="!" title="Thirteen answers per square" position="Ne5 Qd1 Ra1 Bc4" from="e5" to="c6" caption="Step 2: each square becomes one small question.">
 
 Once the board is flat, each of the 64 squares is a small picture with one of 13 answers: empty,
 or one of the six white or six black pieces.
@@ -43,7 +43,7 @@ I trained a CNN in PyTorch for this. It reaches 89% per-square accuracy, and the
 
 </Move>
 
-<Move n="3" mark="!?" title="Make training data" position="Nc6 Qd1 Ra1 Bc4" from="c6" to="d4" caption="The Knight comes back to the centre: a generator for more training data.">
+<Move n="3" mark="!?" title="Make training data" position="Nc6 Qd1 Ra1 Bc4" from="c6" to="d4" caption="Step 3: a generator for more training data.">
 
 A model needs many labelled examples, and labelling photos by hand is slow. So I added a
 synthetic data generator that makes training images for me.
@@ -52,7 +52,7 @@ synthetic data generator that makes training images for me.
 
 </Move>
 
-<Move n="4" mark="!" title="Let people fix a square" position="Nd4 Qd1 Ra1 Bc4" from="d4" caption="The final position: the Knight sits in the centre, the result in the user's hands.">
+<Move n="4" mark="!" title="Let people fix a square" position="Nd4 Qd1 Ra1 Bc4" from="d4" caption="Step 4: the result in the user's hands.">
 
 89% per square still means mistakes. So the Streamlit demo shows the position it read and lets
 you fix any square by hand. The corrected position goes to Stockfish for an evaluation.
