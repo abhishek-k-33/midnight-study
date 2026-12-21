@@ -9,12 +9,15 @@
  *    at the book's rect; a transform makes it start or end at the board's rect.
  *
  *  out  board card 0→90° (450ms), then the veil −90°→0° while growing from the
- *       board's rect to the page's (450ms). At 85% the caller navigates. The book
+ *       board's rect to the page's (450ms). Both start together on one clock (the
+ *       veil's half delayed, overlapping the card's by SEAM), so no frame has
+ *       neither on screen. At 85% the caller navigates. The book
  *       page finds the veil already over its own first screen, so one 160ms fade
  *       hands over (`settleVeil`); the title then types in.
  *  back "Back to the board" fades the veil in over the book (`coverForBack`), then
  *       goes back; the room puts the board back, and the veil shrinks onto it
- *       edge-on, then the board card turns back to face up (`landVeil`).
+ *       edge-on, then the board card turns back to face up (`landVeil`, chained
+ *       the same way).
  *
  * A veil nobody claims (a failed navigation) fades itself away, so the page is
  * never left covered. Reduced motion never uses a veil (a 200ms fade instead).
@@ -29,6 +32,9 @@ const DESK_ID = "board-veil-desk";
 const SETTLE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 const EASE_IN = "cubic-bezier(0.5, 0, 0.9, 0.4)";
 const HALF = 450;
+/** The two halves overlap by this much: at 60Hz 450ms is a whole number of frames,
+ * so without it one frame lands exactly on the seam, with both layers edge-on. */
+const SEAM = 20;
 /** The handover fade (book ⇄ veil). */
 export const HANDOVER_MS = 160;
 
@@ -110,6 +116,8 @@ function layer(id: string, className: string, r: Rect) {
 /** A copy of the board with nothing focusable or addressable left in it. */
 function boardCopy(frame: HTMLElement) {
   const copy = frame.cloneNode(true) as HTMLElement;
+  // the real board is hidden (opacity 0) while a copy stands in: never copy that
+  copy.style.removeProperty("opacity");
   for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
     el.removeAttribute("id");
     el.removeAttribute("tabindex");
@@ -135,15 +143,33 @@ function makeVeil(r: Rect, head: BookHead, dir: "out" | "back") {
   return veil;
 }
 
-/** The transform that puts a veil laid out at `page` onto `box`, turned by `deg`. */
+/**
+ * The transform that puts a veil laid out at `page` onto `box`, turned by `deg`.
+ * It turns as a page of `box`'s size would, seen like the board card: the depth is
+ * scaled with the width (scale3d's z), and the perspective is centred on the veil
+ * itself (translate first). A plain scale() would leave the depth of the full-size
+ * page: its near edge would swing ~650px towards the eye and blow up past the
+ * viewport (taller than the screen while edge-on).
+ */
 function onto(page: Rect, box: Rect, deg: number) {
   const dx = box.left + box.width / 2 - (page.left + page.width / 2);
   const dy = box.top + box.height / 2 - (page.top + page.height / 2);
-  return `perspective(1400px) translate(${dx}px, ${dy}px) scale(${box.width / page.width}, ${
+  const sx = box.width / page.width;
+  return `translate(${dx}px, ${dy}px) perspective(1400px) scale3d(${sx}, ${
     box.height / page.height
-  }) rotateY(${deg}deg)`;
+  }, ${sx}) rotateY(${deg}deg)`;
 }
-const FLAT = "perspective(1400px) translate(0px, 0px) scale(1, 1) rotateY(0deg)";
+const FLAT = "translate(0px, 0px) perspective(1400px) scale3d(1, 1, 1) rotateY(0deg)";
+
+/** Put `second` (delayed by about `first`'s duration) on `first`'s clock, so it starts on time. */
+function chain(first: Animation, second: Animation) {
+  void first.ready.then(
+    () => {
+      if (first.startTime !== null && second.playState !== "idle") second.startTime = first.startTime;
+    },
+    () => {},
+  );
+}
 
 /** Fade a veil out and remove it (also the safety net). */
 export function dropVeil(veil: HTMLElement | null = document.getElementById(VEIL_ID), ms = 220) {
@@ -195,28 +221,27 @@ export async function flipOut(
     frame.style.opacity = "";
   };
   signal?.addEventListener("abort", undo, { once: true });
-  await card
-    .animate(
-      [
-        { transform: "perspective(1400px) rotateY(0deg)" },
-        { transform: "perspective(1400px) rotateY(90deg)" },
-      ],
-      {
-        duration: HALF,
-        easing: EASE_IN,
-        fill: "forwards",
-      },
-    )
-    .finished.catch(() => {});
-  if (signal?.aborted) return;
+  // the veil is laid in now, edge-on (invisible) until its half starts
   const page = pageRect();
   const veil = makeVeil(page, head, "out");
-  card.remove();
+  const fold = card.animate(
+    [{ transform: "perspective(1400px) rotateY(0deg)" }, { transform: "perspective(1400px) rotateY(90deg)" }],
+    {
+      duration: HALF,
+      easing: EASE_IN,
+      fill: "forwards",
+    },
+  );
   const turn = veil.animate([{ transform: onto(page, board, -90) }, { transform: FLAT }], {
     duration: HALF,
+    delay: HALF - SEAM,
     easing: SETTLE,
-    fill: "forwards",
+    fill: "both",
   });
+  chain(fold, turn);
+  await fold.finished.catch(() => {});
+  if (signal?.aborted) return;
+  card.remove();
   const timer = window.setTimeout(() => {
     if (signal?.aborted) return;
     signal?.removeEventListener("abort", undo);
@@ -281,30 +306,28 @@ export async function landVeil(frame: HTMLElement): Promise<boolean> {
   veil.dataset.claimed = "1";
   const page = veil.getBoundingClientRect();
   const board = frame.getBoundingClientRect();
+  // the card is laid in now, edge-on (invisible) until its half starts
+  const card = makeCard(frame);
   frame.style.opacity = "0";
   fadeDesk(HALF);
-  await veil
-    .animate([{ transform: FLAT }, { transform: onto(page, board, -90) }], {
+  const fold = veil.animate([{ transform: FLAT }, { transform: onto(page, board, -90) }], {
+    duration: HALF,
+    easing: EASE_IN,
+    fill: "forwards",
+  });
+  const rise = card.animate(
+    [{ transform: "perspective(1400px) rotateY(90deg)" }, { transform: "perspective(1400px) rotateY(0deg)" }],
+    {
       duration: HALF,
-      easing: EASE_IN,
-      fill: "forwards",
-    })
-    .finished.catch(() => {});
+      delay: HALF - SEAM,
+      easing: SETTLE,
+      fill: "both",
+    },
+  );
+  chain(fold, rise);
+  await fold.finished.catch(() => {});
   veil.remove();
-  const card = makeCard(frame);
-  await card
-    .animate(
-      [
-        { transform: "perspective(1400px) rotateY(90deg)" },
-        { transform: "perspective(1400px) rotateY(0deg)" },
-      ],
-      {
-        duration: HALF,
-        easing: SETTLE,
-        fill: "forwards",
-      },
-    )
-    .finished.catch(() => {});
+  await rise.finished.catch(() => {});
   frame.style.opacity = "";
   card.remove();
   window.dispatchEvent(new Event("veil:gone"));

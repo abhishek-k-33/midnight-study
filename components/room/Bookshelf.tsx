@@ -16,6 +16,7 @@ import {
   bookDialogId,
   bookFromState,
   flightFrom,
+  liftPerspective,
   shelfKey,
   SHOW_SCENE_EVENT,
   type ShelfBook,
@@ -114,6 +115,8 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       book: d.querySelector<HTMLElement>(".tome__book"),
       stage: d.querySelector<HTMLElement>(".tome__stage"),
       closed: d.querySelector<HTMLElement>(".tome__closed"),
+      /** the closed book's flat faces: anything fading in it fades here (see SHOWN) */
+      covers: d.querySelectorAll<HTMLElement>(".tome__front, .tome__inside"),
       lid: d.querySelector<HTMLElement>(".tome__lid"),
       face: d.querySelector<HTMLElement>(".tome__spineface"),
       shade: d.querySelector<HTMLElement>(".tome__shade"),
@@ -121,6 +124,14 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
     });
     const visible = (r: DOMRect) =>
       r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+    /** Shows the closed book (hidden in CSS) for a flight. Visibility, never opacity:
+     *  an opacity animation on its preserve-3d box, even 1 → 1, makes the browser
+     *  flatten it, so the spine face vanishes and the lid turns as a squashed card. */
+    const SHOWN: Keyframe[] = [{ visibility: "visible" }, { visibility: "visible" }];
+    /** a perspective that keeps the turning lid on screen (lib/room/shelf.ts liftPerspective) */
+    const fitStage = (stage: HTMLElement, st: DOMRect) => {
+      stage.style.perspective = `${liftPerspective(st.width / 2, st.height, window.innerHeight - 16)}px`;
+    };
     const T = (x: number, y: number, s: number, r: number) =>
       `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)}) rotateY(${r}deg)`;
 
@@ -131,6 +142,7 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       const s = spine.getBoundingClientRect();
       if (!visible(s)) return false;
       const st = p.stage.getBoundingClientRect();
+      fitStage(p.stage, st);
       const f = flightFrom(s, {
         left: st.left + st.width / 2,
         top: st.top,
@@ -145,14 +157,17 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       const at = (ms: number) => ms / (FLY + FLIP);
       // the lid lands on the left page, then fades into it (its inside face
       // looks like that page, so nothing pops in)
-      run(
-        p.closed,
-        [
-          { opacity: 1 },
-          { opacity: 1, offset: at(FLY + FLIP * 0.86), easing: "cubic-bezier(0, 0, 0.3, 1)" },
-          { opacity: 0 },
-        ],
-        { duration: FLY + FLIP },
+      run(p.closed, SHOWN, { duration: FLY + FLIP });
+      p.covers.forEach((el) =>
+        run(
+          el,
+          [
+            { opacity: 1 },
+            { opacity: 1, offset: at(FLY + FLIP * 0.86), easing: "cubic-bezier(0, 0, 0.3, 1)" },
+            { opacity: 0 },
+          ],
+          { duration: FLY + FLIP },
+        ),
       );
       run(p.closed, [{ transform: T(f.x, f.y, f.scale, 90) }, { transform: T(0, 0, 1, 0) }], {
         duration: FLY,
@@ -219,6 +234,7 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       const s = spine.getBoundingClientRect();
       if (!visible(s)) return null;
       const st = p.stage.getBoundingClientRect();
+      fitStage(p.stage, st);
       const f = flightFrom(s, {
         left: st.left + st.width / 2,
         top: st.top,
@@ -230,7 +246,7 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       const FLY = 300;
       const all = { fill: "forwards" as const };
       run(p.close, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, ...all });
-      run(p.closed, [{ opacity: 1 }, { opacity: 1 }], { duration: SHUT + FLY, ...all });
+      run(p.closed, SHOWN, { duration: SHUT + FLY, ...all });
       run(p.lid, [{ transform: "rotateY(-180deg)" }, { transform: "rotateY(0deg)" }], {
         duration: SHUT,
         easing: PAGE,
