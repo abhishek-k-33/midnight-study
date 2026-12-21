@@ -1,5 +1,4 @@
 import { Fragment, type CSSProperties } from "react";
-import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { PrincipleCard } from "@/components/content/PrincipleCard";
 import { howNotes, howPrinciples, howSteps, type HowNote } from "@/content/how-i-work";
 import { CAMERA_QUERY } from "@/lib/motion/modes";
@@ -79,7 +78,6 @@ export function HowIWorkScene() {
       <h3 className="hiw__step-title font-display text-cream-100">{s.title}</h3>
       <p className="hiw__step-text text-body text-mist-300">{s.text}</p>
       {NOTE_STEPS.has(k) && <NotesForReaders step={k} />}
-      {k === howSteps.length - 1 && <PlaceholderTag className="mt-4">Placeholder copy</PlaceholderTag>}
     </Fragment>
   ));
 
@@ -137,7 +135,6 @@ export function HowIWorkScene() {
           <h3 id="hiw-principles" className="hiw-cards__title font-display text-cream-100">
             Four rules I keep on the desk
           </h3>
-          <PlaceholderTag>Placeholder copy</PlaceholderTag>
         </div>
         <ul className="hiw-cards__list" aria-labelledby="hiw-principles">
           {howPrinciples.map((p, i) => (

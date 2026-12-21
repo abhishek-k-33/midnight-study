@@ -32,7 +32,7 @@ export const projectFrontmatterSchema = z.strictObject({
   square,
   /** "Game 3" in the chess book. Unique across projects. */
   gameNo: z.int().positive(),
-  /** 1-0 shipped, ½-½ paused, 0-1 archived (with lessons). */
+  /** 1-0 shipped, ½-½ in progress, 0-1 archived (with lessons). */
   result: z.enum(RESULTS),
   /** Year the game was played (built / shipped). */
   year: z.int().min(2000).max(2100),
@@ -171,6 +171,6 @@ export function formatResult(result: Result): string {
 
 export const RESULT_WORDS: Record<Result, string> = {
   "1-0": "shipped",
-  "½-½": "paused",
+  "½-½": "in progress",
   "0-1": "archived",
 };

@@ -17,6 +17,8 @@ import type { Square } from "@/lib/chess/types";
  *     <Outcome request="…" result="…" />
  *   </FinalPosition>
  *   <Differently> - list </Differently>
+ *   <Figure src="/work/<slug>/shot.png" alt="…" width="1200" height="800" caption="…" />
+ *     (one screenshot, on its own line: inside a <Move> or at the top level)
  *
  * `lintCaseStudy` checks a body before it is rendered, so a mistake fails the
  * build with the file name and a plain-words reason (validation stays strict).
@@ -65,6 +67,27 @@ export const outcomeProps = z.strictObject({
 });
 export type OutcomeProps = z.infer<typeof outcomeProps>;
 
+/** Pixel size of a screenshot, as a quoted whole number ("1200"). */
+const pixels = z.string().regex(/^[1-9]\d{0,3}$/, 'must be a size in pixels like "1200" (1 to 9999)');
+
+export const figureProps = z.strictObject({
+  /** A file in public/, under /work/<slug>/ (e.g. "/work/visual-ci/what-changed.png"). */
+  src: z
+    .string()
+    .regex(
+      /^\/work\/[a-z0-9-]+\/[\w.-]+\.(png|jpe?g|webp|avif)$/,
+      'must be a picture under /work/<slug>/, like "/work/visual-ci/shot.png" (png, jpg, webp or avif)',
+    )
+    .refine((v) => !v.includes(".."), 'must not contain ".."'),
+  /** What the screenshot shows, for people who cannot see it. Required. */
+  alt: text(250),
+  /** The file's real size, so the page saves the space and does not jump. */
+  width: pixels,
+  height: pixels,
+  caption: text(180).optional(),
+});
+export type FigureProps = z.infer<typeof figureProps>;
+
 const noProps = z.strictObject({});
 
 /** Every component a case study may use, with its props schema. */
@@ -75,6 +98,7 @@ export const BOOK_TAGS = {
   FinalPosition: noProps,
   Outcome: outcomeProps,
   Differently: noProps,
+  Figure: figureProps,
 } as const;
 type Tag = keyof typeof BOOK_TAGS;
 
@@ -89,15 +113,20 @@ interface MdNode {
 
 const JSX = new Set(["mdxJsxFlowElement", "mdxJsxTextElement"]);
 
-/** Where each component may sit: its required parent ("root" = top level of the body). */
-const PARENT: Record<Tag, Tag | "root"> = {
-  Move: "root",
-  Note: "Move",
-  Lesson: "Move",
-  FinalPosition: "root",
-  Outcome: "FinalPosition",
-  Differently: "root",
+/** Where each component may sit: its allowed parents ("root" = top level of the body). */
+const PARENT: Record<Tag, readonly [Tag | "root", ...(Tag | "root")[]]> = {
+  Move: ["root"],
+  Note: ["Move"],
+  Lesson: ["Move"],
+  FinalPosition: ["root"],
+  Outcome: ["FinalPosition"],
+  Differently: ["root"],
+  Figure: ["Move", "root"],
 };
+/** Components that take no content (props only, self-closing). */
+const EMPTY: readonly Tag[] = ["Figure"];
+/** Components that must stand on their own line (a block, never inside a sentence). */
+const BLOCK: readonly Tag[] = ["Figure"];
 /** Components that may appear at most once. */
 const ONCE: readonly Tag[] = ["FinalPosition", "Differently"];
 
@@ -149,12 +178,23 @@ export function lintCaseStudy(body: string, firstLine = 1): string[] {
       const tag = name as Tag;
       seen.set(tag, (seen.get(tag) ?? 0) + 1);
       if (ONCE.includes(tag) && seen.get(tag) === 2) problems.push(`${at} may only be used once`);
-      if (PARENT[tag] !== parent) {
+      const allowed = PARENT[tag];
+      if (!allowed.includes(parent)) {
+        const where = allowed.map((a) => (a === "root" ? "at the top level" : `inside a <${a}>`));
+        const not = parent === "root" ? "" : `, not inside <${parent}>`;
         problems.push(
-          PARENT[tag] === "root"
+          allowed.length === 1 && allowed[0] === "root"
             ? `${at} must be at the top level, not inside <${parent}>`
-            : `${at} must be inside a <${PARENT[tag]}>${parent === "root" ? "" : `, not <${parent}>`}`,
+            : allowed.length === 1
+              ? `${at} must be inside a <${allowed[0]}>${parent === "root" ? "" : `, not <${parent}>`}`
+              : `${at} must be ${where.join(" or ")}${not}`,
         );
+      }
+      if (BLOCK.includes(tag) && child.type !== "mdxJsxFlowElement") {
+        problems.push(`${at} must be on its own line, with a blank line before and after it`);
+      }
+      if (EMPTY.includes(tag) && (child.children?.length ?? 0) > 0) {
+        problems.push(`${at} takes no content: close it with "/>"`);
       }
 
       const props: Record<string, string> = {};

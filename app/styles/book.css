@@ -454,6 +454,41 @@
     font-style: italic;
   }
 
+  /* ---------- screenshot figure (§5.9.8: one diagram treatment for all images) ---------- */
+  .figure {
+    clear: both;
+    max-width: 64ch;
+    margin-block: 28px;
+    font-family: var(--font-book);
+  }
+  .figure__frame {
+    padding: 6px;
+    border: 2px solid var(--color-ink-900);
+    background: var(--color-cream-50);
+    box-shadow: 0 3px 0 rgb(30 24 19 / 0.25);
+  }
+  .figure__img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    outline: 1px solid var(--color-ink-900);
+    /* print treatment: the screenshot reads as ink on paper, not a glowing screen */
+    filter: sepia(0.18) saturate(0.85) contrast(1.02);
+  }
+  @media (min-width: 40rem) {
+    .figure__frame {
+      padding: 8px;
+    }
+  }
+  .figure__caption {
+    margin-top: 10px;
+    font-size: 15px;
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--color-ink-500);
+  }
+
   /* ---------- final position (§5.9.12) ---------- */
   .final {
     clear: both;

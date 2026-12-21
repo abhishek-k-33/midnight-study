@@ -53,8 +53,8 @@ export function nextGame(projects: Project[], slug: string): Project | undefined
  * the result and the links: a shipped project with an npm package is "Released",
  * one with a live site is "Live", any other shipped one is "Finished".
  */
-export function plainStatus(p: Project): "Released" | "Live" | "Finished" | "Paused" | "Archived" {
-  if (p.meta.result === "½-½") return "Paused";
+export function plainStatus(p: Project): "Released" | "Live" | "Finished" | "In progress" | "Archived" {
+  if (p.meta.result === "½-½") return "In progress";
   if (p.meta.result === "0-1") return "Archived";
   if (p.meta.links.npm) return "Released";
   if (p.meta.links.live) return "Live";

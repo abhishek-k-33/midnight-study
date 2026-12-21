@@ -138,6 +138,74 @@ describe("lintCaseStudy", () => {
     expect(lintCaseStudy(GOOD.replace('from="d1"', 'to="d4"')).join()).toMatch(/to="d4": needs from=/);
   });
 
+  describe("<Figure>", () => {
+    const FIG =
+      '<Figure src="/work/visual-ci/what-changed.png" alt="The what-changed panel" width="1200" height="800" caption="The panel." />';
+    const inMove = (fig: string) =>
+      GOOD.replace("Text <Note>note</Note>", `Text <Note>note</Note>\n\n${fig}`);
+
+    it("is allowed inside a <Move> and at the top level", () => {
+      expect(lintCaseStudy(inMove(FIG))).toEqual([]);
+      expect(lintCaseStudy(GOOD + "\n" + FIG + "\n")).toEqual([]);
+      // caption is optional
+      expect(lintCaseStudy(inMove(FIG.replace(' caption="The panel."', "")))).toEqual([]);
+    });
+
+    it("requires alt text", () => {
+      expect(lintCaseStudy(inMove(FIG.replace(' alt="The what-changed panel"', ""))).join()).toMatch(
+        /<Figure> alt: /,
+      );
+      expect(lintCaseStudy(inMove(FIG.replace('alt="The what-changed panel"', 'alt="  "'))).join()).toMatch(
+        /<Figure> alt: /,
+      );
+    });
+
+    it("needs width and height as whole pixel numbers", () => {
+      const noSize = lintCaseStudy(inMove(FIG.replace(' width="1200" height="800"', ""))).join("\n");
+      expect(noSize).toMatch(/<Figure> width: /);
+      expect(noSize).toMatch(/<Figure> height: /);
+      expect(lintCaseStudy(inMove(FIG.replace('width="1200"', 'width="12.5"'))).join()).toMatch(
+        /width: must be a size in pixels/,
+      );
+      expect(lintCaseStudy(inMove(FIG.replace('height="800"', 'height="0"'))).join()).toMatch(
+        /height: must be a size in pixels/,
+      );
+      expect(lintCaseStudy(inMove(FIG.replace('width="1200"', "width={1200}"))).join()).toMatch(
+        /width: use a quoted string/,
+      );
+    });
+
+    it("only takes a picture under /work/<slug>/", () => {
+      for (const src of [
+        "https://example.com/a.png",
+        "/elsewhere/a.png",
+        "/work/visual-ci/a.gif",
+        "/work/../secret.png",
+        "/work/visual-ci/../../a.png",
+      ]) {
+        expect(
+          lintCaseStudy(inMove(FIG.replace("/work/visual-ci/what-changed.png", src))).join(),
+          src,
+        ).toMatch(/<Figure> src: /);
+      }
+      expect(lintCaseStudy(inMove(FIG.replace(".png", ".webp")))).toEqual([]);
+    });
+
+    it("rejects unknown props, content, inline use and the wrong parent", () => {
+      expect(lintCaseStudy(inMove(FIG.replace("/>", 'title="x" />'))).join()).toMatch(/<Figure> .*title/);
+      expect(lintCaseStudy(inMove(FIG.replace("/>", ">words</Figure>"))).join()).toMatch(
+        /<Figure> takes no content/,
+      );
+      expect(lintCaseStudy(GOOD.replace("Text <Note>", `Text ${FIG} <Note>`)).join()).toMatch(
+        /<Figure> must be on its own line/,
+      );
+      const inFinal = GOOD.replace("<FinalPosition>\n", `<FinalPosition>\n\n${FIG}\n\n`);
+      expect(lintCaseStudy(inFinal).join()).toMatch(
+        /<Figure> must be inside a <Move> or at the top level, not inside <FinalPosition>/,
+      );
+    });
+  });
+
   it("every project records the file line its body starts on", () => {
     const projects = loadContent(CONTENT, { skills, site }).projects;
     expect(projects.every((p) => p.line > 1)).toBe(true);

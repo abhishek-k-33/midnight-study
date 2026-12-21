@@ -3,11 +3,10 @@
  * Queen (Visual CI, a visual regression testing tool), shown on the desk monitor.
  *
  * /quick shows the `plain*` fields instead (everyday words, no chess phases); the
- * plain lines are drafts for Abhishek to confirm too.
+ * plain lines are confirmed too.
  *
- * PLACEHOLDER COPY: real project, drafted wording for Abhishek to check. The kept
- * notes and their results are facts from his résumé; the crossed-out notes and the
- * principles are drafted examples. Keep this in step with the Queen's case study
+ * Confirmed by Abhishek (2026-12-21). The kept notes and their results are facts
+ * from his résumé. Keep this in step with the Queen's case study
  * (content/projects/visual-ci.mdx).
  *
  * Rules (checked in lib/room/steps.test.ts):

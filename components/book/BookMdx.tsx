@@ -1,8 +1,17 @@
+import Image from "next/image";
 import { compileMDX } from "next-mdx-remote/rsc";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { BoardDiagram } from "@/components/chess/BoardDiagram";
 import { Board, parsePosition, type Square } from "@/lib/chess";
-import { MARKS, mdxError, moveProps, outcomeProps, type Mark, type MoveProps } from "@/lib/content/casestudy";
+import {
+  figureProps,
+  MARKS,
+  mdxError,
+  moveProps,
+  outcomeProps,
+  type Mark,
+  type MoveProps,
+} from "@/lib/content/casestudy";
 import type { GameIds } from "@/lib/content/game-ids";
 import { Typeset, typesetTotal } from "./Typeset";
 
@@ -138,6 +147,31 @@ function Differently({ children, ids }: { children?: ReactNode; ids: GameIds }) 
 }
 
 /**
+ * One screenshot (§5.9.8 diagram treatment): a thin ink frame on a cream mat,
+ * a small italic caption below. Explicit width/height reserve the space (no
+ * jump); it fills the text column and loads lazily (below the fold).
+ */
+function Figure(raw: Record<string, string>) {
+  const p = figureProps.parse(raw);
+  return (
+    <figure className="figure">
+      <div className="figure__frame">
+        <Image
+          className="figure__img"
+          src={p.src}
+          alt={p.alt}
+          width={Number(p.width)}
+          height={Number(p.height)}
+          sizes="(min-width: 48rem) 680px, calc(100vw - 48px)"
+          loading="lazy"
+        />
+      </div>
+      {p.caption && <figcaption className="figure__caption">{p.caption}</figcaption>}
+    </figure>
+  );
+}
+
+/**
  * The book components for one game. The components with ids get the page's
  * slug-scoped ids (see gameIds) bound in, so two games kept mounted by Activity
  * never share an id.
@@ -150,6 +184,7 @@ function bookComponents(ids: GameIds): MDXComponents {
     FinalPosition: (p: { children?: ReactNode }) => <FinalPosition {...p} ids={ids} />,
     Outcome,
     Differently: (p: { children?: ReactNode }) => <Differently {...p} ids={ids} />,
+    Figure,
     a: (props: ComponentProps<"a">) => <a className="book-link" {...props} />,
   } as unknown as MDXComponents;
 }
