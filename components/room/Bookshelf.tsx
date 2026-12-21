@@ -555,6 +555,7 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
           close("hide");
           current = null;
           spineOf(old)?.removeAttribute("data-out");
+          spineOf(old)?.removeAttribute("data-landing");
         }
         open(id, "history");
       } else if (!id && current) close("history");
@@ -609,7 +610,10 @@ export function Bookshelf({ books, children }: { books: ShelfBook[]; children?: 
       window.removeEventListener("resize", onResize);
       window.cancelAnimationFrame(cueFrame);
       window.clearTimeout(keepTimer);
-      shelf?.querySelectorAll("[data-out]").forEach((s) => s.removeAttribute("data-out"));
+      shelf?.querySelectorAll("[data-out], [data-landing]").forEach((s) => {
+        s.removeAttribute("data-out");
+        s.removeAttribute("data-landing");
+      });
     };
   }, [idsKey]);
 
