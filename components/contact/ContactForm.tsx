@@ -203,7 +203,7 @@ export function ContactForm({
           )}
         </label>
         {f === "message" ? (
-          <textarea {...common} rows={6} minLength={LIMITS.message[0]} maxLength={LIMITS.message[1]} data-lenis-prevent="" />
+          <textarea {...common} rows={6} minLength={LIMITS.message[0]} maxLength={LIMITS.message[1]} />
         ) : f === "email" ? (
           <input {...common} type="email" autoComplete="email" inputMode="email" spellCheck={false} maxLength={LIMITS.email} />
         ) : (

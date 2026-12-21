@@ -62,6 +62,11 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
           autoRaf: true,
           // dialogs and anything marked scroll on their own
           prevent: (node) => node instanceof Element && !!node.closest("dialog, [data-lenis-prevent]"),
+          // a box on the page that scrolls (the contact message) gets the wheel
+          // only while it can still move that way; otherwise Lenis takes it. (A
+          // blanket data-lenis-prevent let the wheel through to the page itself
+          // mid-glide: the page jumped, then Lenis pulled it back, a jitter.)
+          allowNestedScroll: true,
         });
         setLenis(instance);
       })

@@ -190,7 +190,7 @@ Two side effects:
 - **Targets and focus ring:** fields are 48px and the message box at least 160px (128px in camera mode when the window is under 760px tall). Every control is at least 44px. Focus ring per §10.1 on cream (the ink ring shows).
 - **Reduced motion:** the flip becomes a 150ms crossfade, the dots are static ("Sending…" plain), Mero's pose swap is instant (as for petting).
 - **Forced colors:** fields keep 2px system borders.
-- **Textarea:** add `data-lenis-prevent` so wheel scrolling inside it is not taken by Lenis.
+- **Textarea:** no `data-lenis-prevent` (it let the wheel through to the page mid-glide, a jitter); Lenis runs with `allowNestedScroll: true`, so the textarea gets the wheel only while it can still scroll that way.
 
 ## Layouts
 
