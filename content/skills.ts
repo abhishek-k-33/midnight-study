@@ -2,9 +2,9 @@ import type { SkillInput } from "@/lib/content/schemas";
 
 /**
  * Skills as "languages I speak" (CEFR A1–C2 + Native), in the four groups of
- * Abhishek's résumé. The list is real (from the résumé); the LEVELS are
- * suggestions based on the projects on the board, so every skill keeps
- * `placeholder: true` ("to confirm") until Abhishek sets the honest level.
+ * Abhishek's résumé. The list is real (from the résumé) and the levels were
+ * confirmed by Abhishek (2026-12-21). A new skill can carry `placeholder: true`
+ * ("to confirm") until its level is set.
  * A skill's "proof" (projects that use it) is computed from project `stack`s,
  * by name or alias.
  *
@@ -14,54 +14,50 @@ import type { SkillInput } from "@/lib/content/schemas";
  */
 export const skills = [
   // Languages
-  { name: "JavaScript", level: "Native", group: "Languages", placeholder: true },
-  { name: "TypeScript", level: "C1", group: "Languages", placeholder: true },
-  { name: "Python", level: "B2", group: "Languages", placeholder: true },
-  { name: "SQL", level: "B1", group: "Languages", aliases: ["SQLite", "PostgreSQL"], placeholder: true },
+  { name: "JavaScript", level: "Native", group: "Languages" },
+  { name: "TypeScript", level: "C1", group: "Languages" },
+  { name: "Python", level: "B2", group: "Languages" },
+  { name: "SQL", level: "B1", group: "Languages", aliases: ["SQLite", "PostgreSQL"] },
 
   // Frontend & design
-  { name: "React", level: "C1", group: "Frontend & design", aliases: ["React 19"], placeholder: true },
-  { name: "Next.js", level: "B2", group: "Frontend & design", placeholder: true },
+  { name: "React", level: "C1", group: "Frontend & design", aliases: ["React 19"] },
+  { name: "Next.js", level: "B2", group: "Frontend & design" },
   {
     name: "CSS",
     level: "C1",
     group: "Frontend & design",
     aliases: ["Tailwind CSS", "Tailwind"],
-    placeholder: true,
   },
   {
     name: "Design systems",
     level: "B2",
     group: "Frontend & design",
     aliases: ["Design tokens"],
-    placeholder: true,
   },
-  { name: "Accessibility", level: "B2", group: "Frontend & design", aliases: ["WCAG AA"], placeholder: true },
-  { name: "i18n", level: "B1", group: "Frontend & design", aliases: ["next-intl"], placeholder: true },
+  { name: "Accessibility", level: "B2", group: "Frontend & design", aliases: ["WCAG AA"] },
+  { name: "i18n", level: "B1", group: "Frontend & design", aliases: ["next-intl"] },
 
   // AI & vision
-  { name: "PyTorch", level: "B1", group: "AI & vision", placeholder: true },
-  { name: "OpenCV", level: "B1", group: "AI & vision", placeholder: true },
-  { name: "scikit-learn", level: "A2", group: "AI & vision", placeholder: true },
-  { name: "Streamlit", level: "B1", group: "AI & vision", placeholder: true },
+  { name: "PyTorch", level: "B1", group: "AI & vision" },
+  { name: "OpenCV", level: "B1", group: "AI & vision" },
+  { name: "scikit-learn", level: "A2", group: "AI & vision" },
+  { name: "Streamlit", level: "B1", group: "AI & vision" },
 
   // Backend & tools
-  { name: "Node.js", level: "B2", group: "Backend & tools", aliases: ["Express"], placeholder: true },
+  { name: "Node.js", level: "B2", group: "Backend & tools", aliases: ["Express"] },
   {
     name: "PostgreSQL",
     level: "B1",
     group: "Backend & tools",
     aliases: ["Postgres", "Supabase"],
-    placeholder: true,
   },
-  { name: "Playwright", level: "C1", group: "Backend & tools", placeholder: true },
+  { name: "Playwright", level: "C1", group: "Backend & tools" },
   {
     name: "Automated testing",
     level: "B2",
     group: "Backend & tools",
     aliases: ["Vitest", "pytest", "Playwright"],
-    placeholder: true,
   },
-  { name: "GitHub Actions", level: "B2", group: "Backend & tools", placeholder: true },
-  { name: "Docker", level: "B1", group: "Backend & tools", placeholder: true },
+  { name: "GitHub Actions", level: "B2", group: "Backend & tools" },
+  { name: "Docker", level: "B1", group: "Backend & tools" },
 ] satisfies SkillInput[];
