@@ -39,9 +39,9 @@ const SEAM = 20;
 export const HANDOVER_MS = 160;
 
 export interface BookHead {
+  /** project number: the running header's page number */
   gameNo: number;
   title: string;
-  opening: string;
 }
 
 type Rect = { left: number; top: number; width: number; height: number };
@@ -52,11 +52,10 @@ const esc = (s: string) =>
 /** The book's first screen: the same classes as the real page (app/work/[slug]/page.tsx). */
 function backFace(head: BookHead) {
   return `<div class="book veil__page">
-  <div class="book__runhead"><span><span class="book__runlong">The Midnight Study · </span>Annotated games</span><span>p. ${10 + head.gameNo * 12}</span></div>
+  <div class="book__runhead"><span><span class="book__runlong">The Midnight Study · </span>Case studies</span><span>p. ${10 + head.gameNo * 12}</span></div>
   <div class="book__titleblock">
-    <p class="book__game">Game ${head.gameNo}</p>
+    <p class="book__game">Case study</p>
     <p class="book__title veil__title">${esc(head.title)}</p>
-    <p class="book__opening">${esc(head.opening)}</p>
   </div>
 </div>`;
 }

@@ -3,8 +3,10 @@ import { getChessRapid } from "@/lib/live/chess";
 import { formatAge } from "@/lib/live/snapshot";
 
 /**
- * Chess.com scoresheet (DESIGN.md §5.8, §5.17): cream ruled paper beside the
- * board with my **Rapid** rating and how many rapid games I have played.
+ * Chess.com card, "My chess" (DESIGN.md §5.8, §5.17): cream ruled paper beside the
+ * board with my **Rapid** rating and how many rapid games I have played. It is
+ * about my real chess hobby, so chess words are facts here (the rest of the site
+ * uses plain words). Heading kept short: the chip below already says "Live".
  *
  * States (§5.17), all the same size so nothing shifts:
  *  loading  skeleton bars (only if the cached value is not in the static shell)
@@ -36,7 +38,7 @@ function Sheet({ live }: { live: Awaited<ReturnType<typeof getChessRapid>> | nul
       {/* Separators are CSS ::before dots; one that starts a line is clipped (chess.css). */}
       <p className="scoresheet__head">
         <span className="scoresheet__head-in">
-          <span id="scoresheet-title">Scoresheet</span>
+          <span id="scoresheet-title">My chess</span>
           <span>Chess.com</span>
         </span>
       </p>

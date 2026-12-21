@@ -6,7 +6,7 @@ import { skills } from "@/content/skills";
 import { legalMoves, parsePosition, pickTarget, ring, stepSquare, Board } from "@/lib/chess";
 import { lintCaseStudy, mdxError } from "./casestudy";
 import { loadContent } from "./collect";
-import { boardLabel, nextGame } from "./derive";
+import { boardLabel, nextGame, resultText } from "./derive";
 
 const CONTENT = path.join(process.cwd(), "content");
 
@@ -236,9 +236,15 @@ describe("real case studies", () => {
     expect(err?.message).toMatch(/^projects\/broken\.mdx: MDX could not be compiled: /);
   });
 
-  it("board labels read as one sentence", () => {
+  it("board labels read as one plain sentence (no piece names, squares or scores)", () => {
     const queen = projects.find((p) => p.meta.piece === "queen")!;
-    expect(boardLabel(queen)).toBe("Queen on d1: Visual CI, flagship full-stack project, 1–0 shipped");
+    expect(boardLabel(queen)).toBe("Visual CI: flagship project, shipped. Read the case study");
+    for (const p of projects) {
+      expect(boardLabel(p)).not.toMatch(/\b(king|queen|rook|bishop|knight|pawn|[a-h][1-8])\b|[–½]/i);
+      expect(["Shipped", "In progress", "Archived"]).toContain(resultText(p));
+    }
+    const soon = projects.find((p) => !p.meta.caseStudy)!;
+    expect(boardLabel(soon)).toMatch(/\. Case study coming soon$/);
   });
 
   it('next game wraps around in game order, skipping "Coming soon" projects', () => {

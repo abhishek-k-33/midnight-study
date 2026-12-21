@@ -71,3 +71,21 @@ describe("gameIds", () => {
     expect(pages.flat().some((id) => /-ah-/.test(id))).toBe(true);
   });
 });
+
+describe("case-study body wording", () => {
+  it("uses plain words: Step n, What I learned, Results; no marks, piece names or squares read out", async () => {
+    const projects = loadContent(path.join(process.cwd(), "content"), { skills, site }).projects.filter(
+      (p) => p.meta.caseStudy,
+    );
+    for (const p of projects) {
+      const content = await BookMdx({ source: p.body, file: p.file, ids: gameIds(p.meta.slug) });
+      const html = renderToStaticMarkup(createElement(Fragment, null, content));
+      expect(html).toMatch(/>Step 1</);
+      expect(html).toContain("Results");
+      expect(html).not.toMatch(/Final position|Lesson<|play differently|move__mark|role="img"/);
+      // the board pictures are decoration: nothing in them is read out
+      expect(html).not.toMatch(/aria-label="[^"]*\b(Queen|Rook|Knight|Bishop|Pawn|King)\b/);
+      if (p.body.includes("<Lesson>")) expect(html).toContain("What I learned");
+    }
+  });
+});

@@ -4,7 +4,7 @@ interface Props {
   as?: keyof Pick<JSX.IntrinsicElements, "h1" | "h2" | "h3">;
   /** Statement (line 1). */
   a: string;
-  /** Muted follow-up (line 2). Omit for a single-tone title like "Your move." */
+  /** Muted follow-up (line 2). Omit for a single-tone title like "Let’s talk." */
   b?: string;
   tone?: "night" | "paper";
   /** Indent line 2 by 1em on desktop (§3.3). */

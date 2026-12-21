@@ -528,7 +528,7 @@ function Card({
               Proof<span className="fcard__proof-of"> · {card.name}</span>
             </p>
             {card.proof.length === 0 ? (
-              <p className="fcard__none">No project on the board uses it yet.</p>
+              <p className="fcard__none">No project uses it yet.</p>
             ) : (
               <ul className="fcard__proof">
                 {card.proof.map((p) => (

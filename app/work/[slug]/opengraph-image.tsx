@@ -1,14 +1,14 @@
 import { getContent, resultText } from "@/lib/content";
-import { gameImage } from "@/lib/og/images";
+import { gameImage, ogSummary } from "@/lib/og/images";
 
 /**
- * Share image per case study: its page of the chess book (title, opening,
- * piece and result) under the lamp. One PNG per game, prerendered at build time
- * from the same list as the page's generateStaticParams (the metadata route
+ * Share image per case study: its page of the book (title, one plain sentence,
+ * the kind of project and its status) under the lamp. One PNG per case study,
+ * prerendered at build time from the same list as the page's generateStaticParams (the metadata route
  * re-exports this file's named exports, generateStaticParams included).
  */
 export const alt =
-  "A case study from Abhishek Kushwah's portfolio, shown as a page of an annotated chess book";
+  "A case study from Abhishek Kushwah's portfolio, shown as a page of a book under a desk lamp";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,9 +25,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return gameImage({
     title: p.meta.title,
     gameNo: p.meta.gameNo,
-    opening: p.meta.opening,
+    summary: ogSummary(p.meta.summary),
     piece: p.meta.piece,
-    result: resultText(p),
+    status: resultText(p),
     year: p.meta.year,
   });
 }

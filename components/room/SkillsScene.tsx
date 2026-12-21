@@ -14,7 +14,7 @@ const proofProject = (p: Project): ProofProject => ({
   title: p.meta.title,
   piece: p.meta.piece,
   caseStudy: p.meta.caseStudy,
-  meta: `${PIECE_INFO[p.meta.piece].name} · ${p.meta.caseStudy ? resultText(p) : "case study soon"}`,
+  meta: `${PIECE_INFO[p.meta.piece].short} · ${p.meta.caseStudy ? resultText(p) : "Case study soon"}`,
 });
 
 /**

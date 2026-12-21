@@ -1,17 +1,16 @@
-import { PIECE_INFO, squareColour, toCoord, type Board, type Square } from "@/lib/chess";
+import { squareColour, toCoord, type Board, type Square } from "@/lib/chess";
 import { PieceIcon } from "./PieceIcon";
 
 interface Props {
   board: Board;
-  /** Squares to mark with a legal-move dot. */
+  /** Squares to mark with a dot (a picture only). */
   moves?: Square[];
   /** Which piece the dots or the arrow belong to (outlined square). */
   from?: Square;
   /** Draw a move arrow from → to, with a ring on the target (case-study diagrams). */
   to?: Square;
-  /** Project titles by piece id, for the accessible description (optional in case-study diagrams). */
-  titles?: Record<string, string>;
-  number: number;
+  /** "Diagram 404." before the caption. Omitted in the book: its captions start "Step n:". */
+  number?: number;
   caption: string;
   /** night (room, /quick) or paper (the chess book) caption colours. */
   tone?: "night" | "paper";
@@ -77,17 +76,17 @@ function MoveArrow({ from, to, knight, id }: { from: Square; to: Square; knight:
 const FILE_NAMES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 
 /**
- * Static board diagram in chess-book style (DESIGN.md §5.8 colours, §5.9 frame).
+ * Static board picture in printed-book style (DESIGN.md §5.8 colours, §5.9 frame).
  * Server-rendered, no JS. The squares are one CSS checker background; only
- * pieces, move dots and coordinates are elements. The board is one labelled
- * image; the project list next to it carries the real content.
+ * pieces, dots and coordinates are elements. The board itself is decoration
+ * (aria-hidden): no chess positions are read out. The caption under it, in plain
+ * words, is the part everyone gets.
  */
 export function BoardDiagram({
   board,
   moves = [],
   from,
   to,
-  titles = {},
   number,
   caption,
   tone = "night",
@@ -96,29 +95,11 @@ export function BoardDiagram({
   idPrefix = "board",
 }: Props) {
   const mover = from ? board.at(from) : undefined;
-  const moverName = mover ? PIECE_INFO[mover.type].name.toLowerCase() : "";
-  const description =
-    (board.pieces.length
-      ? board.pieces
-          .map((p) => `${PIECE_INFO[p.type].name} on ${p.square}${titles[p.id] ? `: ${titles[p.id]}` : ""}`)
-          .join("; ")
-      : "An empty board") +
-    (!mover && to
-      ? `, with ${to} circled.`
-      : mover && to
-        ? `. An arrow shows the ${moverName} going from ${from} to ${to}.`
-        : mover && moves.length
-          ? `. Dots mark the ${moverName}'s ${moves.length} legal moves.`
-          : ".");
 
   return (
     <figure className={`board-diagram board-diagram--${tone} ${className}`} aria-hidden={hidden || undefined}>
       <div className="board-diagram__mat">
-        <div
-          className="board-diagram__grid"
-          role={hidden ? undefined : "img"}
-          aria-label={hidden ? undefined : `Diagram ${number}. ${description}`}
-        >
+        <div className="board-diagram__grid" aria-hidden="true">
           {FILE_NAMES.map((f, i) => (
             <span
               key={f}
@@ -158,11 +139,15 @@ export function BoardDiagram({
         </div>
       </div>
       <figcaption className="board-diagram__caption">
-        <span
-          className={`font-display font-semibold italic ${tone === "paper" ? "text-ink-900" : "text-cream-100"}`}
-        >
-          Diagram {number}.
-        </span>{" "}
+        {number !== undefined && (
+          <>
+            <span
+              className={`font-display font-semibold italic ${tone === "paper" ? "text-ink-900" : "text-cream-100"}`}
+            >
+              Diagram {number}.
+            </span>{" "}
+          </>
+        )}
         {caption}
       </figcaption>
     </figure>

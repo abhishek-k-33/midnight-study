@@ -56,8 +56,7 @@ export function ProjectList({
                 <span className="plist__piece">
                   <PieceIcon type={m.piece} size={20} />
                   <span>
-                    <span className="plist__piece-name">{info.name}</span>
-                    <span className="sr-only"> on {m.square}</span>
+                    <span className="plist__piece-name">{info.short}</span>
                   </span>
                 </span>
                 <ResultChip result={m.result} />

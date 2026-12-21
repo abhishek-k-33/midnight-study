@@ -7,7 +7,7 @@ import { sceneDef } from "@/lib/room/world";
 import { Vignette } from "./WorldArt";
 
 /**
- * Contact (DESIGN.md §5.11, design/m8/ARCHITECTURE.md): "Your move.", the
+ * Contact (DESIGN.md §5.11, design/m8/ARCHITECTURE.md): "Let’s talk.", the
  * amber pill that opens a letter-paper form in place (with or without JS),
  * and the short list of links. The camera frames the window sill and the
  * envelope (the hero cat at the keyboard is out of shot); the stack layout
@@ -38,7 +38,7 @@ export function ContactScene({ site }: { site: Site }) {
               <span className="h-px w-10 bg-night-600" />
             </p>
             <h2 id="contact-title" className="scene__title font-display text-cream-100">
-              Your move.
+              Let’s talk.
             </h2>
             <p className="mt-5 max-w-[44ch] text-body text-mist-300">
               Have a project, a role or a question? Write it on the card below and I’ll reply by email.

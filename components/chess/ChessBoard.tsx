@@ -29,7 +29,7 @@ export interface BoardPiece extends BookHead {
   slug: string;
   type: PieceType;
   square: Square;
-  /** label pill: mono role, e.g. "QUEEN · FLAGSHIP" */
+  /** label pill: mono role in plain words, e.g. "FLAGSHIP PROJECT" */
   role: string;
   /** screen-reader name (boardLabel) */
   label: string;
@@ -49,15 +49,17 @@ const layoutKey = () =>
 /**
  * The project chessboard (DESIGN.md §5.8, §8.5). An ARIA grid of 64 cells with a
  * roving tabindex: Tab lands on the Queen's square, arrows move between squares,
- * Enter / Space on a piece shows its legal moves (first) and opens its case
- * study (second), Enter on a dot opens it with that move, Escape clears.
+ * Enter / Space on a piece selects it and shows its move dots (first) and opens
+ * its case study (second), Enter on a dot opens it with that move, Escape clears.
+ * Everything read out or shown is plain words: no piece names, squares or
+ * move counts (the board and its dots are pictures).
  * Mouse: hover shows the moves + label, click opens. Touch: first tap shows,
  * second tap (or the "Open case study" pill) opens.
  *
  * Opening plays the move (450ms hop), then the board flips into the chess-book
  * page (flip.ts). Reduced motion: straight to the page (it fades in, 200ms).
- * Coming back (Back, or "Back to the board") restores the scroll at the board
- * and focus on the piece; a veil from "Back to the board" flips back in.
+ * Coming back (Back, or "Back to projects") restores the scroll at the board
+ * and focus on the piece; a veil from "Back to projects" flips back in.
  */
 export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
   const router = useRouter();
@@ -293,9 +295,7 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
         }
         setSelected(sq);
         router.prefetch(`/work/${p.slug}`);
-        setSay(
-          `${p.label}. ${p.moves.length} legal move${p.moves.length === 1 ? "" : "s"} shown. Press Enter again to open the case study, or Escape to cancel.`,
-        );
+        setSay(`${p.label}. Press Enter again to open it, or Escape to cancel.`);
         return;
       }
       if (active && targets.has(sq)) {
@@ -338,7 +338,7 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
   return (
     <div className="cboard" data-busy={busy || undefined} ref={root}>
       <p id="cboard-help" className="sr-only">
-        Each project is a piece. Arrow keys move between squares. Enter on a piece shows its legal moves;
+        Each project is a piece on the board. Arrow keys move between squares. Enter on a project selects it;
         Enter again opens its case study. Escape clears.
       </p>
       <div className="cboard__frame" ref={frame}>
@@ -346,7 +346,7 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
         <div
           ref={grid}
           role="grid"
-          aria-label="Projects chessboard"
+          aria-label="Project board"
           aria-describedby="cboard-help"
           className="cboard__grid"
           onKeyDown={onKeyDown}
@@ -366,8 +366,8 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
                 const label = p
                   ? p.label
                   : isTarget && activePiece
-                    ? `${sq}, empty. ${activePiece.type === "pawn" ? "The pawn" : `The ${activePiece.type}`} can move here.`
-                    : `${sq}, empty`;
+                    ? `Empty square. Press Enter to open ${activePiece.title}.`
+                    : "Empty square";
                 return (
                   <div
                     key={sq}
@@ -466,8 +466,8 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
         ) : (
           <p className="cboard__hint">
             {touchFirst
-              ? "Tap a piece to see its moves."
-              : "Hover a piece to see its moves. Click to open its game."}
+              ? "Tap a piece to see its project."
+              : "Hover a piece to see its project. Click to open its case study."}
           </p>
         )}
       </div>

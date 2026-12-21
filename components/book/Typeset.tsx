@@ -24,7 +24,7 @@ function split(text: string) {
   return { parts, n: at };
 }
 
-/** How long a heading takes to type (ms), e.g. to show a mark after it. */
+/** How long a heading takes to type (ms). */
 export function typesetTotal(text: string) {
   const { n } = split(text);
   return Math.round(Math.min(STEP, CAP / Math.max(1, n)) * n);
