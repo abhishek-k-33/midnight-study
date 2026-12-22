@@ -1,4 +1,5 @@
 import { Header } from "@/components/chrome/Header";
+import { RememberStudy } from "@/components/chrome/RememberStudy";
 import { SkipLink } from "@/components/chrome/SkipLink";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { Room } from "@/components/room/Room";
@@ -26,6 +27,7 @@ export default async function Study() {
   const reading = await getReading();
   return (
     <MotionProvider>
+      <RememberStudy />
       <SkipLink />
       <Header name={site.name} monogram={site.monogram} email={site.email} resumeUrl={site.resumeUrl} />
 

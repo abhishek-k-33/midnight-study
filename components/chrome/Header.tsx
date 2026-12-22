@@ -8,11 +8,12 @@ import { restIterations } from "@/lib/motion/board";
 import { CopyEmail } from "./CopyEmail";
 import { HashLink } from "./HashLink";
 import { NAV } from "./nav";
+import { SimpleViewLink } from "./SimpleViewLink";
 
 /**
  * Site header (DESIGN.md §5.1): one frosted cream glass pill with a running
  * chessboard in its left end; logo + nav on cream chips; email + Copy
- * and Quick view on the right. Below 1024px the nav, email and Quick
+ * and Simple view on the right. Below 1024px the nav, email and Simple
  * view move into a full-screen Menu sheet.
  */
 export function Header({
@@ -248,10 +249,10 @@ export function Header({
 
         <div className="glass__end">
           <CopyEmail email={email} className="glass__email" addressClassName="glass__addr" />
-          <Link href="/" className="glass__quick">
+          <SimpleViewLink href="/" className="glass__quick">
             <List aria-hidden="true" className="size-5" />
-            Quick view
-          </Link>
+            Simple view
+          </SimpleViewLink>
           <button
             type="button"
             className="glass__chip glass__menu"
@@ -295,10 +296,10 @@ export function Header({
           </nav>
           <div className="sheet__extra">
             <CopyEmail email={email} className="sheet__email" />
-            <Link href="/" className="pill sheet__pill" onClick={closeSheet}>
+            <SimpleViewLink href="/" className="pill sheet__pill" onClick={closeSheet}>
               <List aria-hidden="true" className="size-5" />
-              Quick view
-            </Link>
+              Simple view
+            </SimpleViewLink>
             {resumeUrl ? (
               <a href={resumeUrl} className="pill sheet__pill">
                 <FileText aria-hidden="true" className="size-5" />

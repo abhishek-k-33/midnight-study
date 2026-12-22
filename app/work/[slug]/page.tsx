@@ -8,6 +8,7 @@ import { BookArrival } from "@/components/book/BookArrival";
 import { BookMdx } from "@/components/book/BookMdx";
 import { DiagramRail } from "@/components/book/DiagramRail";
 import { Typeset } from "@/components/book/Typeset";
+import { SimpleViewLink } from "@/components/chrome/SimpleViewLink";
 import { SkipLink } from "@/components/chrome/SkipLink";
 import { ArrowRight } from "@/components/icons";
 import { PlaceholderTag } from "@/components/content/PlaceholderTag";
@@ -77,9 +78,9 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
       <div className="book-page">
         <header className="book-top">
           <BackToBoard slug={m.slug} head={head} />
-          <Link href="/#q-work" className="link-night text-[15px] font-semibold">
-            Quick view
-          </Link>
+          <SimpleViewLink href="/#q-work" className="link-night text-[15px] font-semibold">
+            Simple view
+          </SimpleViewLink>
         </header>
         <main id={ids.content} tabIndex={-1} className="outline-none">
           <article className="book" aria-labelledby={ids.title}>
