@@ -469,7 +469,7 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
           <p className="cboard__hint">
             {touchFirst
               ? "Tap a piece to see its project."
-              : "Hover a piece to see its project. Click to open its case study."}
+              : "Hover a piece to see its project. Click to open it."}
           </p>
         )}
       </div>
