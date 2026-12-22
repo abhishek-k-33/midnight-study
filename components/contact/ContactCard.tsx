@@ -11,7 +11,7 @@ import type { ContactCopy } from "./copy";
  * fallback if sending breaks. "Write another" starts a new round: a fresh,
  * empty form, already open. "Try again" (after the action threw) starts one
  * with what was typed, so nothing has to be written twice.
- * `permalink`: where a POST without JS lands ("/#contact", "/quick#q-contact").
+ * `permalink`: where a POST without JS lands ("/study#contact", "/#q-contact").
  */
 export function ContactCard({ copy, email, permalink }: { copy: ContactCopy; email: string; permalink: string }) {
   const [round, setRound] = useState<{ n: number; values?: ContactValues }>({ n: 0 });

@@ -11,11 +11,18 @@ const origin = SITE_URL.origin;
 describe("sitemap.xml", () => {
   const urls = sitemap().map((e) => e.url);
 
-  it("lists the room, the quick view and every case study, nothing else", () => {
+  it("lists the home page, the room (/study) and every case study, nothing else", () => {
     const games = caseStudySlugs().map((s) => `${origin}/work/${s}`);
     expect(games.length).toBeGreaterThanOrEqual(1);
-    expect(new Set(urls)).toEqual(new Set([`${origin}/`, `${origin}/quick`, ...games]));
+    expect(new Set(urls)).toEqual(new Set([`${origin}/`, `${origin}/study`, ...games]));
     expect(urls).toHaveLength(2 + games.length);
+  });
+
+  it('puts "/" first, /study at 0.8, and never the old /quick', () => {
+    const entries = sitemap();
+    expect(entries[0]).toMatchObject({ url: `${origin}/`, priority: 1 });
+    expect(entries.find((e) => e.url === `${origin}/study`)?.priority).toBe(0.8);
+    expect(urls.some((u) => u.endsWith("/quick"))).toBe(false);
   });
 
   it("never lists /admin or a project without a case study", () => {
@@ -59,14 +66,17 @@ describe("site URL", () => {
 
 describe("pageMetadata", () => {
   it("sets the canonical URL and a full share card for the page", () => {
-    const m = pageMetadata({ path: "/quick", title: "Quick view", description: "Plain page." });
-    expect(m.alternates?.canonical).toBe("/quick");
+    const m = pageMetadata({ path: "/study", title: "The Midnight Study", description: "The room." });
+    expect(m.alternates?.canonical).toBe("/study");
     expect(m.openGraph).toMatchObject({
-      url: "/quick",
-      title: "Quick view · Abhishek Kushwah",
-      description: "Plain page.",
+      url: "/study",
+      title: "The Midnight Study · Abhishek Kushwah",
+      description: "The room.",
     });
-    expect(m.twitter).toMatchObject({ card: "summary_large_image", title: "Quick view · Abhishek Kushwah" });
+    expect(m.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "The Midnight Study · Abhishek Kushwah",
+    });
   });
 
   it("does not set share images (each route's opengraph-image file would be overridden)", () => {

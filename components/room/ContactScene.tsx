@@ -44,7 +44,7 @@ export function ContactScene({ site }: { site: Site }) {
               Have a project, a role or a question? Write it on the card below and I’ll reply by email.
             </p>
             <div className="mt-7">
-              <ContactCard copy={ROOM_COPY} email={site.email} permalink="/#contact" />
+              <ContactCard copy={ROOM_COPY} email={site.email} permalink="/study#contact" />
             </div>
             <ContactLinks site={site} />
           </div>

@@ -34,7 +34,7 @@ function Footer({ right }: { right?: string }) {
   );
 }
 
-/** Share image for / and /quick: the name, the role, the lamp and Mero. */
+/** Share image for / and /study: the name, the role, the lamp and Mero. */
 export function siteImage(): ImageResponse {
   const [first, ...rest] = site.name.split(" ");
   return new ImageResponse(

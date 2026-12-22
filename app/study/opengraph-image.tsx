@@ -1,7 +1,7 @@
 import { siteImage } from "@/lib/og/images";
 
 /**
- * The site's share image again, colocated: /quick sets its own `openGraph`,
+ * The site's share image again, colocated: /study sets its own `openGraph`,
  * which would otherwise drop the image inherited from the root
  * (opengraph-image.md § An inherited image disappears).
  */

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mockup: the version switch in both headers</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,400&family=Instrument+Sans:wght@500;600&family=IBM+Plex+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+:root{--n9:#0D1326;--n8:#151E38;--n6:#31426E;--mist3:#C7D0E4;--mist4:#8E9BB8;--amb:#F2C15A;--amb3:#F6C566;--cream:#EFE6D2;--ink:#1E1813}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n9);color:var(--cream);font-family:'Instrument Sans';width:1440px;padding:28px 36px 40px}
+h1{font:600 34px 'Fraunces';margin:0 0 4px;letter-spacing:-.02em}h1 i{font-weight:400;color:var(--mist4)}
+.sub{color:var(--mist3);margin:0 0 8px;max-width:90ch}
+.lab{font:500 13px 'IBM Plex Mono';letter-spacing:.1em;color:var(--mist3);margin:26px 0 10px;text-transform:uppercase}.lab b{color:var(--amb)}
+.stage{position:relative;height:120px;border-radius:14px;overflow:hidden;border:1px solid var(--n6);background:radial-gradient(closest-side at 0 0,rgb(246 197 102/.25),transparent),var(--n9)}
+.stage.room{background:url(assets/room-preview.jpg) center 30%/cover}
+.row{display:flex;gap:24px}
+.phone{width:375px;flex:none}
+.hdr{position:absolute;top:16px;left:20px;right:20px;height:58px;border-radius:999px;display:flex;align-items:center;gap:12px;padding:0 6px 0 0;
+  background:linear-gradient(rgb(247 241 227/.86),rgb(239 230 210/.74));backdrop-filter:blur(14px) saturate(1.3);border:1.5px solid rgb(255 255 255/.55);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.7),inset 0 -1px 0 rgb(30 24 19/.12),0 10px 30px rgb(7 11 22/.45);color:var(--ink);overflow:hidden;isolation:isolate}
+.board{position:absolute;inset:0 auto 0 0;width:38%;z-index:-1;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 0 18%,rgb(0 0 0/.55) 55%,transparent 100%)}
+.board i{position:absolute;left:50%;top:50%;width:1400px;height:1400px;margin:-700px 0 0 -700px;transform:rotate(45deg);background:repeating-conic-gradient(rgb(30 24 19/.85) 0 25%,transparent 0 50%) 0 0/28px 28px}
+.chip{background:rgb(247 241 227/.82);border-radius:999px;box-shadow:0 0 0 1px rgb(30 24 19/.12)}
+.logo{display:flex;align-items:center;gap:10px;margin-left:52px;padding:3px 14px 3px 3px;font:700 22px 'Fraunces'}
+.av{width:38px;height:38px;border-radius:50%;background:var(--n8);border:2px solid var(--ink);display:flex;gap:7px;align-items:center;justify-content:center}
+.av i{width:7px;height:9px;border-radius:50%;background:var(--amb)}
+.nav{display:flex;margin:0 auto}.nav a{display:flex;align-items:center;height:38px;padding:0 16px;font:600 15px 'Instrument Sans';border-radius:999px}
+.nav a.on{background:var(--ink);color:var(--cream)}
+.em{display:flex;align-items:center;gap:10px;font:500 15px 'Instrument Sans'}
+.copy{height:36px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--amb);font:600 14px 'Instrument Sans';display:flex;align-items:center;box-shadow:inset 0 -3px 0 rgb(30 24 19/.25)}
+.res{display:flex;align-items:center;gap:6px;font:600 15px 'Instrument Sans';padding:0 8px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.switch{display:flex;padding:3px;border-radius:999px;background:rgb(30 24 19/.08);box-shadow:inset 0 0 0 1px rgb(30 24 19/.16)}
+.switch a{display:flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 13px;border-radius:999px;font:600 15px 'Instrument Sans';white-space:nowrap;color:var(--ink)}
+.switch a.on{background:var(--ink);color:var(--cream)}
+.switch a.hover{background:rgb(30 24 19/.10)}
+.switch a.focus{box-shadow:0 0 0 2px var(--ink),0 0 0 5px var(--amb3)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--amb);box-shadow:0 0 0 2px var(--ink),0 0 10px 2px rgb(242 193 90/.8)}
+.on .dot{box-shadow:0 0 0 2px var(--cream),0 0 10px 3px rgb(242 193 90/.9)}
+.m .hdr{height:52px;left:20px;right:20px;gap:6px;padding-right:4px}
+.m .board{width:30%}.m .logo{margin-left:34px;padding:3px 10px 3px 3px;font-size:19px;gap:7px}.m .av{width:34px;height:34px}
+.m .switch{padding:2px}.m .switch a{height:42px;padding:0 12px 0 10px;font-size:14px;gap:6px}
+.menu{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-left:auto}
+.note{font-size:14px;color:var(--mist3);margin:10px 0 0;max-width:80ch}.note b{color:var(--cream)}
+.states{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.states .cell{background:linear-gradient(rgb(247 241 227/.9),rgb(239 230 210/.8));border-radius:999px;padding:6px 10px 6px 6px;display:flex;align-items:center;gap:12px;color:var(--ink)}
+.states .cap{font:500 12px 'IBM Plex Mono';letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+</style></head><body>
+<h1>The version switch. <i>Same pill, two places.</i></h1>
+<p class="sub">Two links styled as one segmented control (<code>&lt;nav aria-label="Site version"&gt;</code>, <code>aria-current="page"</code> on the active one). It navigates, so it is not a <code>role=switch</code>. Ink fill = where you are. The amber lamp dot always marks the Midnight Study.</p>
+
+<p class="lab"><b>1</b> · "/" (Simple view) · desktop 1440</p>
+<div class="stage"><div class="hdr"><span class="board"><i></i></span>
+  <span class="logo chip"><span class="av"><i></i><i></i></span>AK</span>
+  <span class="nav chip"><a class="on">Work</a><a>How I work</a><a>Skills</a><a>About</a><a>Contact</a></span>
+  <span class="res"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Résumé</span>
+  <span class="switch"><a class="on"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Simple view</a><a><span class="dot"></span>Midnight Study</a></span>
+</div></div>
+
+<p class="lab"><b>2</b> · "/study" (Midnight Study) · desktop 1440 · replaces today's "Quick view" button</p>
+<div class="stage room"><div class="hdr"><span class="board"><i></i></span>
+  <span class="logo chip"><span class="av"><i></i><i></i></span>AK</span>
+  <span class="nav chip"><a>Work</a><a>How I work</a><a>About</a><a>Skills</a><a>Contact</a></span>
+  <span class="em">abhishekonwork33@gmail.com<span class="copy">Copy</span></span>
+  <span class="switch"><a><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Simple view</a><a class="on"><span class="dot"></span>Midnight Study</a></span>
+</div></div>
+<p class="note">In the Study the email + Copy stay (as today); the pill was already full, so the switch takes exactly the space of the old "Quick view" button plus ~120px. If it does not fit between 1024 and 1279px, show the short labels ("Simple" / "Study") there.</p>
+
+<p class="lab"><b>3</b> · phones 375 · left: "/" · right: "/study"</p>
+<div class="row">
+  <div class="stage phone m" style="height:90px"><div class="hdr"><span class="board"><i></i></span>
+    <span class="logo chip"><span class="av"><i></i><i></i></span>AK</span>
+    <span class="switch"><a class="on">Simple</a><a><span class="dot"></span>Study</a></span>
+    <span class="menu chip"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div></div>
+  <div class="stage phone m room" style="height:90px"><div class="hdr"><span class="board"><i></i></span>
+    <span class="logo chip"><span class="av"><i></i><i></i></span>AK</span>
+    <span class="switch"><a>Simple</a><a class="on"><span class="dot"></span>Study</a></span>
+    <span class="menu chip"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div></div>
+  <div style="flex:1"><p class="note" style="margin-top:0"><b>Phone rule:</b> the switch is always visible in the pill (never hidden in the menu): it is the main way between the two versions. Short labels, the list icon is dropped, the lamp dot stays. Segments are 42px tall inside a 46px track: the tap area is the full 46px row (padding on the link), so the 44px target holds.</p></div>
+</div>
+
+<p class="lab"><b>4</b> · states (one segment shown)</p>
+<div class="states">
+  <span class="cell"><span class="switch"><a>Simple view</a><a><span class="dot"></span>Midnight Study</a></span><span class="cap">default</span></span>
+  <span class="cell"><span class="switch"><a>Simple view</a><a class="hover"><span class="dot"></span>Midnight Study</a></span><span class="cap">hover (10% ink)</span></span>
+  <span class="cell"><span class="switch"><a>Simple view</a><a class="focus"><span class="dot"></span>Midnight Study</a></span><span class="cap">focus-visible</span></span>
+  <span class="cell"><span class="switch"><a>Simple view</a><a class="on"><span class="dot"></span>Midnight Study</a></span><span class="cap">current (aria-current)</span></span>
+</div>
+</body></html>

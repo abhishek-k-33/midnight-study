@@ -9,7 +9,6 @@ import { CopyEmail } from "./CopyEmail";
 import { HashLink } from "./HashLink";
 import { NAV } from "./nav";
 
-
 /**
  * Site header (DESIGN.md §5.1): one frosted cream glass pill with a running
  * chessboard in its left end; logo + nav on cream chips; email + Copy
@@ -208,7 +207,11 @@ export function Header({
           <i />
         </div>
 
-        <Link href="/" className="glass__chip glass__logo" aria-label={`${monogram}, ${name}, home`}>
+        <Link
+          href="/study"
+          className="glass__chip glass__logo"
+          aria-label={`${monogram}, ${name}, Midnight Study home`}
+        >
           <span className="glass__avatar">
             <MeroAvatar />
           </span>
@@ -245,7 +248,7 @@ export function Header({
 
         <div className="glass__end">
           <CopyEmail email={email} className="glass__email" addressClassName="glass__addr" />
-          <Link href="/quick" className="glass__quick">
+          <Link href="/" className="glass__quick">
             <List aria-hidden="true" className="size-5" />
             Quick view
           </Link>
@@ -292,7 +295,7 @@ export function Header({
           </nav>
           <div className="sheet__extra">
             <CopyEmail email={email} className="sheet__email" />
-            <Link href="/quick" className="pill sheet__pill" onClick={closeSheet}>
+            <Link href="/" className="pill sheet__pill" onClick={closeSheet}>
               <List aria-hidden="true" className="size-5" />
               Quick view
             </Link>

@@ -11,7 +11,7 @@ import { backTarget, coverForBack, rearmReturn, type BookHead } from "@/componen
  * is the room entry this game was opened from (flip.ts backTarget): go back, so
  * the room's entry is reused and the board is restored, with the cream page laid
  * over the book to flip back into the board. Any other way here (a shared link,
- * the skip link, another page in between): a plain link to the room's #work.
+ * the skip link, another page in between): a plain link to the projects on "/".
  */
 export function BackToBoard({
   slug,
@@ -37,7 +37,7 @@ export function BackToBoard({
     window.history.back();
   };
   return (
-    <Link href="/#work" className={className} onClick={onClick}>
+    <Link href="/#q-work" className={className} onClick={onClick}>
       <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={2.25} />
       {children ?? "Back to the board"}
     </Link>

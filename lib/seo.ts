@@ -32,7 +32,7 @@ export function shareDefaults(): Pick<Metadata, "openGraph" | "twitter"> {
 }
 
 interface PageSeo {
-  /** Path of the page, e.g. "/quick"; becomes the canonical URL and og:url (via metadataBase). */
+  /** Path of the page, e.g. "/study"; becomes the canonical URL and og:url (via metadataBase). */
   path: string;
   /** Short title for <title> (the root template adds " · Abhishek Kushwah"); omit to keep the default. */
   title?: string;

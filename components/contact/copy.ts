@@ -1,6 +1,6 @@
 /**
  * The contact form's words (design/m8/ARCHITECTURE.md, DESIGN.md §5.11).
- * Room: a touch of chess and Mero. /quick: plain words only (no chess words,
+ * Room (/study): a touch of chess and Mero. The plain page (/): plain words only (no chess words,
  * DESIGN.md §5.13). Plain data: server components pass it to the client form.
  */
 export interface ContactCopy {

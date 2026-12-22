@@ -1,6 +1,6 @@
 /* ==========================================================================
    Contact (DESIGN.md §5.11, design/m8/ARCHITECTURE.md).
-   components/contact/*, components/room/ContactScene.tsx, app/quick/page.tsx.
+   components/contact/*, components/room/ContactScene.tsx, app/page.tsx (the plain page).
 
    details.contact-card       the amber pill (summary) + the letter
      summary.contact-card__pill
