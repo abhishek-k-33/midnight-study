@@ -13,8 +13,10 @@ import { WorldBackdrop, WorldDefs } from "./WorldArt";
 /**
  * The room (DESIGN.md §4.4): one world, seven scenes in page order.
  *
+ *  WorldDefs          the art, drawn once (hidden sprite). Beside .room, not in it:
+ *                     RoomMotion writes CSS variables on .room while the page
+ *                     scrolls, and every element inside is restyled each time.
  *  .room
- *    WorldDefs        the art, drawn once (hidden sprite)
  *    HeroCopy         section #top (h1)
  *    .room__track     camera: a sticky full-screen stage behind every section,
  *                     holding the world (backdrop + hero frame); its transform is
@@ -43,26 +45,28 @@ export function Room({
   skills: Skill[];
 }) {
   return (
-    <div className="room" data-pose="sleeping">
+    <>
       <WorldDefs />
-      <HeroCopy headline={site.headline} subline={site.subline} />
-      <div className="room__track">
-        <div className="room__stage">
-          <div className="room__world">
-            <WorldBackdrop />
-            <HeroFrame />
+      <div className="room" data-pose="sleeping">
+        <HeroCopy headline={site.headline} subline={site.subline} />
+        <div className="room__track">
+          <div className="room__stage">
+            <div className="room__world">
+              <WorldBackdrop />
+              <HeroFrame />
+            </div>
           </div>
         </div>
+        <StatementScene parts={site.statement} />
+        <WorkScene projects={projects} />
+        <HowIWorkScene />
+        <AboutScene chapters={about} reading={reading} />
+        <SkillsScene skills={skills} projects={projects} />
+        <ContactScene site={site} />
+        {/* Mero's purr when she is petted (PetButton): one polite region for every place */}
+        <p id="mero-status" className="sr-only" role="status" />
+        <RoomMotion />
       </div>
-      <StatementScene parts={site.statement} />
-      <WorkScene projects={projects} />
-      <HowIWorkScene />
-      <AboutScene chapters={about} reading={reading} />
-      <SkillsScene skills={skills} projects={projects} />
-      <ContactScene site={site} />
-      {/* Mero's purr when she is petted (PetButton): one polite region for every place */}
-      <p id="mero-status" className="sr-only" role="status" />
-      <RoomMotion />
-    </div>
+    </>
   );
 }

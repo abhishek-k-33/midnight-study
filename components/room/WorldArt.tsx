@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { partsIn } from "@/lib/room/parts";
 import { rng, wellipse, wob, wrect } from "@/lib/room/wobble";
 import { BOOKSHELF, CEIL, CORK, CORK_FRAME, FRAME, SHELF_BOARDS, SHELF_INNER, WORLD } from "@/lib/room/world";
 import { C, RoomDefs } from "./RoomArt";
@@ -9,10 +10,14 @@ import { C, RoomDefs } from "./RoomArt";
  * (bookshelf), Skills (cork board), Projects (chess side table) and Contact
  * (envelope on the window sill). Same style rules as RoomArt (§6.1).
  *
- * Everything is drawn ONCE, in <WorldDefs/> (a 0 × 0 sprite, never display:none:
- * Firefox drops gradients defined in hidden SVG). Views reference it with <use>:
- * the camera world (<WorldBackdrop/>) and every stack vignette (<Vignette/>).
- * Decorative: all aria-hidden.
+ * Everything is drawn ONCE. What every layout shows (the wall, the hero frame,
+ * the envelope) and all gradients are in <WorldDefs/>, a 0 × 0 sprite that is
+ * never display:none: Firefox drops gradients defined in hidden SVG. The pieces
+ * only the camera visits (bookshelf, floor, cork, side table) are defined inside
+ * <WorldBackdrop/>, which is display:none in stack / reduced: phones still get
+ * the markup (the server cannot know the layout) but never style or lay it out.
+ * Views show the art with <use>: the backdrop and every stack vignette
+ * (<Vignette/>). Decorative: all aria-hidden.
  *
  * Lighting (§6.1): the desk lamp is at world ≈ (1870, 860). Every object gets an
  * amber-500 rim on the edges facing it and a hard night-950 shadow cast away from it.
@@ -105,10 +110,6 @@ export function WorldDefs() {
           </g>
         </g>
 
-        <Bookshelf />
-        <FloorBits />
-        <CorkBoard />
-        <SideTable />
         <Envelope />
       </defs>
     </svg>
@@ -124,6 +125,13 @@ export function WorldBackdrop() {
       aria-hidden="true"
       focusable="false"
     >
+      {/* camera-only art: here, not in WorldDefs, so stack mode skips it (see the top) */}
+      <defs>
+        <Bookshelf />
+        <FloorBits />
+        <CorkBoard />
+        <SideTable />
+      </defs>
       <use href="#rw-bg" />
       <use href="#sc-shelf" />
       <use href="#sc-floor" />
@@ -135,7 +143,11 @@ export function WorldBackdrop() {
   );
 }
 
-/** Stack mode: a cropped window onto the same world (fixed aspect ratio: no layout shift). */
+/**
+ * Stack mode: a cropped window onto the same world (fixed aspect ratio: no layout
+ * shift, also while room.css skips its content off screen). Only the pieces the
+ * crop reaches are drawn.
+ */
 export function Vignette({
   crop,
   className = "",
@@ -153,11 +165,9 @@ export function Vignette({
       <svg viewBox={`${x} ${y} ${w} ${h}`} preserveAspectRatio="xMidYMid slice" focusable="false">
         <use href="#rw-bg" />
         <use href="#rm-frame" x={FRAME.x} y={FRAME.y} />
-        <use href="#sc-shelf" />
-        <use href="#sc-floor" />
-        <use href="#sc-cork" />
-        <use href="#sc-table" />
-        <use href="#sc-envelope" />
+        {partsIn(crop).map((id) => (
+          <use key={id} href={`#${id}`} />
+        ))}
       </svg>
     </div>
   );

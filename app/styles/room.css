@@ -115,9 +115,21 @@ html.lenis body {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    /* the vignette melts into the page at the top and bottom */
-    -webkit-mask: linear-gradient(transparent, #000 9%, #000 90%, transparent);
-    mask: linear-gradient(transparent, #000 9%, #000 90%, transparent);
+  }
+  /* the vignette melts into the page at the top and bottom: the page's own flat
+     colour painted over its ends. Same pixels as a mask, without the extra
+     full-size layer a mask costs on every repaint (Mero breathes in here). */
+  .hero__crop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      var(--color-night-900),
+      rgb(13 19 38 / 0) 9%,
+      rgb(13 19 38 / 0) 90%,
+      var(--color-night-900)
+    );
   }
   .hero__world {
     position: absolute;
@@ -129,17 +141,9 @@ html.lenis body {
     /* gentle vertical parallax on the stack layout (max 24px, §4.4) */
     translate: 0 calc((0.5 - var(--p)) * 24px);
   }
-  /* one shared grain tile over the room (§6.1): 7%, soft-light, never animated */
-  .hero__crop::after,
-  .vignette::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: url("/art/grain.png") repeat;
-    opacity: 0.07;
-    mix-blend-mode: soft-light;
-  }
+  /* No grain here (§6.1): the soft-light tile is camera only (.room__stage::before).
+     At 7% it is hardly seen on a small vignette, and a blend mode makes phones
+     composite the whole picture again on every repaint. */
   .hero__art {
     position: absolute;
     inset: 0;
@@ -332,12 +336,12 @@ html.lenis body {
     .hero__crop {
       border-radius: 14px;
       background: var(--color-night-900);
-      -webkit-mask: none;
-      mask: none;
     }
+    /* framed here, so no fade: only the hairline edge */
     .hero__crop::after {
-      box-shadow: inset 0 0 0 1px rgb(239 230 210 / 0.08);
       border-radius: inherit;
+      background: none;
+      box-shadow: inset 0 0 0 1px rgb(239 230 210 / 0.08);
     }
   }
 
@@ -375,6 +379,11 @@ html.lenis body {
     border-radius: 14px;
     background: var(--color-night-900);
     box-shadow: inset 0 0 0 1px rgb(239 230 210 / 0.08);
+    /* Off screen, the browser skips styling, layout and paint of the drawing
+       inside. Safe here because the size never depends on that content (block
+       width + the inline aspect-ratio). Not on whole scenes: their height is only
+       known once rendered, so #links, Back and RoomMotion's marks would drift. */
+    content-visibility: auto;
   }
   .vignette svg {
     position: absolute;
@@ -448,6 +457,12 @@ html.lenis body {
     background: url("/art/grain.png") repeat;
     opacity: 0.1;
     mix-blend-mode: multiply;
+  }
+  @media (max-width: 63.99rem), (pointer: coarse) {
+    .paper-sheet::after {
+      background: var(--grain-flat);
+      mix-blend-mode: normal;
+    }
   }
   .paper-sheet__label {
     margin: 0 0 var(--sp-6, 24px);
@@ -587,16 +602,14 @@ html.lenis body {
       border-radius: 0;
       background: none;
     }
+    .hero__crop::after {
+      display: none;
+    }
     .hero__art {
       display: none;
     }
     .hero__crop {
       overflow: visible;
-      -webkit-mask: none;
-      mask: none;
-    }
-    .hero__crop::after {
-      display: none;
     }
     .hero__world {
       translate: none;
@@ -896,7 +909,15 @@ html.lenis body {
 
 @media (forced-colors: active) {
   .hero__tokens,
-  .room-note__arrow {
+  .room-note__arrow,
+  .hero__crop::after {
+    display: none;
+  }
+}
+
+/* paper is cream: the night fade would print as dark bands */
+@media print {
+  .hero__crop::after {
     display: none;
   }
 }

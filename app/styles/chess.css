@@ -77,6 +77,17 @@
     opacity: 0.06;
     mix-blend-mode: multiply;
   }
+  /* phones and tablets: no blend modes over the board (its shade is near black,
+     so plain painting gives the same colour) */
+  @media (max-width: 63.99rem), (pointer: coarse) {
+    .cboard__grid::after {
+      mix-blend-mode: normal;
+    }
+    .cboard__coords::before {
+      background: var(--grain-flat);
+      mix-blend-mode: normal;
+    }
+  }
   .cboard__row {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));

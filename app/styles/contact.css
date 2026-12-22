@@ -116,6 +116,12 @@
     opacity: 0.1;
     mix-blend-mode: multiply;
   }
+  @media (max-width: 63.99rem), (pointer: coarse) {
+    .contact-paper::after {
+      background: var(--grain-flat);
+      mix-blend-mode: normal;
+    }
+  }
   @container contact (min-width: 26rem) {
     .contact-paper {
       --margin-x: 34px;
