@@ -61,6 +61,9 @@ scroll jumps once, while no text is showing.
 over 2.5 × `sceneUnit`). Otherwise keep today's 1.2s glide: I tested a softer start for short
 jumps and it barely changed the peak (45 → 40–44), so it is not worth touching.
 
+> **Replaced on 2026-12-23** (owner's review: "half the screen is dark"). As built, the door opens to the whole
+> screen with the home page still visible around it, and no night: see DESIGN.md §8.5. The table below is the first version.
+
 | Time | What happens |
 |---|---|
 | 0 | Camera starts. Current text (panel, sheet, list, hero copy, notes, tokens) fades 1 → 0 over **180ms** `--ease-out`, no movement |
@@ -204,9 +207,9 @@ door picture *is* the room, so it can hand over to the real one.
 |---|---|
 | Hover / focus | Existing "opens a little" hover. `/study` is prefetched by the link |
 | 0 | Copy of the picture sits exactly on the door. Night layer (`night-900`) fades in, **260ms** `--ease-out`; the door frame disappears under it |
-| 0 → 820ms (as built, 2026-12-23) | Picture grows from the door to where that part of the room will be. Transform only, `cubic-bezier(.35,.05,.15,1)`: with 620ms and `--ease-settle` it was nearly done before the page was dark, then stood still |
+| 0 → 620ms | Picture grows from the door to where that part of the room will be. Transform only, `--ease-settle` |
 | 280ms | Page is covered: `router.push("/study")` |
-| 820ms, and room ready | Wait 2 frames, then both layers fade out, **240ms** `--ease-out`. The headline and the rest of the room appear around the picture |
+| 620ms, and room ready | Wait 2 frames, then both layers fade out, **240ms** `--ease-out`. The headline and the rest of the room appear around the picture |
 
 About 860ms when the Study is ready in time. If not, the visitor sees the picture resting in the dark, not a
 half-built page. After 2,500ms remove the layers anyway.
