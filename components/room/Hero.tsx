@@ -23,10 +23,10 @@ import { RoomNote } from "./RoomNote";
 const TOKENS: [string, number, number, number, string?, boolean?][] = [
   [".tsx", 1224, 404, 0.8, undefined, true],
   ["200 OK", 1086, 384, 0.4, undefined, true],
-  ["Nf3", 1236, 612, 0.6, undefined, true],
+  ["</>", 1236, 612, 0.6, undefined, true],
   ["git push", 1104, 566, 0.7],
   ["こんにちは", 1252, 456, 0.5, "ja", true],
-  ["e4 e5", 1122, 602, 0.3],
+  ["npm i", 1122, 602, 0.3],
   ["SELECT *", 1290, 520, 0.45],
   ["नमस्ते", 1330, 600, 0.65, "hi"],
   ["p. 214", 1010, 360, 0.35],

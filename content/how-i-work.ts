@@ -2,7 +2,7 @@
  * How I work (DESIGN.md §5.5, §5.6, §5.14): five steps of one real project, the
  * Queen (Visual CI, a visual regression testing tool), shown on the desk monitor.
  *
- * /quick shows the `plain*` fields instead (everyday words, no chess phases); the
+ * /quick shows the `plain*` fields instead (everyday words for non-technical readers); the
  * plain lines are confirmed too.
  *
  * Confirmed by Abhishek (2026-12-21). The kept notes and their results are facts
@@ -20,14 +20,14 @@ export interface HowStep {
   id: string;
   /** the plain word on the stepper pill */
   word: string;
-  /** the chess phase, in italics after the word (§5.14) */
+  /** a short plain label, in italics after the word (§5.14; was a chess phase) */
   phase: string;
   /** what happens in this step, as a short headline */
   title: string;
   /** one or two plain sentences */
   text: string;
   /**
-   * /quick only, for readers who are not technical (no chess phase there).
+   * /quick only, for readers who are not technical.
    * `plainWord` replaces `word`; `plainTitle` / `plainText` replace `title` / `text`
    * when set. The room's monitor keeps `word`, `title` and `text`.
    */
@@ -57,7 +57,7 @@ export const howSteps = [
   {
     id: "listen",
     word: "Listen",
-    phase: "Preparation",
+    phase: "Questions",
     plainWord: "Listen",
     title: "Every first idea goes on a note",
     plainText:
@@ -67,7 +67,7 @@ export const howSteps = [
   {
     id: "think",
     word: "Think",
-    phase: "Opening",
+    phase: "Choices",
     plainWord: "Think",
     title: "Cross out the weak ones",
     plainText:
@@ -77,7 +77,7 @@ export const howSteps = [
   {
     id: "design",
     word: "Design & Code",
-    phase: "Middlegame",
+    phase: "Building",
     plainWord: "Design & build",
     title: "From wireframe to working screen",
     plainTitle: "From rough sketch to working screen",
@@ -88,7 +88,7 @@ export const howSteps = [
   {
     id: "ship",
     word: "Ship",
-    phase: "Endgame",
+    phase: "Release",
     plainWord: "Launch",
     title: "Ship it three ways",
     plainTitle: "Launch it three ways",
@@ -99,7 +99,7 @@ export const howSteps = [
   {
     id: "measure",
     word: "Measure",
-    phase: "Analysis",
+    phase: "Results",
     plainWord: "Measure",
     title: "Check the notes against the numbers",
     text: "Each idea that survived gets a number. If the number is weak, the idea goes back on the desk for the next round.",
