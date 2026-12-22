@@ -115,16 +115,12 @@
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    /* Moves north-east: one pattern period (2 squares) per 3s. Same motion as the
-       mockup's background-position, done with transform so it stays on the compositor.
-       3 cycles on load, then it rests (WCAG 2.2.2); the end frame is one whole period
-       on, so it looks the same as the start. Header.tsx runs it again while the
-       header is hovered / holds focus (BOARD_RUNS in lib/motion/board.ts = the 3 here). */
+    /* Moves north-east: one pattern period (2 squares) per 6s, for as long as the page is
+       open (the owner's choice, 2026-12-23: a board that stopped looked frozen). Slow on
+       purpose; reduced motion keeps it still. A transform, so it stays on the compositor,
+       and the browser itself pauses it in a hidden tab. */
     .glass__board i {
-      animation: board-run 3s linear 3 forwards;
-    }
-    .site-header[data-paused] .glass__board i {
-      animation-play-state: paused;
+      animation: board-run 6s linear infinite;
     }
   }
   @keyframes board-run {
