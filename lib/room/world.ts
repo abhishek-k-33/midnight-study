@@ -135,6 +135,8 @@ export function sheetSeat(shift: number, space: number, S: number): Seat {
  * bottom edge right under the measured HTML screen, at the same width.
  */
 export const MONITOR_SCREEN = { x: 1554, y: 780, w: 220, h: 146 } as const;
+/** The monitor vignette (stack / reduced): bezel, stand and a little wall, world units. */
+export const MON_CROP = [1510, 746, 310, 238] as const;
 export const SCREEN_SEAT: Seat = {
   x: MONITOR_SCREEN.x + MONITOR_SCREEN.w / 2,
   y: MONITOR_SCREEN.y + MONITOR_SCREEN.h,

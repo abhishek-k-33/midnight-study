@@ -165,6 +165,11 @@
   /* §10.1 focus ring */
   --focus-ring: 0 0 0 2px var(--color-ink-900), 0 0 0 5px var(--color-amber-300);
 
+  /* §6.1 paper grain without a blend mode (phones, tablets): grain.png averages 44%
+     grey, so multiplying by it darkens the paper as much as 56% black painted over
+     it at the same opacity. Same tone, no texture. */
+  --grain-flat: rgb(0 0 0 / 0.56);
+
   /* §2.1 lamp light */
   --lamp-glow: radial-gradient(
     closest-side,

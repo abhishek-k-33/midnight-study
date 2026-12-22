@@ -549,6 +549,12 @@ html:has(dialog.tome[open]) {
     mix-blend-mode: multiply;
     pointer-events: none;
   }
+  @media (max-width: 63.99rem), (pointer: coarse) {
+    .tome__book::before {
+      background: var(--grain-flat);
+      mix-blend-mode: normal;
+    }
+  }
   .tome__page {
     position: relative;
     display: flex;

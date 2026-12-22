@@ -3,13 +3,11 @@ import { PrincipleCard } from "@/components/content/PrincipleCard";
 import { howNotes, howPrinciples, howSteps, type HowNote } from "@/content/how-i-work";
 import { CAMERA_QUERY } from "@/lib/motion/modes";
 import { STEP_COUNT } from "@/lib/room/steps";
-import { MONITOR_SCREEN, sceneDef } from "@/lib/room/world";
+import { MON_CROP, MONITOR_SCREEN, sceneDef } from "@/lib/room/world";
 import { QueenScreen } from "./QueenScreen";
 import { StepTabs } from "./StepTabs";
 import { Vignette } from "./WorldArt";
 
-/** The monitor vignette (stack / reduced): bezel, stand and a little wall, world units. */
-const MON_CROP = [1510, 746, 310, 238] as const;
 /** The screen inside that crop, % (how.css places the HTML screen there). */
 const SCREEN_IN_CROP = {
   "--sl": `${((MONITOR_SCREEN.x - MON_CROP[0]) / MON_CROP[2]) * 100}%`,
