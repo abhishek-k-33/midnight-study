@@ -741,7 +741,7 @@
     justify-self: start;
     margin: 0;
     will-change: transform;
-    opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
+    opacity: calc(var(--in, 1) * (1 - var(--out, 0)) * var(--trip-text, 1));
   }
   .work__list {
     grid-area: list;
@@ -752,7 +752,9 @@
     box-shadow:
       0 0 0 1px rgb(239 230 210 / 0.06),
       0 24px 60px -24px rgb(7 11 22 / 0.9);
-    opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
+    opacity: calc(var(--in, 1) * (1 - var(--out, 0)) * var(--trip-text, 1));
+    /* with the intro panel above it (room.css) */
+    translate: 0 calc(var(--out, 0) * -24px + var(--trip-rise, 0px));
   }
   /* compact rows in the panel: title + piece + result; the one-liners are in the case studies */
   .work__list .plist__head {

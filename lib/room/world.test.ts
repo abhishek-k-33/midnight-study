@@ -140,6 +140,14 @@ describe("camera world", () => {
     }
   });
 
+  it("Projects, About and Skills rest for at least 0.6 screen at 1440 × 900", () => {
+    const { legs } = timeline(1440, 900);
+    for (const id of ["work", "about", "skills"]) {
+      const i = SCENES.findIndex((s) => s.id === id);
+      expect((legs[i + 1].y0 - legs[i].y1) / sceneUnit(1440, 900)).toBeGreaterThanOrEqual(0.6);
+    }
+  });
+
   it("knows when Mero is out of shot", () => {
     const [vw, vh] = [1440, 900];
     expect(inView(viewFor(HERO_REST, vw, vh), 1664, 1094, vw, vh)).toBe(true);

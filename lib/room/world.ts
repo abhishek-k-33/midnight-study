@@ -186,8 +186,9 @@ export const HERO_PUSH: Keyframe = { wx: 1664.6, wy: 1054, fx: 0.45, ox: 296.6, 
  * world (1540–1795, 760–995), the cork board hangs above the hero copy's
  * plain wall (it must stay out of the hero view), not beside the shelf, and
  * Contact's text sits on the right (the left of that shot is the busy desk).
- * Lengths: §4.4 (1.5) plus a little where the pan out of a scene is long, so the
- * camera never outruns the scroll (see buildLegs). How I work: 5.0 for its five
+ * Lengths: §4.4 (1.5) plus what the pan out of a scene borrows, so the camera
+ * never outruns the scroll (see buildLegs) and Projects, About and Skills still
+ * rest for more than 0.6 screen (§8.3). How I work: 5.0 for its five
  * pinned steps (STEP_COUNT in steps.ts) + 1.0 for the principle cards.
  */
 export const SCENES: readonly SceneDef[] = [
@@ -199,7 +200,7 @@ export const SCENES: readonly SceneDef[] = [
   // the box is the fallback before the first measure
   {
     id: "work",
-    len: 1.8,
+    len: 2.3,
     key: { box: [2282, 1030, 760, 214], s: 1.5, ay: 0.68, seat: TABLE_SEAT },
     side: "left",
     crop: [2236, 990, 560, 300],
@@ -221,7 +222,7 @@ export const SCENES: readonly SceneDef[] = [
   // stand on its top shelf board (seat, measured by RoomMotion; the box is the fallback)
   {
     id: "about",
-    len: 1.8,
+    len: 2.1,
     key: { box: [BOOKSHELF.x - 22, BOOKSHELF.y - 90, BOOKSHELF.w + 44, 708], s: 1.3, seat: SHELF_SEAT },
     side: "right",
     crop: [BOOKSHELF.x - 40, 600, 500, 380],
@@ -230,7 +231,7 @@ export const SCENES: readonly SceneDef[] = [
   // (seat, measured by RoomMotion; the box, the framed board, is the fallback)
   {
     id: "skills",
-    len: 2,
+    len: 2.4,
     key: {
       box: [CORK.x - CORK_FRAME, CORK.y - CORK_FRAME, CORK.w + 2 * CORK_FRAME, CORK.h + 2 * CORK_FRAME],
       s: 1.3,
@@ -337,6 +338,13 @@ export function mixLinear(a: View, b: View, t: number): View {
 }
 
 const centre = (v: View, vw: number, vh: number) => ({ x: (vw / 2 - v.tx) / v.S, y: (vh / 2 - v.ty) / v.S });
+
+/** How far apart two views look, world units (between the points under the viewport centre). */
+export function viewDistance(a: View, b: View, vw: number, vh: number) {
+  const ca = centre(a, vw, vh);
+  const cb = centre(b, vw, vh);
+  return Math.hypot(cb.x - ca.x, cb.y - ca.y);
+}
 
 /**
  * Camera move: the viewport centre travels in a straight line, zoom changes

@@ -808,9 +808,16 @@ GSAP equivalents: spring = `CustomEase` from the same bezier (or `back.out(1.6)`
 | Skills | camera to cork board; card stack slides in from the desk (settle) | Threads draw on hover/focus only |
 | Contact | camera to the sill and the envelope; no cat in shot (the hero cat is out of frame) | "To be continued ⟵" at the very bottom |
 
-ScrollTrigger: camera `scrub: 0.8`; text reveals `scrub: false` (play once on enter at 70% viewport). Lenis: `lerp: 0.1`, `wheelMultiplier: 1`, disabled on touch (native scroll) and under reduced motion.
+**As built (`lib/room/world.ts`, `lib/room/trip.ts`, `RoomMotion.tsx`; 2026-12-22):**
 
-**Keyboard focus moves the camera:** when focus enters a section, scroll to that section's settled position (Lenis `scrollTo`, 700ms settle; instant under reduced motion).
+- **Lengths** (screens): Hero 2.2, Statement 2.4, Projects **2.3**, How I work 6, About **2.1**, Skills **2.4**, Contact ends the page. Projects, About and Skills rest for at least 0.6 screen at 1440 × 900.
+- **Follow:** the camera closes the gap to the scroll by time, `1 − e^(−dt / 84ms)` (18% per frame at 60 Hz, the same speed on every screen; a frame counts for 50ms at most).
+- **Text between scenes:** the old text fades over the first 0.25 screen of the pan and rises 24px (panels and the paper sheet; How I work's stepper only fades). The new text fades in from 45% to 85% of the pan.
+- **Trips:** a jump (header link, keyboard focus) to a scene 2 or more away, or over 2.5 screens, moves the camera straight there by time: `clamp(650, 500 + 0.3 × distance in world units, 900)` ms, `smooth` easing. Old text fades out in 180ms, then the page scroll jumps once and the focus moves with it; the new text fades in and rises 16px over the last 320ms. The board, books and cards left behind stay in the room until the end; cats swap half-way. The room takes no clicks meanwhile. Wheel, touch or a scroll key before the jump cancels it (text back in 150ms, camera in 250ms); after it the trip ends within 250ms. Shorter jumps keep the 1.2s glide (0.7s for focus). Phones and reduced motion: no trips.
+
+Original plan: ScrollTrigger: camera `scrub: 0.8`; text reveals `scrub: false` (play once on enter at 70% viewport). Lenis: `lerp: 0.1`, `wheelMultiplier: 1`, disabled on touch (native scroll) and under reduced motion.
+
+**Keyboard focus moves the camera:** when focus enters a section, scroll to that section's settled position (Lenis `scrollTo`, 700ms settle, or a trip when it is far; instant under reduced motion).
 
 ### 8.4 Mero in her places
 
