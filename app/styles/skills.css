@@ -583,11 +583,16 @@
       background: none;
       box-shadow: none;
     }
-    /* everything on it slides up onto the cork together as the camera arrives,
-       solid well before it is clickable (§8.3, M3) */
+    /* everything on it slides up onto the cork together as the camera arrives:
+       an empty board first, the cards solid by --in 0.4 (§8.3) */
     .cork__board > * {
       transform: translateY(calc((1 - var(--in, 1)) * 40 * var(--cu)));
-      opacity: min(1, 0.2 + 2 * var(--in, 1));
+      opacity: min(1, 2.5 * var(--in, 1));
+    }
+    /* … and no clicks on cards that are not seen yet (RoomMotion: under 40%) */
+    .scene[data-board-empty] .cork__board,
+    .scene[data-board-empty] .cork__board .fcard__back a {
+      pointer-events: none;
     }
 
     /* a deck: its label, then the shingled cards (an index-card file) */

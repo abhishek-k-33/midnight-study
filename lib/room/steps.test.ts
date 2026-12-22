@@ -1,6 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { howNotes, howPrinciples, howSteps } from "@/content/how-i-work";
-import { SCAN_LEN, STEP_COUNT, STEP_LAND, scanAt, stepAt, stepKey, stepProgress, stepScrollY } from "./steps";
+import {
+  holdExit,
+  SCAN_LEN,
+  STEP_COUNT,
+  STEP_LAND,
+  scanAt,
+  stepAt,
+  stepKey,
+  stepProgress,
+  stepScrollY,
+} from "./steps";
+
+describe("holdExit: the pills and the screen fade as the hold leaves", () => {
+  it("nothing fades while the hold is pinned", () => {
+    expect(holdExit(-400, 900)).toEqual({ pills: 0, screen: 0 });
+    expect(holdExit(0, 900)).toEqual({ pills: 0, screen: 0 });
+  });
+  it("the pills are gone after 0.15 screen, the monitor after 0.35", () => {
+    const at = holdExit(0.15 * 900, 900);
+    expect(at.pills).toBeCloseTo(1);
+    expect(at.screen).toBeCloseTo(0.15 / 0.35);
+    expect(holdExit(0.34 * 900, 900).screen).toBeLessThan(1);
+    expect(holdExit(0.35 * 900, 900).screen).toBeCloseTo(1);
+    expect(holdExit(5000, 900)).toEqual({ pills: 1, screen: 1 });
+  });
+});
 
 describe("stepAt: hold progress → step", () => {
   it("splits the hold into five equal slots", () => {

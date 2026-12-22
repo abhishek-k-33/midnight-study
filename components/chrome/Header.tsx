@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MeroAvatar } from "@/components/cat/MeroAvatar";
 import { FileText, List, X } from "@/components/icons";
@@ -9,6 +8,7 @@ import { CopyEmail } from "./CopyEmail";
 import { HashLink } from "./HashLink";
 import { NAV } from "./nav";
 import { SimpleViewLink } from "./SimpleViewLink";
+import { StudyLogoLink } from "./StudyLogoLink";
 
 /**
  * Site header (DESIGN.md §5.1): one frosted cream glass pill with a running
@@ -208,8 +208,7 @@ export function Header({
           <i />
         </div>
 
-        <Link
-          href="/study"
+        <StudyLogoLink
           className="glass__chip glass__logo"
           aria-label={`${monogram}, ${name}, Midnight Study home`}
         >
@@ -219,7 +218,7 @@ export function Header({
           <span aria-hidden="true" className="glass__mono">
             {monogram}
           </span>
-        </Link>
+        </StudyLogoLink>
 
         <nav
           ref={nav}

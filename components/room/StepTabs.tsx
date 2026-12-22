@@ -15,7 +15,8 @@ export interface StepTab {
  * The How I work stepper (DESIGN.md §5.14) as an ARIA tablist with manual
  * activation: arrow keys / Home / End move focus, Enter or Space (or a click)
  * picks the step. Inactive panels stay in the layout (visibility: hidden, so
- * the text box never changes height between steps) and out of the a11y tree.
+ * the text box never changes height between steps) and, from the first frame of
+ * their fade (inert), out of the a11y tree and the Tab order.
  * Renders the head, the pill row and the tab panels; the parent hold places
  * them (how.css), so the pills can run along the bottom in camera mode.
  *
@@ -95,6 +96,7 @@ export function StepTabs({ head, tabs, panels }: { head: ReactNode; tabs: StepTa
           tabIndex={k === step ? 0 : -1}
           data-off={k !== step || undefined}
           aria-hidden={k !== step || undefined}
+          inert={k !== step}
           className="hiw__tabpanel"
         >
           {panel}

@@ -1048,9 +1048,10 @@
       aspect-ratio: 220 / 146;
       margin-bottom: 6svh;
       z-index: 1;
-      /* the screen and its notes switch off as the hold leaves (--exit) and the
-         camera turns to About (--out), all within the first quarter of the move */
-      opacity: calc(max(0, 1 - max(var(--exit, 0), var(--out, 0) * 4)) * var(--trip-text, 1));
+      /* the screen and its notes switch off as the hold leaves (--screen-exit:
+         slower than the pills, the camera still rests on them), and at the latest
+         as the camera turns to About (--out) */
+      opacity: calc(max(0, 1 - max(var(--screen-exit, 0), var(--out, 0) * 4)) * var(--trip-text, 1));
     }
     .hiw-stage--live .hiw-mon {
       position: absolute;
@@ -1242,23 +1243,36 @@
     .ui__stats {
       transition: opacity 300ms var(--ease-out) 200ms;
     }
-    .hiw__tabpanel:not([data-off]) {
-      animation: hiw-in 360ms var(--ease-settle);
+    /* a step change: the old text fades where it is, then the new one moves in
+       from below going forward, from above going back. Hidden panels wait on
+       their own side: the steps before the current one above, those after it
+       below (~). Transitions, so nothing plays when the scene first appears. */
+    .hiw__tabpanel {
+      transition:
+        opacity 280ms var(--ease-settle) 80ms,
+        translate 280ms var(--ease-settle) 80ms;
     }
-  }
-  @keyframes hiw-in {
-    from {
+    .hiw__tabpanel[data-off] {
       opacity: 0;
-      translate: 0 8px;
+      translate: 0 -10px;
+      transition:
+        opacity 120ms var(--ease-in),
+        translate 0s 120ms,
+        visibility 0s 120ms;
+    }
+    .hiw__tabpanel:not([data-off]) ~ .hiw__tabpanel[data-off] {
+      translate: 0 10px;
     }
   }
 }
 
-/* Camera: once the pills and the screen are mostly faded out (the hold has
-   scrolled away, --exit, or the camera has turned, --out; RoomMotion sets
-   data-gone under 40% opacity) they must not take a click or a hover either. Tabs stay
-   focusable (a focused tab brings the camera back, RoomMotion). */
-.hiw[data-gone] :is(.hiw__tabs, .hiw-stage--live) {
+/* Camera: once the pills or the screen are mostly faded out (the hold has
+   scrolled away, --exit / --screen-exit, or the camera has turned, --out;
+   RoomMotion sets data-gone / data-screen-gone under 40% opacity) they must not
+   take a click or a hover either. Tabs stay focusable (a focused tab brings the
+   camera back, RoomMotion). */
+.hiw[data-gone] .hiw__tabs,
+.hiw[data-screen-gone] .hiw-stage--live {
   pointer-events: none;
 }
 

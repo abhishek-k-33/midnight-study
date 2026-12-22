@@ -32,6 +32,17 @@ export function scanAt(f: number, n = STEP_COUNT): number {
   return clamp01((clamp01(f) * n - SCAN_STEP) / SCAN_LEN);
 }
 
+/** The pills are gone this far (screens) after the hold unpins: they scroll over the monitor. */
+export const PILLS_OUT = 0.15;
+/** … the monitor's screen and its notes by this far: the camera still rests on them. */
+export const SCREEN_OUT = 0.35;
+
+/** How far the pills and the screen have faded (0..1), `past` px after the hold unpinned. */
+export const holdExit = (past: number, vh: number) => ({
+  pills: clamp01(past / (PILLS_OUT * vh)),
+  screen: clamp01(past / (SCREEN_OUT * vh)),
+});
+
 /** Step → progress through the hold where that step is settled (what a tab click scrolls to). */
 export function stepProgress(step: number, n = STEP_COUNT): number {
   const k = Math.min(n - 1, Math.max(0, Math.round(step)));

@@ -9,7 +9,7 @@ import { squareColour, toCoord } from "@/lib/chess/squares";
 import { FILES, type PieceType, type Square } from "@/lib/chess/types";
 import { glideEnd } from "@/lib/motion/glide";
 import { headerClearance } from "@/lib/room/clearance";
-import { NAV_EVENT } from "@/lib/room/trip";
+import { holdTrips, NAV_EVENT } from "@/lib/room/trip";
 import { HEADER_PX } from "@/lib/room/world";
 import {
   entryKey,
@@ -149,6 +149,7 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
     const size = layoutKey();
     let raf = 0;
     let tries = 0;
+    holdTrips(true);
     const restore = () => {
       if (work) {
         const top = work.getBoundingClientRect().top + window.scrollY;
@@ -177,11 +178,16 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
             else window.scrollTo({ top: y, behavior: "instant" });
           }
         }
-        if (frame.current) void landVeil(frame.current);
+        const release = () => holdTrips(false);
+        if (frame.current) void landVeil(frame.current).then(release, release);
+        else release();
       }
     };
     raf = requestAnimationFrame(restore);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      holdTrips(false);
+    };
   }, []);
 
   /* ---------- opening a case study ---------- */
