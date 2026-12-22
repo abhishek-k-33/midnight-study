@@ -63,8 +63,20 @@ export interface TripRequest {
   id: string;
   /** where the page scroll should land, px */
   y: number;
+  /** false: the focus stays where it is (the logo) */
+  focus?: boolean;
 }
 
 /** False when nobody takes it (not the camera room, or a short way): glide instead. */
 export const askTrip = (detail: TripRequest) =>
   !window.dispatchEvent(new CustomEvent<TripRequest>(TRIP_EVENT, { detail, cancelable: true }));
+
+/**
+ * No trip while the board lands after a case study: ChessBoard places the page
+ * over its first few frames, then the flip aims at where the board stands.
+ */
+let held = false;
+export const holdTrips = (on: boolean) => {
+  held = on;
+};
+export const tripsHeld = () => held;

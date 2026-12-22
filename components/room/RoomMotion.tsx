@@ -16,8 +16,9 @@ import {
   type CatWindow,
 } from "@/lib/room/cats";
 import { headerClearance } from "@/lib/room/clearance";
+import { pageEnd } from "@/lib/room/page-ends";
 import { SHOW_SCENE_EVENT } from "@/lib/room/shelf";
-import { scanAt, stepAt, stepScrollY } from "@/lib/room/steps";
+import { holdExit, scanAt, SCREEN_OUT, stepAt, stepScrollY } from "@/lib/room/steps";
 import {
   broughtThere,
   followStep,
@@ -29,6 +30,7 @@ import {
   TEXT_BACK_MS,
   TRIP_EVENT,
   tripMs,
+  tripsHeld,
   type TripRequest,
 } from "@/lib/room/trip";
 import {
@@ -83,7 +85,8 @@ import {
  * On .hero__scene: --p (stack: its parallax); on .hero__tokens: --mx, --my (camera).
  * On each scene: --out (0 → 1) fades its panel as the camera leaves for the next one;
  *   --in (0 → 1) fades its text-side scrim in as it arrives.
- * Trips (camera mode, lib/room/trip.ts): a jump to a far scene moves the camera by
+ * Trips (camera mode, lib/room/trip.ts): a jump to a far scene (header, logo,
+ *   Home / End, keyboard focus) moves the camera by
  *   time, straight there. The page scroll jumps once, 180ms in, when the old text
  *   is gone. Until the end every scene but the target keeps the scroll value it
  *   was last drawn at (`shown`), so what stands in the room leaves with the room.
@@ -716,8 +719,8 @@ export function RoomMotion() {
       }
     };
 
-    /** How far the How I work hold has scrolled away (0..1, steps() sets it). */
-    let hiwExit = 0;
+    /** How far the How I work hold has scrolled away: its pills, its screen (steps() sets it). */
+    let hiwExit = holdExit(0, 1);
     /** How I work: the step, the scan line and the notes, from the scroll through the pinned track. */
     const steps = (y: number, arrived: boolean) => {
       // only in its own layout: right after a mode switch this run can still
@@ -727,15 +730,16 @@ export function RoomMotion() {
       const k = String(stepAt(f));
       if (hiwHold.dataset.step !== k) hiwHold.dataset.step = k;
       put(hiwHold, "--scan", scanAt(f).toFixed(3));
-      // the hold unpins and scrolls away: the pills and the screen fade over the
-      // first 15% of a screen of that (they would sweep over the monitor)
-      const exit = clamp01((y - hiwTrackAt.top - hiwTrackAt.span) / (0.15 * vh));
-      put(hiwHold, "--exit", exit.toFixed(3));
-      hiwExit = exit;
+      // the hold unpins and scrolls away: the pills fade at once (they would sweep
+      // over the monitor), the screen slower (the camera still rests on it)
+      const end = hiwTrackAt.top + hiwTrackAt.span;
+      hiwExit = holdExit(y - end, vh);
+      put(hiwHold, "--exit", hiwExit.pills.toFixed(3));
+      put(hiwHold, "--screen-exit", hiwExit.screen.toFixed(3));
       // the notes go up as the camera arrives, and come down as the hold leaves
       hiwHold.toggleAttribute(
         "data-live",
-        arrived && y >= hiwTrackAt.top - 0.25 * vh && y <= hiwTrackAt.top + hiwTrackAt.span + 0.2 * vh,
+        arrived && y >= hiwTrackAt.top - 0.25 * vh && y <= end + SCREEN_OUT * vh,
       );
       // the four cards scroll on after the hold; the camera is already turning
       // to About by then, so they fade as they near the top of the screen
@@ -833,10 +837,12 @@ export function RoomMotion() {
           // a panel takes clicks only while it is mostly visible (room.css): the
           // same product as its opacity in CSS
           sec.toggleAttribute("data-faded", fin * (1 - out) * text[i] < 0.4);
-          // the pills and the monitor screen fade by max(--exit, --out × 4)
+          // the pills and the monitor screen fade by max(their exit, --out × 4)
           // (how.css): no clicks once that leaves them under 40% opacity
-          if (hiwHold && sec.contains(hiwHold))
-            hiwHold.toggleAttribute("data-gone", Math.max(hiwExit, out * 4) > 0.6);
+          if (hiwHold && sec.contains(hiwHold)) {
+            hiwHold.toggleAttribute("data-gone", Math.max(hiwExit.pills, out * 4) > 0.6);
+            hiwHold.toggleAttribute("data-screen-gone", Math.max(hiwExit.screen, out * 4) > 0.6);
+          }
         }
         // (a trip away from the hero lets her sleep until she is out of shot: she would
         // skip the waking poses, and vanish while the lazy sit pose is still loading)
@@ -902,7 +908,7 @@ export function RoomMotion() {
     };
     /** Go to scene i, landing on scroll y; false = a short way, or no Lenis yet: glide. */
     const startTrip = (i: number, y: number, focus = false) => {
-      if (!camera || !lenis || i < 0) return false;
+      if (!camera || !lenis || i < 0 || tripsHeld()) return false;
       // already on the way there (Tab right after a header jump, the same link twice)
       if (trip && !trip.back && trip.i === i && (!trip.jumped || Math.abs(trip.y - y) <= 2)) {
         trip.focus ||= focus;
@@ -980,8 +986,17 @@ export function RoomMotion() {
       last = { scene: trip.i, f: m.h > vh ? clamp01((trip.y - m.top) / (m.h - vh)) : 0, step };
     };
     const onTrip = (e: Event) => {
-      const { id, y } = (e as CustomEvent<TripRequest>).detail;
-      if (startTrip(SCENES.findIndex((s) => s.id === id), y, true)) e.preventDefault();
+      const { id, y, focus = true } = (e as CustomEvent<TripRequest>).detail;
+      if (startTrip(SCENES.findIndex((s) => s.id === id), y, focus)) e.preventDefault();
+    };
+    const endOf = (e: KeyboardEvent) => pageEnd(e, !!document.querySelector("dialog[open]"));
+    // Home / End on the page itself, after every widget has had its say (bubble):
+    // from far away a trip; else the browser scrolls, as always. The focus stays.
+    const onPageEnd = (e: KeyboardEvent) => {
+      const to = endOf(e);
+      if (!to) return;
+      const y = to === "top" ? 0 : document.documentElement.scrollHeight - window.innerHeight;
+      if (startTrip(sceneAt(y), y)) e.preventDefault();
     };
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && e.deltaY) interrupt();
@@ -991,7 +1006,8 @@ export function RoomMotion() {
       const on = (e.target as Element | null)?.closest(".room [data-scene]");
       // opening something in the room measures where it stands: be there first
       if ((e.key === "Enter" || e.key === " ") && !e.repeat && on && on !== e.target) landTrip();
-      else if (scrollsPage(e)) interrupt();
+      // (Home / End start their own trip from here: onPageEnd)
+      else if (scrollsPage(e) && !endOf(e)) interrupt();
     };
     // a click without a pointer (a screen reader) gets past the sheet that takes
     // the clicks (room.css; a click on the sheet itself lands on .room)
@@ -1049,7 +1065,7 @@ export function RoomMotion() {
           // else the scrollbar, or a glide of the page's own
           if (!landIfThere(trip.y0) && Math.abs(target - trip.y0) > 2) interrupt();
         } else if (Math.abs(target - was) > vh || sceneAt(target) !== trip.i) {
-          // off to another scene (Back, Home / End): straight there, not through the room
+          // off to another scene (Back, the scrollbar): straight there, not through the room
           cur = target;
           setOff(sceneAt(cur), cur, "moved");
         } else if (target !== was) {
@@ -1225,6 +1241,7 @@ export function RoomMotion() {
       window.addEventListener("wheel", onWheel, { capture: true, passive: true });
       window.addEventListener("touchstart", interrupt, { capture: true, passive: true });
       window.addEventListener("keydown", onKey, true);
+      window.addEventListener("keydown", onPageEnd);
       window.addEventListener("popstate", onPop);
       room.addEventListener("click", onClick, true);
       // entering camera mode with focus inside a scene (a mode switch: reduced
@@ -1274,6 +1291,7 @@ export function RoomMotion() {
       window.removeEventListener("wheel", onWheel, true);
       window.removeEventListener("touchstart", interrupt, true);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keydown", onPageEnd);
       window.removeEventListener("popstate", onPop);
       room.removeEventListener("click", onClick, true);
       room.classList.remove("is-moving");
@@ -1287,6 +1305,7 @@ export function RoomMotion() {
       }
       if (hiwHold) {
         hiwHold.removeAttribute("data-gone");
+        hiwHold.removeAttribute("data-screen-gone");
         // left elsewhere (e.g. About): the next mode opens How I work on its
         // first step, not on the Measure the scroll left behind (a kept step
         // is put back by restore())

@@ -49,13 +49,21 @@ export function scrollsPage(e: KeyboardEvent) {
   );
 }
 
+/** Run `fn` once the URL shows `#id`; if the visitor scrolls first, only the focus moves (afterPush). */
+export const afterHash = (id: string, fn: () => void) =>
+  afterPush(
+    () => location.hash === `#${id}`,
+    fn,
+    () => document.getElementById(id)?.focus({ preventScroll: true }),
+  );
+
 /**
- * Run `fn` once the URL shows `#id` (the router pushes the entry a moment after
- * the click), however long that takes. If the visitor scrolls first (wheel,
- * touch, a scroll key), they have taken over: the pending glide is dropped, so
- * it cannot override them.
+ * Run `fn` once the URL is the link's (`landed`; the router pushes the entry a
+ * moment after the click), however long that takes. If the visitor scrolls first
+ * (wheel, touch, a scroll key), they have taken over: the pending glide is
+ * dropped, so it cannot override them, and `dropped` runs instead.
  */
-export function afterHash(id: string, fn: () => void) {
+export function afterPush(landed: () => boolean, fn: () => void, dropped?: () => void) {
   cancelAnimationFrame(pending);
   unhook();
   const start = performance.now();
@@ -66,9 +74,9 @@ export function afterHash(id: string, fn: () => void) {
     cancelAnimationFrame(pending);
     unhook();
     const focusLater = () => {
-      if (location.hash === `#${id}` || performance.now() - start > 1000) {
+      if (landed() || performance.now() - start > 1000) {
         pending = 0;
-        document.getElementById(id)?.focus({ preventScroll: true });
+        dropped?.();
       } else pending = requestAnimationFrame(focusLater);
     };
     focusLater();
@@ -99,7 +107,7 @@ export function afterHash(id: string, fn: () => void) {
   // old entry's Back position. If another navigation lands instead (or nothing
   // lands for a minute), give up without scrolling.
   const wait = () => {
-    if (location.hash === `#${id}`) {
+    if (landed()) {
       pending = 0;
       unhook();
       fn();
