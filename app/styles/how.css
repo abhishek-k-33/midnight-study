@@ -992,13 +992,15 @@
       width: auto;
       margin: 0;
       padding: 0;
+      /* it stays put: the head and the step text over it are boxes of their own */
+      translate: none;
     }
     .scene--hiw .hiw__head,
     .scene--hiw .hiw__panels {
       --pad: clamp(24px, 2.4vw, 36px);
       position: relative;
       grid-column: 1;
-      opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
+      opacity: calc(var(--in, 1) * (1 - var(--out, 0)) * var(--trip-text, 1));
     }
     .scene--hiw .hiw__head {
       grid-row: 2;
@@ -1031,7 +1033,7 @@
       justify-content: flex-start;
       /* gone before the hold has scrolled far (RoomMotion --exit) or the camera
          has turned far (--out): never sweeping over the monitor */
-      opacity: max(0, 1 - max(var(--exit, 0), var(--out, 0) * 4));
+      opacity: calc(max(0, 1 - max(var(--exit, 0), var(--out, 0) * 4)) * var(--trip-text, 1));
     }
 
     /* the stage = the screen's box; the art behind it is the live world */
@@ -1048,7 +1050,7 @@
       z-index: 1;
       /* the screen and its notes switch off as the hold leaves (--exit) and the
          camera turns to About (--out), all within the first quarter of the move */
-      opacity: max(0, 1 - max(var(--exit, 0), var(--out, 0) * 4));
+      opacity: calc(max(0, 1 - max(var(--exit, 0), var(--out, 0) * 4)) * var(--trip-text, 1));
     }
     .hiw-stage--live .hiw-mon {
       position: absolute;
@@ -1151,7 +1153,7 @@
         0 24px 60px -24px rgb(7 11 22 / 0.9);
       /* fades as it nears the top of the screen (RoomMotion --cards): the
          camera is turning to About by then, and it would lie over the shelf */
-      opacity: var(--cards, 1);
+      opacity: calc(var(--cards, 1) * var(--trip-text, 1));
       /* the scene box itself takes no clicks in camera mode (room.css) */
       pointer-events: auto;
     }

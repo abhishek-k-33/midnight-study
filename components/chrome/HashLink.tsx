@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ComponentProps, MouseEvent } from "react";
 import { useMotion } from "@/components/motion/MotionProvider";
+import { askTrip, NAV_EVENT } from "@/lib/room/trip";
 import { settle } from "@/lib/room/world";
 
 type Props = Omit<ComponentProps<typeof Link>, "href"> & {
@@ -27,6 +28,26 @@ let pending = 0;
 let unhook = () => {};
 const SCROLL_KEYS = new Set(["Home", "End", "PageUp", "PageDown", " ", "ArrowUp", "ArrowDown"]);
 const TOOLBAR_KEYS = new Set(["Home", "End", " "]);
+
+/** Is this key about to scroll the page (and not move inside a field, a tablist, a toolbar)? */
+export function scrollsPage(e: KeyboardEvent) {
+  const t = e.target as Element | null;
+  if (!SCROLL_KEYS.has(e.key) || t?.closest("input, textarea, select, [contenteditable], [role=tablist]"))
+    return false;
+  // a toolbar (the bookshelf, the Skills decks in camera mode) uses
+  // Home/End/Space; on the shelf Up/Down still scroll the page
+  if (TOOLBAR_KEYS.has(e.key) && t?.closest("[role=toolbar]")) return false;
+  // the Skills decks are vertical toolbars: Up/Down on a card move along a
+  // deck (a proof link on a card's back keeps them for the page)
+  return !(
+    (e.key === "ArrowUp" || e.key === "ArrowDown") &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.shiftKey &&
+    t?.closest("[data-flashcards] [role=toolbar] .fcard__flip")
+  );
+}
 
 /**
  * Run `fn` once the URL shows `#id` (the router pushes the entry a moment after
@@ -53,24 +74,7 @@ export function afterHash(id: string, fn: () => void) {
     focusLater();
   };
   const onKey = (e: KeyboardEvent) => {
-    const t = e.target as Element | null;
-    if (!SCROLL_KEYS.has(e.key) || t?.closest("input, textarea, select, [contenteditable], [role=tablist]"))
-      return;
-    // a toolbar (the bookshelf, the Skills decks in camera mode) uses
-    // Home/End/Space; on the shelf Up/Down still scroll the page
-    if (TOOLBAR_KEYS.has(e.key) && t?.closest("[role=toolbar]")) return;
-    // the Skills decks are vertical toolbars: Up/Down on a card move along a
-    // deck (a proof link on a card's back keeps them for the page)
-    if (
-      (e.key === "ArrowUp" || e.key === "ArrowDown") &&
-      !e.altKey &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.shiftKey &&
-      t?.closest("[data-flashcards] [role=toolbar] .fcard__flip")
-    )
-      return;
-    drop();
+    if (scrollsPage(e)) drop();
   };
   window.addEventListener("wheel", drop, { capture: true, passive: true });
   window.addEventListener("touchstart", drop, { capture: true, passive: true });
@@ -113,8 +117,10 @@ export function afterHash(id: string, fn: () => void) {
  *
  * Camera mode (the room): the router does not scroll (`scroll={false}`). Once it
  * has pushed the new entry, so the entry we came from keeps its real scroll
- * position for Back, Lenis glides to the target: a scene's top is where its
- * camera has settled. RoomMotion ignores this programmatic focus on the section.
+ * position for Back, the room makes a trip to a far scene (lib/room/trip.ts) or
+ * Lenis glides to a near one: a scene's top is where its camera has settled.
+ * RoomMotion ignores this programmatic focus on the section; on a trip it moves
+ * the focus itself, with the page (a cancelled trip leaves it where it was).
  *
  * A click on the hash we are already on is not a navigation, so the router does
  * nothing: we scroll the target into view ourselves (instant, like the router;
@@ -129,12 +135,15 @@ export function HashLink({ target, before, onClick, ...rest }: Props) {
   function handle(e: MouseEvent<HTMLAnchorElement>) {
     onClick?.(e);
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    window.dispatchEvent(new Event(NAV_EVENT));
     before?.();
     const el = document.getElementById(target);
     if (camera && el) {
       afterHash(target, () => {
         if (!el.isConnected) return;
         const y = el.getBoundingClientRect().top + window.scrollY;
+        // a far scene: the room takes the camera (and the focus) straight there
+        if (askTrip({ id: target, y })) return;
         if (lenis) lenis.scrollTo(y, { duration: 1.2, easing: settle });
         else window.scrollTo({ top: y });
         el.focus({ preventScroll: true });

@@ -620,12 +620,12 @@ html.lenis body {
     /* the tokens belong to the hero shot: gone once the camera leaves it
        (else they float beside the monitor in How I work) */
     .hero__tokens {
-      opacity: calc(1 - var(--away, 0));
+      opacity: calc((1 - var(--away, 0)) * var(--trip-text, 1));
     }
     .room-note {
       --nx: var(--nx-w);
       --ny: var(--ny-w);
-      opacity: calc(1 - var(--away, 0));
+      opacity: calc((1 - var(--away, 0)) * var(--trip-text, 1));
       /* scales with the art so the arrow keeps pointing at the same spot */
       font-size: calc(30 * var(--u));
       line-height: var(--text-hand-l--line-height);
@@ -664,7 +664,7 @@ html.lenis body {
       pointer-events: auto;
       width: min(800px, 56%);
       padding-bottom: 2vh;
-      opacity: calc(1 - var(--copy-out));
+      opacity: calc((1 - var(--copy-out)) * var(--trip-text, 1));
       translate: 0 calc(var(--copy-out) * -32px);
     }
     .hero__title {
@@ -678,7 +678,7 @@ html.lenis body {
       top: 50%;
       margin: 0;
       width: min(800px, 56%);
-      opacity: var(--after);
+      opacity: calc(var(--after) * var(--trip-text, 1));
       translate: 0 calc(-50% + (1 - var(--after)) * 32px);
       pointer-events: none;
     }
@@ -714,7 +714,9 @@ html.lenis body {
       box-shadow:
         0 0 0 1px rgb(239 230 210 / 0.06),
         0 24px 60px -24px rgb(7 11 22 / 0.9);
-      opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
+      opacity: calc(var(--in, 1) * (1 - var(--out, 0)) * var(--trip-text, 1));
+      /* it leaves upwards like the hero headline; on a trip it rises into place */
+      translate: 0 calc(var(--out, 0) * -24px + var(--trip-rise, 0px));
     }
     .scene__text {
       padding-inline: 0;
@@ -735,7 +737,7 @@ html.lenis body {
         rgb(13 19 38 / 0.5) calc(max(var(--margin), (100vw - var(--max-page)) / 2) + min(33rem, 40vw) * 0.6),
         rgb(13 19 38 / 0) calc(max(var(--margin), (100vw - var(--max-page)) / 2) + min(33rem, 40vw) + 24px)
       );
-      opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
+      opacity: calc(var(--in, 1) * (1 - var(--out, 0)) * var(--trip-text, 1));
     }
     .scene[data-side="right"] .scene__hold::before {
       transform: scaleX(-1);
@@ -764,6 +766,14 @@ html.lenis body {
     .scene[data-faded] .hiw__head,
     .scene[data-faded] .hiw__panels {
       pointer-events: none;
+    }
+    /* the camera is on a trip (RoomMotion): a clear sheet over the room takes the
+       clicks, so nothing still moving is hit; the header stays above it */
+    .room[data-trip]::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 10;
     }
     .room[data-copy-gone] .hero__copy-inner {
       pointer-events: none;
@@ -805,7 +815,8 @@ html.lenis body {
       width: min(700px, 50vw);
       margin: 0 0 0 max(var(--margin), calc((100vw - var(--max-page)) / 2));
       padding: clamp(28px, 5svh, 52px) clamp(28px, 3.6vw, 56px);
-      opacity: calc(1 - var(--out, 0));
+      opacity: calc((1 - var(--out, 0)) * var(--trip-text, 1));
+      translate: 0 calc(var(--out, 0) * -24px + var(--trip-rise, 0px));
     }
     .statement--paper {
       font-size: clamp(30px, 2.9vw, 46px);

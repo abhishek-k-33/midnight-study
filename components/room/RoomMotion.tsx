@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { scrollsPage } from "@/components/chrome/HashLink";
 import { useMotion } from "@/components/motion/MotionProvider";
 import { REDUCED_QUERY, resolveMode, WIDE_QUERY, type MotionMode } from "@/lib/motion/modes";
 import {
@@ -18,12 +19,29 @@ import { headerClearance } from "@/lib/room/clearance";
 import { SHOW_SCENE_EVENT } from "@/lib/room/shelf";
 import { scanAt, stepAt, stepScrollY } from "@/lib/room/steps";
 import {
+  broughtThere,
+  followStep,
+  HURRY_MS,
+  isTrip,
+  JUMP_MS,
+  MAX_FRAME_MS,
+  textIn,
+  TEXT_BACK_MS,
+  TRIP_EVENT,
+  tripMs,
+  type TripRequest,
+} from "@/lib/room/trip";
+import {
+  arcDip,
   buildLegs,
   clamp01,
   CORK_SEAT,
   HEADER_PX,
   inView,
+  lerp,
+  mixCamera,
   SCENES,
+  sceneUnit,
   SCREEN_SEAT,
   SHELF_SEAT,
   settle,
@@ -33,10 +51,12 @@ import {
   toTransform,
   unitPx,
   viewAt,
+  viewDistance,
   type Free,
   type Leg,
   type Seat,
   type SceneId,
+  type View,
 } from "@/lib/room/world";
 
 /**
@@ -51,16 +71,23 @@ import {
  *  stack   — hero pose + small parallax and the statement fill, from element positions.
  *  reduced — nothing moves: Mero sits, the statement is shown filled (§8.7).
  *
- * Writes on `.room`:
- *   --p, --cam, --mx, --my   (hero; same meaning as in M1)
+ * Variables are written only when they change (put). On `.room`:
+ *   --cam                    (hero; same meaning as in M1, like --p and --mx/--my below)
  *   --copy-out, --after      hero headline out, then the end line in (never both at once)
  *   --away                   hero notes bow out as the camera leaves
  *   data-pose      sleeping | stretch | hello | sit  (hello is a one-time greeting:
  *                  once the visitor has left the hero she sits, §7)
  *   data-offscreen Mero out of shot → her loops pause (§10.2)
  *   is-moving      will-change only while the camera travels
+ *   data-trip      the camera is on a trip: the room takes no clicks (room.css)
+ * On .hero__scene: --p (stack: its parallax); on .hero__tokens: --mx, --my (camera).
  * On each scene: --out (0 → 1) fades its panel as the camera leaves for the next one;
  *   --in (0 → 1) fades its text-side scrim in as it arrives.
+ * Trips (camera mode, lib/room/trip.ts): a jump to a far scene moves the camera by
+ *   time, straight there. The page scroll jumps once, 180ms in, when the old text
+ *   is gone. Until the end every scene but the target keeps the scroll value it
+ *   was last drawn at (`shown`), so what stands in the room leaves with the room.
+ *   --trip-text (its texts' extra opacity) and --trip-rise on each scene.
  * Seated elements (camera mode): HTML that stands on a spot in the world.
  *   The board stands on the side table (the scoresheet lies beside it, seated
  *   on the board's spot); the How I work stage (its screen and
@@ -108,6 +135,29 @@ const CAT_READY_MS = 60;
  */
 let place: { mode: MotionMode; scene: number; f: number; step?: number; at: number } | null = null;
 
+/** A running trip (see the header). */
+interface Trip {
+  /** the scene it goes to, and the page scroll it lands on */
+  i: number;
+  y: number;
+  /** the page scroll it started from: any change before the jump is the visitor's */
+  y0: number;
+  /** its own clock; the camera moves from ms = start to ms = total */
+  ms: number;
+  start: number;
+  total: number;
+  /** > 1 once the visitor has taken over: end soon */
+  rate: number;
+  jumped: boolean;
+  /** cancelled before the jump: the camera and the text go back to where the scroll is */
+  back: boolean;
+  /** a header jump: the focus moves to the scene with the page (HashLink) */
+  focus: boolean;
+  from: View;
+  /** each scene's --trip-text when it started */
+  text: number[];
+}
+
 export function RoomMotion() {
   const ref = useRef<HTMLSpanElement>(null);
   const { mode, lenis } = useMotion();
@@ -122,6 +172,17 @@ export function RoomMotion() {
     const words = [...room.querySelectorAll<HTMLElement>("[data-statement] [data-i]")];
     const statement = room.querySelector<HTMLElement>("[data-statement]");
     const sections = SCENES.map((s) => room.querySelector<HTMLElement>(`[data-scene="${s.id}"]`));
+    const tokens = room.querySelector<HTMLElement>(".hero__tokens");
+    // what was last written, per run of this effect (its cleanup removes them all)
+    const wrote = new Map<HTMLElement, Map<string, string>>();
+    const put = (el: HTMLElement | null, name: string, value: string) => {
+      if (!el) return;
+      let vars = wrote.get(el);
+      if (!vars) wrote.set(el, (vars = new Map()));
+      if (vars.get(name) === value) return;
+      vars.set(name, value);
+      el.style.setProperty(name, value);
+    };
     const panels = sections.map((s) => s?.querySelector<HTMLElement>(".scene__panel, .paper-sheet") ?? null);
 
     /**
@@ -135,6 +196,13 @@ export function RoomMotion() {
       hold: HTMLElement;
       world: Seat;
       tilt: boolean;
+      /** not text: a trip fades it by hand (the others follow --trip-text) */
+      fade: boolean;
+      /** its opacity and how far it faces the visitor (tilt), now and when the trip started */
+      vis: number;
+      face: number;
+      vis0: number;
+      face0: number;
       /** bottom-centre of `frame` while held (px, viewport) */
       seat?: Seat;
       geo: { stuck: number; off: number; h: number; secTop: number; secH: number };
@@ -147,6 +215,7 @@ export function RoomMotion() {
       hold: string,
       world: Seat,
       tilt: boolean,
+      fade = false,
     ) => {
       const i = SCENES.findIndex((s) => s.id === id);
       const f = typeof frame === "string" ? el?.querySelector<HTMLElement>(frame) : frame;
@@ -159,6 +228,11 @@ export function RoomMotion() {
           hold: h,
           world,
           tilt,
+          fade,
+          vis: 1,
+          face: 1,
+          vis0: 1,
+          face0: 1,
           geo: { stuck: 0, off: 0, h: 0, secTop: 0, secH: 0 },
         });
     };
@@ -170,6 +244,7 @@ export function RoomMotion() {
       ".scene__hold",
       TABLE_SEAT,
       true,
+      true,
     );
     // About: the row of book spines stands on the drawn shelf's top board
     seatOn(
@@ -179,6 +254,7 @@ export function RoomMotion() {
       ".scene__hold",
       SHELF_SEAT,
       false,
+      true,
     );
     // Skills: the board of flashcards lies on the drawn cork
     seatOn(
@@ -188,6 +264,7 @@ export function RoomMotion() {
       ".scene__hold",
       CORK_SEAT,
       false,
+      true,
     );
     // How I work: the pinned hold inside its track, the stage seated on the monitor
     const hiwI = SCENES.findIndex((s) => s.id === "how-i-work");
@@ -277,17 +354,21 @@ export function RoomMotion() {
           : [],
       };
     };
+    /** the scene on screen: the last one whose top has passed 40% of the view */
+    const sceneAt = (y: number) => {
+      let scene = 0;
+      marks.forEach((m, i) => {
+        if (m.top <= y + 0.4 * window.innerHeight) scene = i;
+      });
+      return scene;
+    };
     const track = (y: number) => {
       // The viewport may already have changed (and with it the layout, maybe the
       // mode) before our resize handler ran, and the browser clamps the scroll:
       // only track with marks of the current size, and not right after a resize.
       if (!marks.length || markedAt !== size() || performance.now() - resizedAt < 400 || !live()) return;
       const vh = window.innerHeight;
-      // the scene on screen: the last one whose top has passed 40% of the view
-      let scene = 0;
-      marks.forEach((m, i) => {
-        if (m.top <= y + 0.4 * vh) scene = i;
-      });
+      const scene = sceneAt(y);
       const m = marks[scene];
       // progress through its hold (0 for a section shorter than the screen)
       last = {
@@ -417,6 +498,16 @@ export function RoomMotion() {
     let target = window.scrollY;
     let cur = target;
     let raf = 0;
+    /** the last frame's time, 0 = a new burst (the follow is by time) */
+    let frameAt = 0;
+    let trip: Trip | null = null;
+    /** the view on screen */
+    let view: View = { tx: 0, ty: 0, S: 1 };
+    /** per scene: the scroll value it is drawn at, and its --trip-text */
+    const shown = SCENES.map(() => cur);
+    const text = SCENES.map(() => 1);
+    /** the scroll value that decides the cats: half-way through a trip it becomes the new one */
+    let catY = cur;
     let woke = window.scrollY > 4;
     /** she has said hello and the visitor has moved on: from now on she sits */
     let greeted = false;
@@ -510,8 +601,9 @@ export function RoomMotion() {
     };
 
     /** Keep a seated element on its world spot while the camera travels to / from it. */
-    const seatAt = (s: Seated, y: number, v: { S: number; tx: number; ty: number }) => {
+    const seatAt = (s: Seated, v: View, t: number) => {
       const seat = s.seat;
+      const y = shown[s.i];
       if (!seat) return;
       const into = legs[s.i];
       const away = legs[s.i + 1];
@@ -525,9 +617,20 @@ export function RoomMotion() {
         // and back in its own place: a transform toward a far spot would make
         // the page scroll sideways (overflow-x is clipped too, room.css)
         s.el.style.transform = "";
+        s.vis = s.face = 0;
         return;
       }
-      s.el.style.opacity = "";
+      // a trip: what is left behind fades with the end of it (most of it is out of
+      // shot by then), what it goes to fades in after the jump
+      const staying = !!trip && !trip.back && !(trip.jumped && trip.i === s.i);
+      s.vis = !trip
+        ? 1
+        : trip.back
+          ? lerp(s.vis0, 1, clamp01(trip.ms / TEXT_BACK_MS))
+          : staying
+            ? s.vis0 * (1 - textIn(trip.ms, trip.total))
+            : lerp(s.vis0, 1, clamp01((trip.ms - JUMP_MS) / JUMP_MS));
+      s.el.style.opacity = s.fade && s.vis < 1 ? s.vis.toFixed(3) : "";
       s.el.style.pointerEvents = "";
       // where the spot is now, and where the element would be without a transform
       const sx = s.world.x * v.S + v.tx;
@@ -537,14 +640,16 @@ export function RoomMotion() {
       const holdTop = Math.min(Math.max(g.stuck, g.secTop + g.off - Y), g.secTop + g.secH - Y - g.h);
       const ny = seat.y - g.stuck + holdTop;
       const k = v.S / into.b.S;
-      let t = `translate(${(sx - seat.x).toFixed(1)}px, ${(sy - ny).toFixed(1)}px) scale(${k.toFixed(4)})`;
+      let move = `translate(${(sx - seat.x).toFixed(1)}px, ${(sy - ny).toFixed(1)}px) scale(${k.toFixed(4)})`;
       if (s.tilt) {
         // symmetric ease: the board is still visibly tilted while it comes into view
         const arrive = smooth(clamp01((y - into.y0) / (0.9 * Math.max(1, into.y1 - into.y0))));
-        t += ` perspective(1200px) rotateX(${(50 * (1 - arrive)).toFixed(2)}deg)`;
-        s.el.style.setProperty("--lit", arrive.toFixed(3));
+        // on a trip it turns to the visitor with the trip's time instead
+        s.face = !trip ? arrive : staying ? s.face0 : lerp(s.face0, arrive, smooth(clamp01(t / 0.9)));
+        move += ` perspective(1200px) rotateX(${(50 * (1 - s.face)).toFixed(2)}deg)`;
+        put(s.el, "--lit", s.face.toFixed(3));
       }
-      s.el.style.transform = t;
+      s.el.style.transform = move;
     };
 
     /**
@@ -610,23 +715,23 @@ export function RoomMotion() {
     /** How far the How I work hold has scrolled away (0..1, steps() sets it). */
     let hiwExit = 0;
     /** How I work: the step, the scan line and the notes, from the scroll through the pinned track. */
-    const steps = (y: number) => {
+    const steps = (y: number, arrived: boolean) => {
       // only in its own layout: right after a mode switch this run can still
       // scroll-handle the new, shorter page (it would write a wrong step)
       if (!hiwHold || !live()) return;
       const f = (y - hiwTrackAt.top) / Math.max(1, hiwTrackAt.span);
       const k = String(stepAt(f));
       if (hiwHold.dataset.step !== k) hiwHold.dataset.step = k;
-      hiwHold.style.setProperty("--scan", scanAt(f).toFixed(3));
+      put(hiwHold, "--scan", scanAt(f).toFixed(3));
       // the hold unpins and scrolls away: the pills and the screen fade over the
       // first 15% of a screen of that (they would sweep over the monitor)
       const exit = clamp01((y - hiwTrackAt.top - hiwTrackAt.span) / (0.15 * vh));
-      hiwHold.style.setProperty("--exit", exit.toFixed(3));
+      put(hiwHold, "--exit", exit.toFixed(3));
       hiwExit = exit;
       // the notes go up as the camera arrives, and come down as the hold leaves
       hiwHold.toggleAttribute(
         "data-live",
-        y >= hiwTrackAt.top - 0.25 * vh && y <= hiwTrackAt.top + hiwTrackAt.span + 0.2 * vh,
+        arrived && y >= hiwTrackAt.top - 0.25 * vh && y <= hiwTrackAt.top + hiwTrackAt.span + 0.2 * vh,
       );
       // the four cards scroll on after the hold; the camera is already turning
       // to About by then, so they fade as they near the top of the screen
@@ -634,7 +739,7 @@ export function RoomMotion() {
       const sec = sections[hiwI];
       if (sec && Number.isFinite(hiwMarks.cards)) {
         const c = clamp01((hiwMarks.cards - y + 0.05 * vh) / (0.2 * vh));
-        sec.style.setProperty("--cards", c.toFixed(3));
+        put(sec, "--cards", c.toFixed(3));
         sec.toggleAttribute("data-cards-gone", c < 0.4);
       }
     };
@@ -651,22 +756,43 @@ export function RoomMotion() {
 
     const apply = (y: number) => {
       if (camera) {
-        const p = clamp01((y - tops[0]) / Math.max(1, heroLen - vh));
-        room.style.setProperty("--p", p.toFixed(4));
-        room.style.setProperty("--cam", settle(clamp01(p / 0.65)).toFixed(4));
+        const tr = trip;
+        const t = tr ? clamp01((tr.ms - tr.start) / (tr.total - tr.start)) : 1;
+        // on a trip only the target scene follows the scroll, and only after the jump
+        SCENES.forEach((_, i) => {
+          if (!tr || tr.back || (tr.jumped && i === tr.i)) shown[i] = y;
+          text[i] = !tr
+            ? 1
+            : tr.back
+              ? lerp(tr.text[i], 1, clamp01(tr.ms / TEXT_BACK_MS))
+              : tr.jumped && i === tr.i
+                ? textIn(tr.ms, tr.total)
+                : tr.text[i] * (1 - settle(clamp01(tr.ms / JUMP_MS)));
+          const rise = tr && !tr.back && tr.jumped && i === tr.i ? 16 * (1 - smooth(text[i])) : 0;
+          put(sections[i], "--trip-text", text[i].toFixed(3));
+          put(sections[i], "--trip-rise", `${rise.toFixed(1)}px`);
+        });
+        put(heroScene, "--trip-text", text[0].toFixed(3));
+        if (!tr || tr.back || t >= 0.5) catY = y;
+        const heroP = (at: number) => clamp01((at - tops[0]) / Math.max(1, heroLen - vh));
+        const p = heroP(shown[0]);
+        put(room, "--cam", settle(clamp01(p / 0.65)).toFixed(4));
         // the headline leaves before the end line arrives (no overlap)
         const copyOut = clamp01((p - 0.42) / 0.14);
-        room.style.setProperty("--copy-out", copyOut.toFixed(4));
+        put(room, "--copy-out", copyOut.toFixed(4));
         // the headline and its button take no clicks once mostly faded (room.css)
         room.toggleAttribute("data-copy-gone", copyOut > 0.6);
-        room.style.setProperty("--after", clamp01((p - 0.6) / 0.16).toFixed(4));
+        put(room, "--after", clamp01((p - 0.6) / 0.16).toFixed(4));
         // hero notes bow out as the camera leaves the hero
-        room.style.setProperty("--away", clamp01((y - legs[1].y0) / (0.4 * vh)).toFixed(4));
-        const v = viewAt(y, legs, vw, vh);
+        put(room, "--away", clamp01((shown[0] - legs[1].y0) / (0.4 * vh)).toFixed(4));
+        // (before the jump the trip aims at where the scroll will be)
+        const to = viewAt(tr && !tr.back && !tr.jumped ? tr.y : y, legs, vw, vh);
+        const v = tr ? mixCamera(tr.from, to, smooth(t), vw, vh, arcDip(tr.from, to, vw, vh)) : to;
+        view = v;
         if (world) world.style.transform = toTransform(v, vw, vh);
-        for (const s of seated) seatAt(s, y, v);
+        for (const s of seated) seatAt(s, v, t);
         const Y = window.scrollY;
-        for (const c of pinned) pinAt(c, y, v, Y);
+        for (const c of pinned) pinAt(c, catY, v, Y);
         // the hero cat steps aside only while a place-cat is up (the windows keep
         // the two apart: outside her own window the hero is out of shot anyway)
         const heroOff = pinned.some((c) => c.el.hasAttribute("data-live"));
@@ -674,32 +800,46 @@ export function RoomMotion() {
           if (heroOff) room.dataset.heroCat = "off";
           else room.removeAttribute("data-hero-cat");
         }
-        steps(y);
-        room.toggleAttribute("data-offscreen", !inView(v, MERO_WORLD.x, MERO_WORLD.y, vw, vh, 160));
+        // (a trip: the notes go up near its end)
+        steps(shown[hiwI], !tr || tr.back || tr.i !== hiwI || !tr.jumped || t >= 0.75);
+        const off = !inView(v, MERO_WORLD.x, MERO_WORLD.y, vw, vh, 160);
+        if (off !== room.hasAttribute("data-offscreen")) {
+          room.toggleAttribute("data-offscreen", off);
+          // the tokens catch up with the mouse while still out of shot
+          if (!off) placeTokens();
+        }
         // Hand-offs: each held panel fades within the first quarter screen of the
         // camera's move away from it, and the next one (with its text-side scrim)
-        // only comes up once the camera is ~70% of the way there, so two
-        // scenes' text never stand over the art at once.
+        // comes up from 45% to 85% of the way there, so two scenes' text never
+        // stand over the art at once and the new one is readable before the stop.
         for (let i = 1; i < legs.length; i++) {
           const leg = legs[i];
           const next = legs[i + 1];
-          const out = next ? clamp01((y - next.y0) / (0.25 * vh)) : 0;
-          const fin = i < 2 ? 1 : clamp01(((y - leg.y0) / Math.max(1, leg.y1 - leg.y0) - 0.6) / 0.4);
+          const at = shown[i];
+          const out = next ? clamp01((at - next.y0) / (0.25 * vh)) : 0;
+          // (Skills: later, 65% to 95%. Its panel is on the bookshelf's side and would
+          // come up over the shelf and Mero, who are still in the shot)
+          const [from, span] = SCENES[i].id === "skills" ? [0.65, 0.3] : [0.45, 0.4];
+          const fin =
+            i < 2 ? 1 : clamp01(((at - leg.y0) / Math.max(1, leg.y1 - leg.y0) - from) / span);
           const sec = sections[i];
           if (!sec) continue;
-          sec.style.setProperty("--out", out.toFixed(3));
-          if (i >= 2) sec.style.setProperty("--in", fin.toFixed(3));
+          put(sec, "--out", out.toFixed(3));
+          if (i >= 2) put(sec, "--in", fin.toFixed(3));
           // a panel takes clicks only while it is mostly visible (room.css): the
           // same product as its opacity in CSS
-          sec.toggleAttribute("data-faded", fin * (1 - out) < 0.4);
+          sec.toggleAttribute("data-faded", fin * (1 - out) * text[i] < 0.4);
           // the pills and the monitor screen fade by max(--exit, --out × 4)
           // (how.css): no clicks once that leaves them under 40% opacity
           if (hiwHold && sec.contains(hiwHold))
             hiwHold.toggleAttribute("data-gone", Math.max(hiwExit, out * 4) > 0.6);
         }
-        setPose(pose(p, 0.04, 0.2, y > legs[1].y0 + 0.3 * vh));
+        // (a trip away from the hero lets her sleep until she is out of shot: she would
+        // skip the waking poses, and vanish while the lazy sit pose is still loading)
+        if (!tr || tr.back || tr.i === 0 || off)
+          setPose(pose(heroP(catY), 0.04, 0.2, catY > legs[1].y0 + 0.3 * vh));
         // statement: fills from just before its paper is held, done 0.45vh into the hold (§5.16)
-        fill((y - (tops[1] - 0.35 * vh)) / (0.8 * vh));
+        fill((shown[1] - (tops[1] - 0.35 * vh)) / (0.8 * vh));
       } else {
         // Stack: wake as the desk line (≈80% down the vignette) rises from the
         // bottom of the screen to 55% (M1); light parallax on the vignette.
@@ -710,7 +850,7 @@ export function RoomMotion() {
           p = clamp01((vh - (r.top + r.height * 0.8)) / (vh * 0.45));
           left = r.bottom < 0;
         }
-        room.style.setProperty("--p", p.toFixed(4));
+        put(heroScene, "--p", p.toFixed(4));
         setPose(pose(p, 0.3, 0.7, left));
         if (statement) {
           const r = statement.getBoundingClientRect();
@@ -725,14 +865,155 @@ export function RoomMotion() {
       room.classList.add("is-moving");
     };
 
-    const tick = () => {
+    /* ---------- trips ---------- */
+    const setOff = (i: number, y: number, how: "go" | "back" | "moved", focus = false) => {
+      const go = how === "go";
+      trip = {
+        i,
+        y,
+        y0: window.scrollY,
+        ms: how === "moved" ? JUMP_MS : 0,
+        start: how === "moved" ? JUMP_MS : 0,
+        total: go
+          ? tripMs(viewDistance(view, viewAt(y, legs, vw, vh), vw, vh))
+          : how === "moved"
+            ? JUMP_MS + HURRY_MS
+            : HURRY_MS,
+        rate: 1,
+        jumped: how === "moved",
+        back: how === "back",
+        focus,
+        from: view,
+        text: [...text],
+      };
+      for (const s of seated) {
+        s.vis0 = s.vis;
+        s.face0 = s.face;
+      }
+      room.setAttribute("data-trip", "");
+      if (!raf) {
+        frameAt = 0;
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    /** Go to scene i, landing on scroll y; false = a short way, or no Lenis yet: glide. */
+    const startTrip = (i: number, y: number, focus = false) => {
+      if (!camera || !lenis || i < 0) return false;
+      // already on the way there (Tab right after a header jump, the same link twice)
+      if (trip && !trip.back && trip.i === i && (!trip.jumped || Math.abs(trip.y - y) <= 2)) {
+        trip.focus ||= focus;
+        if (trip.jumped) takeFocus();
+        else {
+          trip.y = y;
+          landIfThere(trip.y0);
+        }
+        return true;
+      }
+      // from what is on screen, not the page scroll: the browser may have moved
+      // that already, to the element that has just got the focus
+      if (!trip && !isTrip(sceneAt(cur), i, y - cur, sceneUnit(vw, vh))) return false;
+      const from = cur;
+      // hold the page still until the jump (a wheel glide may still be running)
+      lenis.reset();
+      setOff(i, y, "go", focus);
+      landIfThere(from);
+      return true;
+    };
+    const takeFocus = () => {
+      if (!trip?.focus) return;
+      trip.focus = false;
+      const sec = sections[trip.i];
+      // (not away from something in the scene the visitor has tabbed to already)
+      if (sec && !sec.contains(document.activeElement)) sec.focus({ preventScroll: true });
+    };
+    /** The browser has scrolled to the focused element by itself: that was the jump. */
+    const landIfThere = (from: number) => {
+      if (!trip || !broughtThere(from, window.scrollY, settledRange(trip.i), vh)) return false;
+      const [a, b] = settledRange(trip.i);
+      // where it put the page is fine if the camera rests there (a field far down
+      // Contact); How I work keeps the spot of the focused step
+      if (trip.i !== hiwI && window.scrollY >= a && window.scrollY <= b) trip.y = window.scrollY;
+      jump();
+      return true;
+    };
+    /** The one scroll jump. No follow after it: that would replay the room. */
+    const jump = () => {
+      if (!trip || trip.back || trip.jumped) return;
+      trip.jumped = true;
+      // (in step with the page first: Lenis skips a jump to where it thinks it is)
+      lenis?.reset();
+      lenis?.scrollTo(trip.y, { immediate: true, force: true });
+      target = cur = trip.y = window.scrollY;
+      takeFocus();
+    };
+    /** Ends it (the next apply() draws the room from the scroll again). */
+    const endTrip = () => {
+      trip = null;
+      room.removeAttribute("data-trip");
+    };
+    /** Land now: nobody is watching (a hidden tab), or the thing in focus is about to open. */
+    const landTrip = () => {
+      if (!trip) return;
+      jump();
+      endTrip();
+      cur = target;
+      apply(cur);
+      track(target);
+    };
+    /** The visitor takes over: before the jump go back, after it arrive soon. */
+    const interrupt = () => {
+      if (!trip || trip.back) return;
+      if (!trip.jumped) setOff(trip.i, trip.y, "back");
+      else if (trip.rate === 1) trip.rate = Math.max(1, (trip.total - trip.ms) / HURRY_MS);
+    };
+    /** Before the layout changes under a trip: count the visitor as already there. */
+    const settlePlace = () => {
+      if (!trip || trip.back) return;
+      const m = marks[trip.i];
+      const step =
+        trip.i === hiwI ? stepAt((trip.y - hiwTrackAt.top) / Math.max(1, hiwTrackAt.span)) : undefined;
+      if (step !== undefined && hiwHold) hiwHold.dataset.step = String(step);
+      last = { scene: trip.i, f: m.h > vh ? clamp01((trip.y - m.top) / (m.h - vh)) : 0, step };
+    };
+    const onTrip = (e: Event) => {
+      const { id, y } = (e as CustomEvent<TripRequest>).detail;
+      if (startTrip(SCENES.findIndex((s) => s.id === id), y, true)) e.preventDefault();
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && e.deltaY) interrupt();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (!trip) return;
+      const on = (e.target as Element | null)?.closest(".room [data-scene]");
+      // opening something in the room measures where it stands: be there first
+      if ((e.key === "Enter" || e.key === " ") && !e.repeat && on && on !== e.target) landTrip();
+      else if (scrollsPage(e)) interrupt();
+    };
+    // a click without a pointer (a screen reader) gets past the sheet that takes
+    // the clicks (room.css; a click on the sheet itself lands on .room)
+    const onClick = (e: MouseEvent) => {
+      if (e.target !== room) landTrip();
+    };
+    // Back / Forward: before the jump stay; after it onScroll sees the leap
+    const onPop = () => {
+      if (trip && !trip.jumped) interrupt();
+    };
+
+    const tick = (now: number) => {
       moving();
+      const dt = frameAt ? now - frameAt : 1000 / 60;
+      frameAt = now;
+      if (trip) {
+        trip.ms += Math.min(dt, MAX_FRAME_MS) * trip.rate;
+        if (trip.ms >= JUMP_MS) jump();
+        if (trip.ms >= trip.total) endTrip();
+      }
       // camera mode: a light scrub on top of Lenis (≈ ScrollTrigger scrub 0.5–0.8)
-      cur += (target - cur) * (camera ? 0.18 : 1);
+      cur = camera ? followStep(cur, target, dt) : target;
       if (Math.abs(target - cur) < 0.5) cur = target;
       apply(cur);
       track(target);
-      if (cur !== target) {
+      if (cur !== target || trip) {
         raf = requestAnimationFrame(tick);
       } else {
         raf = 0;
@@ -741,17 +1022,52 @@ export function RoomMotion() {
       }
     };
 
+    let wasNear = true;
     const onScroll = () => {
       if (window.scrollY > 4) woke = true;
+      const was = target;
       target = window.scrollY;
-      if (!raf) raf = requestAnimationFrame(tick);
+      // stack: past the hero picture and the statement nothing here moves
+      // (one last apply on the way out leaves them in their end state)
+      if (!camera && !raf) {
+        const near = target < marks[1].top + marks[1].h + vh;
+        if (!near && !wasNear) {
+          cur = target;
+          track(target);
+          return;
+        }
+        wasNear = near;
+      }
+      // (not once the mode is changing: the new, shorter page clamps the scroll, and
+      // that is no move of the visitor's; the cleanup keeps the trip's own scene)
+      if (trip && !trip.back && live()) {
+        if (!trip.jumped) {
+          // else the scrollbar, or a glide of the page's own
+          if (!landIfThere(trip.y0) && Math.abs(target - trip.y0) > 2) interrupt();
+        } else if (Math.abs(target - was) > vh || sceneAt(target) !== trip.i) {
+          // off to another scene (Back, Home / End): straight there, not through the room
+          cur = target;
+          setOff(sceneAt(cur), cur, "moved");
+        } else if (target !== was) {
+          trip.y = target;
+          interrupt();
+        }
+      }
+      if (!raf) {
+        frameAt = 0;
+        raf = requestAnimationFrame(tick);
+      }
     };
 
     let sizedAs = size();
     const onResize = () => {
       resizedAt = performance.now();
       // where the visitor was, in the old layout (track() is paused just after a resize)
-      const keep = sizedAs !== size() ? last : null;
+      const landing = !!trip && !trip.back;
+      settlePlace();
+      takeFocus();
+      endTrip();
+      const keep = landing || sizedAs !== size() ? last : null;
       sizedAs = size();
       measure();
       // a new window size moves every scene's spot (the legs depend on it):
@@ -767,6 +1083,7 @@ export function RoomMotion() {
     const onShow = (e: Event) => {
       const i = SCENES.findIndex((s) => s.id === (e as CustomEvent<SceneId>).detail);
       if (i < 1) return;
+      endTrip();
       measure();
       const to = settledRange(i)[0] + 2;
       // (native, like restore(): Lenis follows a native jump; its own limit can
@@ -779,6 +1096,10 @@ export function RoomMotion() {
     let praf = 0;
     let px = 0;
     let py = 0;
+    const placeTokens = () => {
+      put(tokens, "--mx", px.toFixed(3));
+      put(tokens, "--my", py.toFixed(3));
+    };
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       px = (e.clientX / window.innerWidth) * 2 - 1;
@@ -786,8 +1107,8 @@ export function RoomMotion() {
       if (!praf)
         praf = requestAnimationFrame(() => {
           praf = 0;
-          room.style.setProperty("--mx", px.toFixed(3));
-          room.style.setProperty("--my", py.toFixed(3));
+          // the tokens are gone with the hero shot
+          if (!room.hasAttribute("data-offscreen")) placeTokens();
         });
     };
 
@@ -807,12 +1128,16 @@ export function RoomMotion() {
       const i = SCENES.findIndex((s) => s.id === (el.dataset.scene as SceneId));
       if (i < 0) return;
       const y = window.scrollY;
+      // The browser scrolls to what gets the focus, maybe before this event: the
+      // page is there already, but the room still shows where the visitor was.
+      const moved = Math.abs(y - target) > 2;
+      const far = moved && isTrip(sceneAt(cur), i, y - cur, sceneUnit(vw, vh));
       let to: number;
       if (i === hiwI && hiwHold?.contains(e.target as Node)) {
         // the stepper: anywhere in the pinned hold is settled; from outside,
         // go to the focused tab's step, else (the tab panel, e.g. Shift+Tab
         // back from About) the step already shown, so that panel stays up
-        if (y >= hiwTrackAt.top - 2 && y <= hiwTrackAt.top + hiwTrackAt.span + 2) return;
+        if (!far && y >= hiwTrackAt.top - 2 && y <= hiwTrackAt.top + hiwTrackAt.span + 2) return;
         const k = Number((e.target as HTMLElement).dataset.k);
         const shown = Number(hiwHold.dataset.step);
         to = stepScrollY(
@@ -822,11 +1147,15 @@ export function RoomMotion() {
         );
       } else {
         const [a, b] = settledRange(i);
-        if (y >= a && y <= b) return;
+        const there = y >= a && y <= b;
+        if (there && !far) return;
         // Mero's pet button (last in the scene): from below, back to the nearest
         // end of the scene's settled range, where she is
-        to = y > b && (e.target as Element).classList.contains("scene-cat__pet") ? b - 2 : a + 2;
+        to = there ? y : cur > b && (e.target as Element).classList.contains("scene-cat__pet") ? b - 2 : a + 2;
       }
+      // no trip while the camera is still catching up with a jump of the page's
+      // own: the board's return from a case study places the page, then focuses
+      if ((trip || moved || Math.abs(target - cur) < vh) && startTrip(i, to)) return;
       if (lenis) lenis.scrollTo(to, { duration: 0.7, easing: settle });
       else window.scrollTo({ top: to });
     };
@@ -849,7 +1178,11 @@ export function RoomMotion() {
       }
     }
     // no blink in a hidden tab
-    const onVisibility = () => room.toggleAttribute("data-tab-hidden", document.hidden);
+    const onVisibility = () => {
+      room.toggleAttribute("data-tab-hidden", document.hidden);
+      // no frames run in a hidden tab: a trip must not wait half-way
+      if (document.hidden) landTrip();
+    };
     document.addEventListener("visibilitychange", onVisibility);
     onVisibility();
 
@@ -883,6 +1216,12 @@ export function RoomMotion() {
       window.addEventListener("pointermove", onPointer, { passive: true });
       room.addEventListener("focusin", onFocusIn);
       window.addEventListener(SHOW_SCENE_EVENT, onShow);
+      window.addEventListener(TRIP_EVENT, onTrip);
+      window.addEventListener("wheel", onWheel, { capture: true, passive: true });
+      window.addEventListener("touchstart", interrupt, { capture: true, passive: true });
+      window.addEventListener("keydown", onKey, true);
+      window.addEventListener("popstate", onPop);
+      room.addEventListener("click", onClick, true);
       // entering camera mode with focus inside a scene (a mode switch: reduced
       // motion turned off, a resize): the camera settles where the focus is,
       // as if it had just moved there, so it is never left on a faded scene
@@ -892,6 +1231,10 @@ export function RoomMotion() {
     }
 
     return () => {
+      settlePlace();
+      // a mode change, not the page being hidden: the focus goes along
+      if (!live()) takeFocus();
+      endTrip();
       if (last) place = { mode, ...last, step: keptStep(), at: performance.now() };
       cancelAnimationFrame(raf);
       cancelAnimationFrame(praf);
@@ -921,6 +1264,12 @@ export function RoomMotion() {
       window.removeEventListener("pointermove", onPointer);
       room.removeEventListener("focusin", onFocusIn);
       window.removeEventListener(SHOW_SCENE_EVENT, onShow);
+      window.removeEventListener(TRIP_EVENT, onTrip);
+      window.removeEventListener("wheel", onWheel, true);
+      window.removeEventListener("touchstart", interrupt, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("popstate", onPop);
+      room.removeEventListener("click", onClick, true);
       room.classList.remove("is-moving");
       room.removeAttribute("data-offscreen");
       if (world) world.style.transform = "";
@@ -929,11 +1278,8 @@ export function RoomMotion() {
         s.el.style.transformOrigin = "";
         s.el.style.opacity = "";
         s.el.style.pointerEvents = "";
-        s.el.style.removeProperty("--lit");
       }
       if (hiwHold) {
-        hiwHold.style.removeProperty("--scan");
-        hiwHold.style.removeProperty("--exit");
         hiwHold.removeAttribute("data-gone");
         // left elsewhere (e.g. About): the next mode opens How I work on its
         // first step, not on the Measure the scroll left behind (a kept step
@@ -942,13 +1288,9 @@ export function RoomMotion() {
         hiwHold.removeAttribute("data-live");
       }
       room.removeAttribute("data-copy-gone");
-      for (const v of ["--p", "--cam", "--copy-out", "--after", "--away", "--mx", "--my"])
-        room.style.removeProperty(v);
+      for (const [el, vars] of wrote) for (const name of vars.keys()) el.style.removeProperty(name);
       sections.forEach((s) => {
-        s?.style.removeProperty("--out");
-        s?.style.removeProperty("--in");
         s?.removeAttribute("data-faded");
-        s?.style.removeProperty("--cards");
         s?.removeAttribute("data-cards-gone");
       });
       delete root.dataset.mero;

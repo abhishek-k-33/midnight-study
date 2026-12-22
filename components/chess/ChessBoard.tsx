@@ -7,7 +7,9 @@ import { useMotion } from "@/components/motion/MotionProvider";
 import { pickTarget, ring, stepSquare, type GridKey } from "@/lib/chess/notation";
 import { squareColour, toCoord } from "@/lib/chess/squares";
 import { FILES, type PieceType, type Square } from "@/lib/chess/types";
+import { glideEnd } from "@/lib/motion/glide";
 import { headerClearance } from "@/lib/room/clearance";
+import { NAV_EVENT } from "@/lib/room/trip";
 import { HEADER_PX } from "@/lib/room/world";
 import {
   entryKey,
@@ -190,12 +192,16 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
       if (!p || !p.open || busy || performance.now() - openedAt.current < 1500) return;
       openedAt.current = performance.now();
       const href = `/work/${p.slug}`;
-      // Back (or Forward) before the game's push: the visitor has left; never push
-      // the game over their choice. Undo the move and the flip instead.
+      // Back (or Forward), or a header link, before the game's push: the visitor has
+      // left; never push the game over their choice. Undo the move and the flip instead.
       const stop = new AbortController();
-      const onTraverse = () => stop.abort();
-      window.addEventListener("popstate", onTraverse);
-      const done = () => window.removeEventListener("popstate", onTraverse);
+      const onLeave = () => stop.abort();
+      window.addEventListener("popstate", onLeave);
+      window.addEventListener(NAV_EVENT, onLeave);
+      const done = () => {
+        window.removeEventListener("popstate", onLeave);
+        window.removeEventListener(NAV_EVENT, onLeave);
+      };
       stop.signal.addEventListener("abort", () => {
         done();
         forgetOpened();
@@ -216,13 +222,18 @@ export function ChessBoard({ pieces }: { pieces: BoardPiece[] }) {
         const y = Math.min(Math.max(window.scrollY, top), top + work.offsetHeight - window.innerHeight);
         if (Math.abs(y - window.scrollY) > 2) {
           setBusy(true);
-          await new Promise<void>((done) =>
-            l.scrollTo(y, {
-              duration: 0.3,
-              easing: (t: number) => 1 - Math.pow(1 - t, 3),
-              onComplete: () => done(),
-            }),
+          // (a wheel can replace this glide, which then never completes)
+          await glideEnd(
+            (end) =>
+              l.scrollTo(y, {
+                duration: 0.3,
+                easing: (t: number) => 1 - Math.pow(1 - t, 3),
+                onComplete: end,
+              }),
+            500,
+            stop.signal,
           );
+          if (stop.signal.aborted) return;
           // the camera's scrub trails the scroll a little: let it land
           await new Promise((r) => window.setTimeout(r, 220));
           if (stop.signal.aborted) return;
