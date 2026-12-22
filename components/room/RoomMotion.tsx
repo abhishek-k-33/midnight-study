@@ -817,7 +817,11 @@ export function RoomMotion() {
           const next = legs[i + 1];
           const at = shown[i];
           const out = next ? clamp01((at - next.y0) / (0.25 * vh)) : 0;
-          const fin = i < 2 ? 1 : clamp01(((at - leg.y0) / Math.max(1, leg.y1 - leg.y0) - 0.45) / 0.4);
+          // (Skills: later, 65% to 95%. Its panel is on the bookshelf's side and would
+          // come up over the shelf and Mero, who are still in the shot)
+          const [from, span] = SCENES[i].id === "skills" ? [0.65, 0.3] : [0.45, 0.4];
+          const fin =
+            i < 2 ? 1 : clamp01(((at - leg.y0) / Math.max(1, leg.y1 - leg.y0) - from) / span);
           const sec = sections[i];
           if (!sec) continue;
           put(sec, "--out", out.toFixed(3));
@@ -830,7 +834,10 @@ export function RoomMotion() {
           if (hiwHold && sec.contains(hiwHold))
             hiwHold.toggleAttribute("data-gone", Math.max(hiwExit, out * 4) > 0.6);
         }
-        setPose(pose(heroP(catY), 0.04, 0.2, catY > legs[1].y0 + 0.3 * vh));
+        // (a trip away from the hero lets her sleep until she is out of shot: she would
+        // skip the waking poses, and vanish while the lazy sit pose is still loading)
+        if (!tr || tr.back || tr.i === 0 || off)
+          setPose(pose(heroP(catY), 0.04, 0.2, catY > legs[1].y0 + 0.3 * vh));
         // statement: fills from just before its paper is held, done 0.45vh into the hold (§5.16)
         fill((shown[1] - (tops[1] - 0.35 * vh)) / (0.8 * vh));
       } else {
@@ -1031,7 +1038,9 @@ export function RoomMotion() {
         }
         wasNear = near;
       }
-      if (trip && !trip.back) {
+      // (not once the mode is changing: the new, shorter page clamps the scroll, and
+      // that is no move of the visitor's; the cleanup keeps the trip's own scene)
+      if (trip && !trip.back && live()) {
         if (!trip.jumped) {
           // else the scrollbar, or a glide of the page's own
           if (!landIfThere(trip.y0) && Math.abs(target - trip.y0) > 2) interrupt();
