@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PassageLink } from "@/components/chrome/PassageLink";
 import { SimpleViewLink } from "@/components/chrome/SimpleViewLink";
 import { List } from "@/components/icons";
 
@@ -15,10 +15,10 @@ export function ViewSwitch() {
         <List aria-hidden="true" className="view-switch__icon" />
         Simple<span className="view-switch__long">&nbsp;view</span>
       </SimpleViewLink>
-      <Link href="/study" className="view-switch__link">
+      <PassageLink href="/study" className="view-switch__link">
         <span className="view-switch__dot" aria-hidden="true" />
         <span className="view-switch__long">Midnight&nbsp;</span>Study
-      </Link>
+      </PassageLink>
     </nav>
   );
 }

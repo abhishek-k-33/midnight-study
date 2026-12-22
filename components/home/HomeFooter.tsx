@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { HashLink } from "@/components/chrome/HashLink";
+import { PassageLink } from "@/components/chrome/PassageLink";
 import { ArrowRight, ArrowUp } from "@/components/icons";
 import type { Site } from "@/lib/content/schemas";
 
@@ -32,12 +32,12 @@ export function HomeFooter({ site }: { site: Site }) {
             )}
           </ul>
         </div>
-        <Link href="/study" className="home-footer__study">
+        <PassageLink href="/study" className="home-footer__study">
           Step into the Midnight Study
           <span className="home-go" aria-hidden="true">
             <ArrowRight />
           </span>
-        </Link>
+        </PassageLink>
       </div>
     </footer>
   );

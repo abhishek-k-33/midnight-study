@@ -1,7 +1,7 @@
 /**
  * The picture in the door on "/" (design/plain/SPEC.md §6): a still of the Study's
- * hero. One place for what it shows, so the later door transition can line the
- * picture up with the real room.
+ * hero. One place for what it shows, so the door transition can line the
+ * picture up with the real room (doorEnd in ./passage.ts).
  */
 
 /**

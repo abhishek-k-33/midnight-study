@@ -100,6 +100,8 @@ import {
  * How I work (camera mode, §5.14): on its hold, data-step (0–4) from the scroll
  *   through the pinned track, --scan (the Design & Code scan line, 0 → 1) and
  *   data-live (the camera has arrived: the notes go up). StepTabs reads data-step.
+ * On `.room`, every mode: data-ready = the room is placed (the camera has written its
+ *   first transform); the way in from "/" waits for it (components/chrome/passage.ts).
  * On <html>: data-mero = asleep | awake (header avatar eyes, §5.1).
  * Mero in her places (design/m9/SPEC.md, DESIGN.md §8.4; SceneCat):
  *   camera  each place-cat is pinned on her world spot (a transform from her
@@ -453,6 +455,7 @@ export function RoomMotion() {
       restore();
       mark();
       track(window.scrollY);
+      room.setAttribute("data-ready", "");
       const onStill = () => track(window.scrollY);
       // Re-measure once a resize (or a layout change such as fonts loading) has
       // settled, so tracking and the remembered step do not freeze on old marks.
@@ -479,6 +482,7 @@ export function RoomMotion() {
         ro.disconnect();
         window.removeEventListener("scroll", onStill);
         window.removeEventListener("resize", onStillResize);
+        room.removeAttribute("data-ready");
         delete room.dataset.pose;
         delete root.dataset.mero;
       };
@@ -1210,6 +1214,7 @@ export function RoomMotion() {
     target = cur = window.scrollY;
     if (cur > 4) woke = true;
     apply(cur);
+    room.setAttribute("data-ready", "");
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     if (camera) {
@@ -1258,6 +1263,7 @@ export function RoomMotion() {
         c.querySelector<HTMLElement>(".scene-cat__box")?.style.removeProperty("transform");
       }
       room.removeAttribute("data-hero-cat");
+      room.removeAttribute("data-ready");
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
