@@ -1,13 +1,13 @@
 ---
-# REAL PROJECT (the Knight). Facts come from Abhishek's résumé. The story wording between the
-# facts is drafted for him ("Draft wording" tag): Abhishek checks it, then sets placeholder: false.
+# REAL PROJECT (the Knight). Facts come from Abhishek's résumé and the BoardScan README.
+# 89% was measured on computer-made boards; reading real photos is still in progress.
 title: BoardScan
 slug: boardscan
 opening: The Réti Opening
 piece: knight
 square: f3
 gameNo: 2
-result: 1-0
+result: ½-½
 year: 2026
 role: Designer and sole developer
 stack: [Python, OpenCV, PyTorch, Stockfish, Streamlit, pytest]
@@ -26,7 +26,7 @@ plate:
 links:
   repo: https://github.com/abhishek-k-33/boardscan
 caseStudy: true
-placeholder: true
+placeholder: false
 ---
 
 
@@ -37,8 +37,6 @@ any piece can be read, the board has to be found and flattened.
 
 I did this with classical computer vision in OpenCV: Canny edge detection, Hough lines to find
 the grid, and a homography that turns the tilted board into a flat, top-down one.
-
-<Note>Draft wording: a before-and-after picture of a flattened board goes here.</Note>
 
 </Move>
 
@@ -57,8 +55,6 @@ is only 829 KB, so it runs on an ordinary CPU.
 
 A model needs many labelled examples, and labelling photos by hand is slow. So I added a
 synthetic data generator that makes training images for me.
-
-<Note>Draft wording: how the generated images look, and how much they helped.</Note>
 
 </Move>
 
@@ -82,6 +78,7 @@ A pytest suite checks the pipeline.
 
 <Differently>
 
-- Draft wording: Abhishek adds what he would do differently next time.
+- I would collect real photos from the first day. I trained and tested on computer-made boards, so I
+  found out late how much harder real photos are.
 
 </Differently>
