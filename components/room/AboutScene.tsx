@@ -251,7 +251,7 @@ function ChapterBook({ chapter }: { chapter: AboutChapter }) {
             data-autofocus
           >
             <div className="tome__text">
-              <Mdx source={chapter.body} file={chapter.file} tone="paper" />
+              <Mdx source={chapter.body} file={chapter.file} />
             </div>
             {placeholder && (
               <PlaceholderTag tone="paper" className="mt-6">

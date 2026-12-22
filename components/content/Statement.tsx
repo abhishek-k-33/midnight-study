@@ -7,7 +7,7 @@ const TILTS = [-3, 2, -1];
 
 /**
  * The statement sentence as inline nodes (§5.16): key words in amber pills,
- * tech names as tilted paper labels. One renderer for both versions.
+ * tech names as tilted paper labels (the Study; "/" writes it as plain text, lib/home/view.ts).
  *
  * `words`: every word becomes a span with an index (`data-i`, class `st-w`) for
  * the scroll fill in the room. Spaces stay plain text, so it reads as one sentence.
@@ -78,13 +78,4 @@ export function statementNodes(parts: Site["statement"], words = false): ReactNo
     );
   });
   return out;
-}
-
-/** The statement, fully shown (the /quick and reduced-motion version of §5.16). */
-export function Statement({ parts }: { parts: Site["statement"] }) {
-  return (
-    <p className="statement font-display text-display-m leading-[max(1.38em,calc(1.1em+13px))] font-medium text-cream-100">
-      {statementNodes(parts)}
-    </p>
-  );
 }

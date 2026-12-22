@@ -372,7 +372,7 @@ describe("schemas and helpers", () => {
     expect(projectFrontmatterSchema.safeParse({ ...base, plain: "x".repeat(161) }).success).toBe(false);
   });
 
-  it("real projects have a plain /quick sentence with no chess or tech jargon", () => {
+  it('real projects have a plain sentence for "/" with no chess or tech jargon', () => {
     const c = loadContent(CONTENT, { skills, site });
     for (const p of c.projects) {
       expect(plainSummary(p)).toBe(p.meta.plain);

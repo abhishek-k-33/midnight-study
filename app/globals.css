@@ -8,6 +8,7 @@
 @import "./styles/skills.css";
 @import "./styles/cat.css";
 @import "./styles/contact.css";
+@import "./styles/home.css";
 
 /* ==========================================================================
    Design tokens — DESIGN.md §11 (palette C, locked 2026-12-06).
@@ -579,36 +580,6 @@
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
     color: var(--color-mist-300);
-  }
-
-  /* §5.7 level bar: 6 squares of 14px, 4px apart; filled = amber, rest = mist-500
-     (night-600 was ~1.6:1 on the panel, too faint to count; mist-500 is ~3.6:1) */
-  .level-bar {
-    display: inline-block;
-    width: 104px;
-    height: 14px;
-    background: linear-gradient(
-      90deg,
-      var(--color-amber-400) calc(var(--filled) * 18px),
-      var(--color-mist-500) 0
-    );
-    -webkit-mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px);
-    mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px);
-    border-radius: 3px;
-  }
-  .level-badge {
-    display: inline-flex;
-    height: 26px;
-    min-width: 40px;
-    align-items: center;
-    justify-content: center;
-    padding-inline: 8px;
-    border-radius: var(--pill-radius);
-    background: var(--color-cream-100);
-    color: var(--color-ink-900);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
   }
 
   .piece--board .piece-eye {

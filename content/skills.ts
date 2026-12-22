@@ -27,6 +27,7 @@ export const skills = [
     level: "C1",
     group: "Frontend & design",
     aliases: ["Tailwind CSS", "Tailwind"],
+    plus: "Tailwind",
   },
   {
     name: "Design systems",

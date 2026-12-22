@@ -8,3 +8,12 @@ cut to Latin with fontTools:
 
 All four are under the SIL Open Font License 1.1 (OFL.txt, Fraunces' copy;
 Instrument Sans and IBM Plex Mono use the same licence).
+
+NotoSerifDevanagari-plate.woff2 and NotoSerifGujarati-plate.woff2 (weight 500) are for the
+language plate on the home page (components/home/Plates.tsx). They hold only the
+letters of "हिन्दी मराठी" and "ગુજરાતી", from Google Fonts' `text=` subsetting:
+
+  https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@500&text=हिन्दीमराठी
+  https://fonts.googleapis.com/css2?family=Noto+Serif+Gujarati:wght@500&text=ગુજરાતી
+
+Another word on the plate needs new files. Both are under the SIL Open Font License 1.1.

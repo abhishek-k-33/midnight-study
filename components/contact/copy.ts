@@ -26,7 +26,7 @@ export const ROOM_COPY: ContactCopy = {
 };
 
 export const PLAIN_COPY: ContactCopy = {
-  open: "Write me a message",
+  open: "Send a message",
   sent: "Sent. Thanks, I’ll reply soon.",
   sentMore: "I read every message and reply within a few days.",
   send: "Send message",
