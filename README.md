@@ -4,7 +4,7 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–5 and 7–9 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Mero now sits in her places: behind the chess table in Projects (she turns curious when you hover a piece) and peeking over the bookshelf in About; click or tap her to pet her. Contact works: "Your move." opens a letter-paper form in place (with or without JavaScript) that emails me through Resend; the same form in plain words is on the quick view. Live data: the scoresheet shows the Chess.com Rapid rating and games count, and the Currently reading book can come from the database on `/` and `/quick` (both fall back gracefully when Chess.com or the database is unavailable; the fallback book is content/reading.ts). A private admin page at `/admin` (GitHub sign-in, owner only) lists saved Contact messages, updates the Currently reading book and refreshes the chess numbers; it stays off until a Supabase project is connected. Next: step 10, polish. (The language-streak sticky note was dropped on 2026-12-14.)
+> **Status:** in progress. Milestones 1–5 and 7–9 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Mero now sits in her places: behind the chess table in Projects (she turns curious when you hover a piece) and peeking over the bookshelf in About; click or tap her to pet her. Contact works: "Your move." opens a letter-paper form in place (with or without JavaScript) that emails me through Resend; the same form in plain words is on the plain home page. Live data: the scoresheet shows the Chess.com Rapid rating and games count, and the Currently reading book can come from the database on `/` and `/study` (both fall back gracefully when Chess.com or the database is unavailable; the fallback book is content/reading.ts). A private admin page at `/admin` (GitHub sign-in, owner only) lists saved Contact messages, updates the Currently reading book and refreshes the chess numbers; it stays off until a Supabase project is connected. Next: step 10, polish. (The language-streak sticky note was dropped on 2026-12-14.)
 
 ### Content status
 
@@ -34,10 +34,10 @@ Needs Node 22+ and pnpm (the version is pinned in `package.json`).
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000   (/quick = plain, fast version of the site)
+pnpm dev          # http://localhost:3000   (/ = plain, fast page; /study = the Midnight Study room)
 ```
 
-`/quick` is the plain, fast version of the site for people in a hurry: no 3D room, no chess words, no CEFR levels, everyday language (DESIGN.md §5.13). The chess theme lives only in the room at `/`.
+Routes: `/` is the plain, fast page everyone lands on: no 3D room, no chess words, no CEFR levels, everyday language (DESIGN.md §5.13; being redesigned, see design/plain/PLAN.md). The Midnight Study room lives at `/study`. Old links still work: `/quick` answers with a permanent redirect (308) to `/`, and `/work` goes to the projects on `/`.
 
 | Script | What it does |
 |---|---|
@@ -53,8 +53,8 @@ CI runs lint, typecheck, test and build on every pull request and on pushes to `
 ## Project structure
 
 ```
-app/                 routes: / (home), /quick, /work/[slug] (case studies), not-found, fonts, styles + tokens
-proxy.ts             real 404 for unknown case studies, canonical redirects
+app/                 routes: / (plain home), /study (the room), /work/[slug] (case studies), not-found, fonts, styles + tokens
+proxy.ts             real 404 for unknown case studies, canonical redirects, /quick → /
 components/          room/ (code-drawn SVG room, scenes incl. bookshelf + flashcards, camera motion),
                      motion/ (mode provider),
                      chrome/ (header, skip link, hash links),

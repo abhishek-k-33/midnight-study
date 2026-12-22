@@ -29,7 +29,8 @@ export const isCaseStudy = (pathname: string, slugs: ReadonlySet<string> = SLUGS
 
 /**
  * What the proxy does with a path (pure, for the tests):
- *  - /work (no game): to the board in the room;
+ *  - /quick (the old plain page): to "/", which is that page now;
+ *  - /work (no game): to the projects on "/" (design/plain/PLAN.md);
  *  - a known game spelled another way (/work/%6Cedger-api, a trailing slash): one
  *    permanent redirect to its canonical URL, so there is never a duplicate page;
  *  - a known game: through; anything else: the 404 page.
@@ -39,7 +40,8 @@ export function route(
   slugs: ReadonlySet<string> = SLUGS,
 ): { to: "next" } | { to: "redirect"; path: string } | { to: "404" } {
   const parts = pathname.split("/").filter(Boolean);
-  if (parts.length === 1 && parts[0] === "work") return { to: "redirect", path: "/#work" };
+  if (parts.length === 1 && parts[0] === "quick") return { to: "redirect", path: "/" };
+  if (parts.length === 1 && parts[0] === "work") return { to: "redirect", path: "/#q-work" };
   const slug = slugOf(pathname);
   if (parts.length !== 2 || slug === null || !slugs.has(slug)) return { to: "404" };
   if (pathname !== `/work/${slug}`) return { to: "redirect", path: `/work/${slug}` };
@@ -54,12 +56,17 @@ export function proxy(request: NextRequest) {
   const slugs = process.env.NODE_ENV === "development" ? new Set(caseStudySlugs()) : SLUGS;
   const r = route(request.nextUrl.pathname, slugs);
   if (r.to === "next") return;
-  if (r.to === "redirect") return NextResponse.redirect(new URL(r.path, request.url), 308);
+  if (r.to === "redirect") {
+    const to = new URL(r.path, request.url);
+    // keep a query (e.g. /quick?write → /?write, the no-JS "write another" link)
+    if (!to.search) to.search = new URL(request.url).search;
+    return NextResponse.redirect(to, 308);
+  }
   // a path no route matches: the router serves the not-found page with a 404 status
   // (also for a broken %-escape like /work/%ZZ, which would otherwise be a 500)
   return NextResponse.rewrite(new URL("/_no-such-game", request.url));
 }
 
 export const config = {
-  matcher: ["/work", "/work/:slug", "/admin", "/admin/:path*"],
+  matcher: ["/quick", "/work", "/work/:slug", "/admin", "/admin/:path*"],
 };

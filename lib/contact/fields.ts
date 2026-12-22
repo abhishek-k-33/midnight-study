@@ -2,7 +2,7 @@
  * The contact form's fields, limits, messages and value cleaning, without zod
  * (design/m8/ARCHITECTURE.md). The form imports this on page load; the zod
  * check (schema.ts) is fetched only when the visitor opens the form, so zod
- * stays out of the first-load JavaScript of `/` and `/quick`.
+ * stays out of the first-load JavaScript of `/` and `/study`.
  */
 export type Field = "name" | "email" | "message";
 export const FIELDS: readonly Field[] = ["name", "email", "message"];

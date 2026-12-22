@@ -151,7 +151,7 @@ Keep "piece" and "board" out of all form copy. The `/quick` chess-word check in 
 | **Vercel WAF rate-limit rule** | Available on Hobby (1 rule, fixed window 10s–10min, key = IP, 1M allowed requests/month included, and blocked traffic is not billed). It runs before the function, so floods never reach Resend. **Recommended as the real limiter.** |
 | Defer to Supabase (step 7) | The `contact_attempt` table becomes the durable limiter behind the same `RateLimiter` interface. Planned, not needed now. |
 
-**WAF rule:** if Method = POST and Path = `/`, or Method = POST and Path = `/quick` → Rate Limit, fixed window 600s, 5 requests, key IP, action 429. Server Actions POST to the page path. These are the only POSTs in the app today (no other `"use server"`).
+**WAF rule:** if Method = POST and Path = `/`, or Method = POST and Path = `/study` → Rate Limit, fixed window 600s, 5 requests, key IP, action 429. Server Actions POST to the page path. These are the only POSTs in the app today (no other `"use server"`).
 
 Two side effects:
 - With JS, a 429 makes the action throw, and `ContactBoundary` shows the "email me directly" card.
@@ -344,7 +344,7 @@ The UI, schema and tests do not change.
 4. **Redeploy production.** New env vars only apply to new deployments: Deployments → latest → Redeploy.
 5. In **Vercel → your project → Firewall → Configure → New Rule**:
    - Name: "Contact rate limit".
-   - If: *Request Method* equals `POST` **and** *Request Path* equals `/`. Add an **OR** group: Method `POST` and Path `/quick`.
+   - If: *Request Method* equals `POST` **and** *Request Path* equals `/`. Add an **OR** group: Method `POST` and Path `/study`. (Until 2026-12 the room was at `/` and the plain page at `/quick`; `/quick` now only redirects, so it gets no POSTs.)
    - Then: **Rate Limit**, Fixed Window, **600 seconds**, **5 requests**, key **IP**, action **429**.
    - Save → **Review Changes → Publish**.
 6. Test it: open the live site, send yourself a message, and check Gmail, including the **Spam** folder. If it is in Spam, mark it "Not spam" and create a Gmail filter for `onboarding@resend.dev` set to "Never send it to Spam".

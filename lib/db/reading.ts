@@ -6,7 +6,7 @@ import { loadReading } from "./reading-source";
 export const READING_CACHE_TAG = "live:reading";
 
 /**
- * Cached "Currently reading" book for the About shelf and /quick.
+ * Cached "Currently reading" book for the About shelf (/study) and the plain page (/).
  *
  * `"use cache"` keeps it in the static shell (PPR): filled at build time,
  * refreshed in the background, so no visitor waits on the database. The admin

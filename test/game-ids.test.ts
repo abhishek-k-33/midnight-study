@@ -44,7 +44,7 @@ describe("gameIds", () => {
     ];
     expect(dupes(list(a))).toEqual([]);
     expect(list(a).filter((id) => list(b).includes(id))).toEqual([]);
-    // the room page's <main> and section ids (app/page.tsx, components/room)
+    // the room page's <main> and section ids (app/study/page.tsx, components/room)
     for (const room of [
       "content",
       "work",

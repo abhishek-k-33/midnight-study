@@ -112,7 +112,7 @@ export function AboutScene({ chapters, reading }: { chapters: AboutChapter[]; re
               down to read it.
             </p>
             <div className="about__meta">
-              <Link href="/quick#q-about" className="link-night text-small">
+              <Link href="/#q-about" className="link-night text-small">
                 All chapters on one page
                 <span className="sr-only"> (quick view)</span>
               </Link>

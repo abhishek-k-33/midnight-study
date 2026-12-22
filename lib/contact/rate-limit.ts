@@ -1,7 +1,7 @@
 /**
  * Rate limit for the contact form (design/m8/ARCHITECTURE.md).
  *
- * The real limit is a Vercel WAF rule (POST / and /quick, 5 per 10 minutes per
+ * The real limit is a Vercel WAF rule (POST / and /study, 5 per 10 minutes per
  * IP), which runs before the function. This in-memory limiter is a second,
  * weaker layer: it counts per server instance and forgets on a restart. Step 7
  * swaps in a database limiter behind the same interface.

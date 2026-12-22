@@ -77,7 +77,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
       <div className="book-page">
         <header className="book-top">
           <BackToBoard slug={m.slug} head={head} />
-          <Link href="/quick#q-work" className="link-night text-[15px] font-semibold">
+          <Link href="/#q-work" className="link-night text-[15px] font-semibold">
             Quick view
           </Link>
         </header>

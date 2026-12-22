@@ -226,7 +226,7 @@ Notes:
 ## 8. Cache invalidation
 
 - **`saveReadingAction`:** on success, `updateTag(READING_CACHE_TAG)` (`lib/db/reading.ts`).
-  - The next request to `/` or `/quick` waits for fresh data instead of getting stale content.
+  - The next request to `/` or `/study` waits for fresh data instead of getting stale content.
   - Next also re-renders `/admin` in the action response (`docs/app/api-reference/functions/updateTag.md` "Client cache behavior").
 - **`refreshChessAction`:**
   1. `const live = await loadChessRapid()`. This fetches Chess.com now and writes the snapshot, so the status panel shows the result even if nobody visits `/`.
@@ -354,7 +354,7 @@ The §6 tests, plus: a non-admin PATCH on `reading` and `contact_message` change
 
 There is no Playwright suite in the repo, so these are qa-tester's scripted checks. One browser at a time, and only with at least 1.5 GB RAM free.
 
-1. **`next build` output:** `/` and `/quick` stay prerendered (partial); `/admin` is dynamic.
+1. **`next build` output:** `/` and `/study` stay prerendered (partial); `/admin` is dynamic.
 2. **No env:**
    - `/admin` shows "Admin is off".
    - It has `<meta name="robots" content="noindex,nofollow…">` and the `X-Robots-Tag` and `frame-ancestors` headers.
@@ -364,7 +364,7 @@ There is no Playwright suite in the repo, so these are qa-tester's scripted chec
    - `context.cookies()` shows HttpOnly, Lax, `Path=/admin`, and no admin cookie on `/`.
    - Mark read, then unread.
    - Spam tab.
-   - Save Reading, then `/` and `/quick` show the new book on the first load.
+   - Save Reading, then `/` and `/study` show the new book on the first load.
    - Invalid note shows errors.
    - Refresh Chess.com shows a result; the status panel shows the new `checked_at`.
    - Sign out; then Back plus reload shows the sign-in card.

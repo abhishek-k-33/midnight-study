@@ -25,7 +25,7 @@ export default function NotFound() {
         <p className="max-w-[46ch] text-body text-mist-300">
           There is no page here. The games are all on the board in the room.
         </p>
-        <Link href="/#work" className="pill pill--amber">
+        <Link href="/study#work" className="pill pill--amber">
           <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={2.25} />
           Back to the board
         </Link>
