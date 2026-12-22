@@ -25,6 +25,54 @@ export const projectLinksSchema = z.strictObject({
   docs: z.httpUrl().optional(),
 });
 
+/** A real screenshot for the project's card on "/": a file in /public, shown in a paper browser frame. */
+export const coverSchema = z.strictObject({
+  src: z
+    .string()
+    .regex(
+      /^\/work\/[\w\-/]+\.(?:webp|png|jpg|avif)$/,
+      'must be a picture in /public/work, like "/work/x/home.webp"',
+    ),
+  width: z.int().positive(),
+  height: z.int().positive(),
+  alt: z.string().min(20).max(260),
+  /** One line under the picture. */
+  caption: z.string().min(10).max(110),
+  /** The words in the frame's top bar, e.g. the site's address. */
+  label: z.string().min(1).max(40),
+});
+export type Cover = z.infer<typeof coverSchema>;
+
+/** What a card shows when there is no screenshot: a panel of type, real facts only. */
+export const plateSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("languages"),
+    caption: z.string().min(1).max(40),
+    /** `name` in its own script, `english` for everyone else, `lang` for screen readers and fonts. */
+    items: z
+      .array(
+        z.strictObject({
+          name: z.string().min(1),
+          english: z.string().min(1),
+          lang: z.string().regex(/^[a-z]{2}$/),
+        }),
+      )
+      .min(2)
+      .max(6),
+  }),
+  z.strictObject({
+    kind: z.literal("number"),
+    caption: z.string().min(1).max(40),
+    value: z.string().min(1).max(6),
+    unit: z.string().min(1).max(24),
+    text: z.string().min(1).max(80),
+    facts: z
+      .array(z.strictObject({ value: z.string().min(1).max(12), label: z.string().min(1).max(40) }))
+      .max(2),
+  }),
+]);
+export type Plate = z.infer<typeof plateSchema>;
+
 export const projectFrontmatterSchema = z.strictObject({
   /** Real project name, shown first. */
   title: z.string().min(1).max(60),
@@ -45,10 +93,16 @@ export const projectFrontmatterSchema = z.strictObject({
   /** One plain sentence for lists and the summary box. No chess jargon. */
   summary: z.string().min(20).max(220),
   /**
-   * Optional: one everyday-words sentence for /quick (what it does, who it helps),
+   * Optional: one everyday-words sentence for "/" (what it does, who it helps),
    * for readers who are not technical. No tech jargon, no chess. Falls back to `summary`.
    */
   plain: z.string().min(20).max(160).optional(),
+  /** Optional: one short line for "What I've built" in the book on "/". Falls back to `plain`. */
+  line: z.string().min(20).max(120).optional(),
+  /** Optional: the picture on the project's card on "/". */
+  cover: coverSchema.optional(),
+  /** Optional: what the card shows when there is no `cover`. */
+  plate: plateSchema.optional(),
   /** Abhishek's role, plain words. */
   role: z.string().min(1).max(80),
   links: projectLinksSchema.default({}),
@@ -85,14 +139,8 @@ export const aboutFrontmatterSchema = z.strictObject({
    * Defaults to `title`; set it when the title is longer than ~16 characters.
    */
   short: z.string().min(1).max(16).optional(),
-  /** One line for the spine tooltip and /quick. */
+  /** One line for the spine tooltip. */
   summary: z.string().min(1).max(160),
-  /**
-   * Optional: an everyday-words version of the chapter text for /quick, for readers
-   * who are not technical. Replaces the MDX body there only (the room keeps the body).
-   * Blank lines start new paragraphs.
-   */
-  plain: z.string().min(20).max(800).optional(),
   placeholder: z.boolean().default(false),
 });
 export type AboutFrontmatter = z.infer<typeof aboutFrontmatterSchema>;
@@ -117,7 +165,7 @@ export type Reading = z.infer<typeof readingSchema>;
 export type ReadingInput = z.input<typeof readingSchema>;
 
 import { LEVELS } from "./levels";
-export { LEVELS, LEVEL_WORDS, PLAIN_LEVEL_WORDS, type Level } from "./levels";
+export { LEVELS, LEVEL_WORDS, type Level } from "./levels";
 
 export const SKILL_GROUPS = ["Languages", "Frontend & design", "AI & vision", "Backend & tools"] as const;
 
@@ -127,6 +175,8 @@ export const skillSchema = z.strictObject({
   group: z.enum(SKILL_GROUPS),
   /** Extra names that count as this skill in project stacks, e.g. "Postgres" for PostgreSQL. */
   aliases: z.array(z.string().min(1)).default([]),
+  /** A tool that comes with it, shown small on its chip on "/": CSS "+ Tailwind". */
+  plus: z.string().min(1).max(20).optional(),
   placeholder: z.boolean().default(false),
 });
 export const skillsSchema = z.array(skillSchema).min(1);
@@ -137,6 +187,8 @@ export const siteSchema = z.strictObject({
   name: z.string().min(1),
   monogram: z.string().min(1).max(3),
   role: z.string().min(1),
+  /** What I study, in one short line: the first thing on "/". */
+  degree: z.string().min(1).max(40),
   headline: z.strictObject({ statement: z.string().min(1), followUp: z.string().min(1) }),
   subline: z.string().min(1),
   /** Statement sentence, split into parts so key words / tech can be styled. */

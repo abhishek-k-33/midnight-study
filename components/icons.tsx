@@ -111,3 +111,13 @@ export const X = make("X", [
   ["path", { d: "M18 6 6 18" }],
   ["path", { d: "m6 6 12 12" }],
 ]);
+export const Menu = make("Menu", [
+  ["path", { d: "M4 6h16" }],
+  ["path", { d: "M4 12h16" }],
+  ["path", { d: "M4 18h16" }],
+]);
+export const Download = make("Download", [
+  ["path", { d: "M12 17V3" }],
+  ["path", { d: "m6 11 6 6 6-6" }],
+  ["path", { d: "M19 21H5" }],
+]);

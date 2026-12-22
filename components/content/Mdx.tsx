@@ -4,18 +4,10 @@ import { mdxError } from "@/lib/content/casestudy";
 type MDXComponents = NonNullable<Parameters<typeof compileMDX>[0]["components"]>;
 
 /**
- * Renders an MDX body on the server (no client JS), styled for the plain night
- * context of /quick. The chess-book components live in components/book/BookMdx.
- * A compile error names the content file.
+ * Renders an About chapter's MDX body on the server (no client JS), on cream paper:
+ * the Study's books and the open book on "/". The case-study components live in
+ * components/book/BookMdx. A compile error names the content file.
  */
-const night: MDXComponents = {
-  p: (props) => <p className="mb-4 last:mb-0" {...props} />,
-  em: (props) => <em className="text-cream-100" {...props} />,
-  strong: (props) => <strong className="font-semibold text-cream-100" {...props} />,
-  a: (props) => <a className="link-night" {...props} />,
-};
-
-/** On cream paper (the About books): ink text, fountain-pen blue links (§2.2). */
 const paper: MDXComponents = {
   p: (props) => <p className="mb-[0.9em] last:mb-0" {...props} />,
   em: (props) => <em className="text-ink-700" {...props} />,
@@ -23,17 +15,9 @@ const paper: MDXComponents = {
   a: (props) => <a className="link-paper" {...props} />,
 };
 
-export async function Mdx({
-  source,
-  file,
-  tone = "night",
-}: {
-  source: string;
-  file: string;
-  tone?: "night" | "paper";
-}) {
+export async function Mdx({ source, file }: { source: string; file: string }) {
   try {
-    const { content } = await compileMDX({ source, components: tone === "paper" ? paper : night });
+    const { content } = await compileMDX({ source, components: paper });
     return content;
   } catch (err) {
     throw mdxError(file, err);

@@ -42,7 +42,7 @@ Always night. There is no light theme (a "lamp off" darker mode is a later nice-
 | Token | Hex | Role |
 |---|---|---|
 | `--c-night-950` | `#070B16` | Deepest shadow: page edges, vignette, room corners, flat cast shadows (at 40–60% opacity) |
-| `--c-night-900` | `#0D1326` | **Page background**, `/quick` background, behind the room |
+| `--c-night-900` | `#0D1326` | **Page background**, `/` background, behind the room |
 | `--c-night-800` | `#151E38` | Room wall (upper), dark panels |
 | `--c-night-700` | `#202D50` | Wall lower half, monitor bezel, dark surfaces inside the room |
 | `--c-night-600` | `#31426E` | Hairlines and dividers on night, unlit outlines |
@@ -289,10 +289,10 @@ Designed at **1440 / 768 / 375**.
 
 - Outer margin token: `--margin: clamp(20px, 2.5vw, 36px)` (matches identia's ~36px).
 - Max widths: `--max-page: 1368px` (content inside the 1440 frame), `--max-text: 66ch`, `--max-book: 1120px` (open chess book, two pages), `--max-popup: 380px`.
-- Rounded inset panels (identia): scenes that hold text-only blocks sit in a panel inset 8px from the viewport edge, radius 20px, fill night-800. Used on `/quick` and on mobile section intros, not inside the room.
+- Rounded inset panels (identia): scenes that hold text-only blocks sit in a panel inset 8px from the viewport edge, radius 20px, fill night-800. Used on `/` and on mobile section intros, not inside the room.
 - Camera mode falls back to vertical walk on touch laptops/tablets that report `pointer: coarse`, and on short windows (< 640px tall).
 
-### 4.3 Asymmetric text-area system (from identia, used for section intros, `/quick`, summary boxes, "All projects")
+### 4.3 Asymmetric text-area system (from identia, used for section intros, `/`, summary boxes, "All projects")
 
 Nothing is centred by default (the statement sentence is the one exception).
 
@@ -308,8 +308,8 @@ TABLET (8 cols): title cols 1–8, body cols 3–8 below it.
 MOBILE (4 cols): everything stacks, same left margin. No indents.
 ```
 
-- **List rows** (All projects, `/quick` lists): full width, min-height 72px, grid `48px | 1fr | 2fr | auto | 24px` (number · title · one line · tag · arrow). Hairline above and below. Hover: row background lifts to night-800 (or cream-200 on paper), arrow moves 4px right (springy). On mobile: `number | title + line stacked | arrow`.
-- **Stats rows** (Final position numbers, `/quick`): numbers in Fraunces 600 `--fs-h2`, label in mono below, thin vertical rules (1px) between items.
+- **List rows** (All projects): full width, min-height 72px, grid `48px | 1fr | 2fr | auto | 24px` (number · title · one line · tag · arrow). Hairline above and below. Hover: row background lifts to night-800 (or cream-200 on paper), arrow moves 4px right (springy). On mobile: `number | title + line stacked | arrow`.
+- **Stats rows** (Final position numbers): numbers in Fraunces 600 `--fs-h2`, label in mono below, thin vertical rules (1px) between items.
 
 ### 4.4 Room composition: desktop camera → mobile vertical walk
 
@@ -427,7 +427,7 @@ Mockup: `design/header-glass-wide.html` (version C) + `.webm`. Layout: fixed, `t
 - Click Copy: button text becomes **"Copied ✓"** in Kalam 18px for 2000ms, then back. Width animates (spring) so the change does not jump. A visually hidden live region says "Email copied".
 - Clipboard fails: text becomes "Select & copy" and the email text is selected.
 
-**Quick view** — text button "Quick view" with a 20px list icon. Links to `/quick`. The résumé is not in this pill: it is a text link on `/quick`, in Contact, and in the mobile menu sheet.
+**Simple view** — text button "Simple view" with a 20px list icon. Links to `/` and forgets the remembered Study. The résumé is not in this pill: it is on `/`, in Contact, and in the mobile menu sheet.
 
 **Header hide/show** — after 80px scrolled: scrolling down by ≥ 8px hides it (`translateY(calc(-100% - 24px))`, opacity 0, **700ms ease-settle**, opacity 500ms). Scrolling up shows it. Always shown when any element inside has focus and at the top of the page. Reduced motion: no slide, just a 150ms opacity change.
 
@@ -565,19 +565,25 @@ Built in step 8 (2026-12-20). Architecture: `design/m8/ARCHITECTURE.md`. Code: `
 - Success: the card turns over (rotateY, 600ms ease-settle; a 150ms fade under reduced motion) to a note "Sent. It’s on its way to my inbox." (a deliberate break after "Sent.", the rest balanced) with "Write another" (a real link, `/?write#contact`, so it also gives a fresh form without JS); focus moves to the note. That flip and the note are the whole reaction: no cat reacts and there is no feedback sticker. Without a Resend key (local, previews) a dashed mono note says nothing was emailed.
 - Errors: too many sends → "That's a lot of letters at once. Try again in a few minutes, or email me directly: <email>"; anything else (no key in production, Resend down, the action throwing) → "That didn't go through. Email me directly: <email>" with a mailto link and Copy. What was typed is kept; when the action throws, the fallback card's "Try again" reopens the form with the typed text.
 - Honeypot field is visually hidden (off screen, not `display:none`) **and** `aria-hidden`, `tabindex=-1`, with no label and a meaningless name (`hp_x91`, `autocomplete="one-time-code"`) so autofill leaves it empty; a hit is dropped quietly. Plus a 3s time-to-fill check (open → submit): a fast message is still delivered, with a `[maybe spam] ` subject, never dropped. Rate limit: a Vercel WAF rule (5 POSTs / 10 min / IP) and a small in-memory limiter. Email: Resend REST API via `fetch` (text only, the visitor as reply-to).
-- `/quick`: the same form under "Email me" (an ink-outline pill there, so the form's pill is the one amber), plain words ("Write me a message", "Send message", "Sent. Thanks, I'll reply soon."), no greeting cat. Its contact rows show handles, not URLs; under 480px the label sits above the value (11px mono label, 16px value, 8px gap).
+- `/`: the same form inside a paper letter, plain words ("Send a message", "Send message", "Sent. Thanks, I'll reply soon."); its contact rows show handles, not URLs.
 
 ### 5.12 "To be continued ⟵"
 
 Bottom-left corner of the final screen, 24px from the edges. Our own drawing: a long left-pointing arrow shape (220×56px desktop, 168×44 mobile) — cream-100 fill, 2px ink border, a hard `0 4px 0` ink shadow, a hand-cut slightly uneven outline. Text inside in Kalam 700 20px ink-900: "To be continued". Appears only when the visitor reaches the true bottom: slides in from the left 32px + fade, 700ms settle, once. Reduced motion: present, no slide. `aria-hidden="true"` (it is a joke, not content). No sound ever.
 
-### 5.13 Quick view pill and `/quick`
+### 5.13 The plain home page `/`
 
-`/quick`: night-900 background, no room, no grain, Instrument Sans body, Fraunces titles, the asymmetric layout system, list rows for projects, static architecture diagrams, a print-friendly stylesheet (cream page, ink text). Top bar: plain text links (no floating pills needed): "← Back to the room", Résumé.
+> **Rebuilt 2026-12-22 (branch `new-home`).** The full spec is `design/plain/SPEC.md` (mockup: `design/plain/index.html`, header switch: `switch.html`). It replaced the old plain list; `/quick` is a permanent redirect to `/`.
 
-> **Plain-language rule (2026-12-14, branch `quick-plain`):** `/quick` is for people in a hurry who do not play chess and may not be technical (recruiters, hiring managers). The room keeps the chess theme; `/quick` has **no chess words** (no pieces, board, games, results like "1–0", openings, "Your move" / "Offer a draw") and **no CEFR levels**, and tech jargon only where a plain version exists. Concretely: **Projects** are plain cards (number, title, status in words from `plainStatus()` — Released if it has an npm package, Live if it has a live site, else Finished; Paused / Archived for ½-½ / 0-1 — one everyday sentence from the optional frontmatter field `plain` (≤160 chars, falls back to `summary`), "My role" + year, "Built with" + stack, "Read the case study"); no board diagram, piece icon or square. **How I work** uses the steps' `plainWord` / `plainTitle` / `plainText` (Listen, Think, Design & build, Launch, Measure; no chess phases). **About** shows a chapter's optional `plain` frontmatter instead of its MDX body (used by "What I've built"). **Skills** show `PLAIN_LEVEL_WORDS` (lib/content/levels.ts: Native → "Expert (use it every day)", C1 → Advanced, B2 → Confident, B1 → Comfortable, A2 → Learning, A1 → Beginner, C2 → Very advanced) and the 6-square bar without the letter badge; "Used in:" instead of Proof; each skill reads as one name ("JavaScript, level: Expert (use it every day)"). **Contact:** "Get in touch." and an "Email me" button. Project ids are `q-project-<slug>`. The browser suite checks main's text for chess words. The plain sentences are drafts for Abhishek to confirm.
+The calm hallway outside the Study: the same night, paper and ink, but nothing rides on scroll. Each section is one object: **project cards** (real screenshots, or a drawn plate with real facts), **one cream sheet** for How I work, **one flow of skills** (dots, strongest first), **an open book** for About, **a letter** for Contact. The header is the glass pill, always visible, with the switch "Simple view" | "Midnight Study". The first screen has the only two amber fills there: Résumé and the arrow on the door to the Study.
 
-> **Site-wide since 2026-12-22 (branch `plain-labels`):** the no-chess-words rule now covers the whole site, not only `/quick`: the room and the case studies keep the board and pieces as pictures, but labels, headings, aria text and share images use plain words (§5.8, §5.9). The only chess words left on purpose are facts: the Chess.com card (my real hobby) and BoardScan's own description (an app that reads a real chessboard).
+- Code: `app/page.tsx`, `components/home/`, `app/styles/home.css`, `lib/home/`. Only the menu, the section links, Copy and the contact form run client code.
+- The door picture is drawn from the room by `tools/render-door.cjs`; `lib/home/door.ts` says which part of the room it shows.
+- Ids start with `q-` (`q-work`, `q-project-<slug>`, …), because the Study can stay mounted beside this page.
+
+> **Plain-language rule:** `/` is for people in a hurry who may not be technical. No chess terms, no CEFR levels, no Chess.com card; "chess" appears only in BoardScan's own description. Projects use the frontmatter fields `plain`, `line`, and `cover` or `plate`; the steps use `plainWord` / `plainText`; skill levels are Expert, Advanced, Confident, Comfortable, Learning.
+
+> **Site-wide since 2026-12-22 (branch `plain-labels`):** the no-chess-words rule now covers the whole site, not only `/`: the room and the case studies keep the board and pieces as pictures, but labels, headings, aria text and share images use plain words (§5.8, §5.9). The only chess words left on purpose are facts: the Chess.com card (my real hobby) and BoardScan's own description (an app that reads a real chessboard).
 
 ### 5.14 How I Work stepper
 

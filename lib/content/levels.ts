@@ -14,17 +14,3 @@ export const LEVEL_WORDS: Record<Level, string> = {
   C2: "Mastery",
   Native: "Native",
 };
-
-/**
- * Everyday words for each level, for /quick (readers who do not know the CEFR
- * scale). The one place this mapping lives.
- */
-export const PLAIN_LEVEL_WORDS: Record<Level, string> = {
-  A1: "Beginner",
-  A2: "Learning",
-  B1: "Comfortable",
-  B2: "Confident",
-  C1: "Advanced",
-  C2: "Very advanced",
-  Native: "Expert (use it every day)",
-};

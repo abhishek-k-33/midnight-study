@@ -8,6 +8,7 @@ export const site = {
   name: "Abhishek Kushwah",
   monogram: "AK",
   role: "Full-stack developer, design-first",
+  degree: "B.Tech CSE · VIT · 2024–2028",
   headline: {
     statement: "Your site, my style,",
     followUp: "and code that goes the extra mile.",

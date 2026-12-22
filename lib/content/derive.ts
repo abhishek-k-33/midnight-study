@@ -50,7 +50,7 @@ export function nextGame(projects: Project[], slug: string): Project | undefined
 }
 
 /**
- * Status in everyday words, for /quick (no chess results there). Derived from
+ * Status in everyday words, for "/". Derived from
  * the result and the links: a shipped project with an npm package is "Released",
  * one with a live site is "Live", any other shipped one is "Finished".
  */
@@ -62,7 +62,7 @@ export function plainStatus(p: Project): "Released" | "Live" | "Finished" | "In 
   return "Finished";
 }
 
-/** The sentence /quick shows for a project: the plain one if written, else the summary. */
+/** The sentence "/" shows for a project: the plain one if written, else the summary. */
 export function plainSummary(p: Project): string {
   return p.meta.plain ?? p.meta.summary;
 }
