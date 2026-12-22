@@ -7,7 +7,7 @@ import { useMotion } from "@/components/motion/MotionProvider";
 import { backTarget, coverForBack, rearmReturn, type BookHead } from "@/components/chess/flip";
 
 /**
- * "← Back to the board" (DESIGN.md §5.9.13, §8.5). When the previous history entry
+ * "← Back to projects" (DESIGN.md §5.9.13, §8.5). When the previous history entry
  * is the room entry this game was opened from (flip.ts backTarget): go back, so
  * the room's entry is reused and the board is restored, with the cream page laid
  * over the book to flip back into the board. Any other way here (a shared link,
@@ -39,7 +39,7 @@ export function BackToBoard({
   return (
     <Link href="/#q-work" className={className} onClick={onClick}>
       <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={2.25} />
-      {children ?? "Back to the board"}
+      {children ?? "Back to projects"}
     </Link>
   );
 }

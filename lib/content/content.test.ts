@@ -8,7 +8,13 @@ import { skills } from "@/content/skills";
 import { ContentError, loadContent } from "./collect";
 import { plainStatus, plainSummary, projectsUsingSkill, queenMoves } from "./derive";
 import { splitFrontmatter } from "./frontmatter";
-import { formatResult, projectFrontmatterSchema, skillSchema, type SkillInput } from "./schemas";
+import {
+  formatResult,
+  projectFrontmatterSchema,
+  RESULT_WORDS,
+  skillSchema,
+  type SkillInput,
+} from "./schemas";
 
 const CONTENT = path.join(process.cwd(), "content");
 
@@ -448,8 +454,12 @@ describe("schemas and helpers", () => {
     expect(skillSchema.safeParse({ name: "Japanese", level: "B1", group: "Languages" }).success).toBe(true);
   });
 
-  it("formats results with an en dash", () => {
+  it("formats results with an en dash (internal only)", () => {
     expect(formatResult("1-0")).toBe("1–0");
     expect(formatResult("½-½")).toBe("½–½");
+  });
+
+  it("shows results as plain, capitalised status words", () => {
+    expect(RESULT_WORDS).toEqual({ "1-0": "Shipped", "½-½": "In progress", "0-1": "Archived" });
   });
 });

@@ -116,20 +116,34 @@ function Piece({ type, size, stroke = 1.2 }: { type: PieceType; size: number; st
 
 export interface GameCard {
   title: string;
+  /** project number: the page number in the corner, as on the case-study page */
   gameNo: number;
-  opening: string;
+  /** one short plain sentence (see ogSummary) */
+  summary: string;
   piece: PieceType;
-  /** "1–0 shipped" */
-  result: string;
+  /** "Shipped" / "In progress" / "Archived" */
+  status: string;
   year: number;
+}
+
+/**
+ * The share image's line under the title: the summary's first sentence, cut at a
+ * word to at most `max` characters (two lines of the page at 28px).
+ */
+export function ogSummary(summary: string, max = 100): string {
+  const first = summary.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? summary;
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[,;:\s]+$/, "")}…`;
 }
 
 /** Long titles step down so they stay on two lines of the page. */
 const titleSize = (title: string) => (title.length <= 12 ? 96 : title.length <= 18 ? 80 : 62);
 
-/** Share image for a case study: a page of the chess book under the lamp. */
+/** Share image for a case study: a page of the book under the lamp. Plain words only. */
 export function gameImage(g: GameCard): ImageResponse {
-  const piece = PIECE_INFO[g.piece].name;
+  const tag = PIECE_INFO[g.piece].tag;
   return new ImageResponse(
     <Frame>
       <Backdrop lampX={1000} />
@@ -179,10 +193,10 @@ export function gameImage(g: GameCard): ImageResponse {
               paddingBottom: 12,
             }}
           >
-            <Label color={C.ink500} size={17}>{`Game ${g.gameNo}`}</Label>
             <Label color={C.ink500} size={17}>
-              Annotated games
+              Case study
             </Label>
+            <Label color={C.ink500} size={17}>{`p. ${10 + g.gameNo * 12}`}</Label>
           </div>
           <div
             style={{
@@ -200,21 +214,22 @@ export function gameImage(g: GameCard): ImageResponse {
           <div
             style={{
               display: "flex",
-              marginTop: 12,
+              marginTop: 14,
               fontFamily: FONT.display,
               fontStyle: "italic",
-              fontSize: 34,
+              fontSize: 28,
+              lineHeight: 1.25,
               color: C.ink500,
             }}
           >
-            {g.opening}
+            {g.summary}
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexGrow: 1 }}>
             <Piece type={g.piece} size={46} />
-            <div style={{ display: "flex", fontSize: 30, color: C.ink900 }}>{piece}</div>
+            <div style={{ display: "flex", fontSize: 30, color: C.ink900 }}>{tag}</div>
             <div style={{ display: "flex", fontSize: 30, color: C.ink500 }}>·</div>
             <div
               style={{
@@ -227,7 +242,7 @@ export function gameImage(g: GameCard): ImageResponse {
                 color: C.amber300,
               }}
             >
-              {g.result}
+              {g.status}
             </div>
           </div>
           <Label color={C.ink500} size={17}>

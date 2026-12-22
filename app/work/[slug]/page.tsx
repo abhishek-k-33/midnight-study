@@ -18,10 +18,10 @@ import { gameIds, getContent, nextGame, resultText, type Project } from "@/lib/c
 import { pageMetadata } from "@/lib/seo";
 
 /**
- * A case study as a page of an annotated chess book (DESIGN.md §5.9):
- * running header, title block, summary box (no chess words), numbered moves
- * with !/? marks and diagrams (pinned beside the text on desktop), margin notes,
- * the final position with result numbers, and back / next game.
+ * A case study as a page of a printed book (DESIGN.md §5.9): running header,
+ * title block, summary box, numbered steps with board pictures (pinned beside
+ * the text on desktop), margin notes, the results, and back / next project.
+ * Plain words only: no chess terms in anything a visitor sees or hears.
  * Static for every project with a case study; anything else is a 404.
  */
 
@@ -38,8 +38,8 @@ function find(slug: string): Project | undefined {
 export async function generateMetadata({ params }: PageProps<"/work/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const p = find(slug);
-  if (!p) return { title: "Game not found" };
-  const title = `${p.meta.title} · Game ${p.meta.gameNo}`;
+  if (!p) return { title: "Case study not found" };
+  const title = `${p.meta.title} · Case study`;
   return pageMetadata({
     path: `/work/${p.meta.slug}`,
     title,
@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
 const LINK_NAMES = { live: "Live site", repo: "Code", npm: "npm package", docs: "Docs" } as const;
 
 /**
- * A blocking route (instant = false): every game is prerendered at build time, and
+ * A blocking route (instant = false): every case study is prerendered at build time, and
  * the book is the page's LCP, so it ships in the HTML instead of streaming into a
  * shared shell. A click on the board still feels instant: the board prefetches the
  * game on hover / select, and the flip covers the rest (DESIGN.md §8.5).
@@ -66,7 +66,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
   const { projects } = getContent();
   const m = p.meta;
   const next = nextGame(projects, m.slug);
-  const head = { gameNo: m.gameNo, title: m.title, opening: m.opening };
+  const head = { gameNo: m.gameNo, title: m.title };
   // slug-scoped: the room and another game can stay mounted beside this page (Activity)
   const ids = gameIds(m.slug);
   const links = Object.entries(m.links).filter(([, href]) => !!href) as [keyof typeof LINK_NAMES, string][];
@@ -85,24 +85,21 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
           <article className="book" aria-labelledby={ids.title}>
             <div className="book__runhead" aria-hidden="true">
               <span>
-                <span className="book__runlong">The Midnight Study · </span>Annotated games
+                <span className="book__runlong">The Midnight Study · </span>Case studies
               </span>
               <span>p. {String(10 + m.gameNo * 12)}</span>
             </div>
 
             <header className="book__titleblock">
-              <p className="book__game">Game {m.gameNo}</p>
+              <p className="book__game">Case study</p>
               <h1 id={ids.title} className="book__title">
                 <Typeset text={m.title} />
               </h1>
-              <p className="book__opening">{m.opening}</p>
               <p className="book__meta">
                 <span>{m.year}</span>
                 <span aria-hidden="true">·</span>
                 <ResultChip result={m.result} />
-                <span className="book__piece">
-                  {PIECE_INFO[m.piece].name} on {m.square}
-                </span>
+                <span className="book__piece">{PIECE_INFO[m.piece].tag}</span>
                 {m.placeholder && <PlaceholderTag tone="paper">Draft wording</PlaceholderTag>}
               </p>
             </header>
@@ -130,7 +127,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
                   </dd>
                 </div>
                 <div>
-                  <dt>Result</dt>
+                  <dt>Status</dt>
                   <dd>
                     <ResultChip result={m.result} />
                   </dd>
@@ -164,7 +161,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
               <BackToBoard slug={m.slug} head={head} />
               {next && (
                 <Link href={`/work/${next.meta.slug}`} className="pill pill--amber">
-                  Next game<span className="sr-only">: {next.meta.title}</span>
+                  Next project<span className="sr-only">: {next.meta.title}</span>
                   <ArrowRight aria-hidden="true" className="nudge size-5" strokeWidth={2.25} />
                 </Link>
               )}

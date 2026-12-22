@@ -36,7 +36,7 @@ const NOTE_STEPS = new Set([0, 1, 4]);
 const TILT = [-3, 2, 2.5, -2, 1.5];
 
 /**
- * How I work (DESIGN.md §5.14, §5.5, §5.6, §8.3): one real project (the Queen)
+ * How I work (DESIGN.md §5.14, §5.5, §5.6, §8.3): one real project (the flagship, Visual CI)
  * in five steps on the desk monitor, then four principle cards.
  *
  *  camera   a pinned hold, 5 screens long (.hiw__track): the text panel with the
@@ -60,12 +60,11 @@ export function HowIWorkScene() {
       </p>
       <h2 id="how-i-work-title" className="scene__title font-display">
         <span className="tt-a text-cream-100">How I work.</span>{" "}
-        <span className="tt-b tt-b--indent text-mist-400">One real project, five phases.</span>
+        <span className="tt-b tt-b--indent text-mist-400">One real project, five steps.</span>
       </h2>
       {/* size and spacing in how.css (they change per layout; no utilities to fight) */}
       <p className="hiw__lede max-w-[44ch] text-mist-300">
-        The Queen of my board, Visual CI, a visual regression testing tool, from the first notes to the
-        numbers.
+        My main project, Visual CI, a visual regression testing tool, from the first notes to the numbers.
       </p>
     </>
   );

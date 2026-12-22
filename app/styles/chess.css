@@ -780,9 +780,8 @@
     );
   }
 }
-/* short camera windows: the list rows lose their piece names to keep the board big.
-   Only the visible name, and only visually: screen readers still hear "Knight on e4"
-   (the sr-only " on {square}" beside it is left alone). */
+/* short camera windows: the list rows lose their role words to keep the board big.
+   Only the visible word, and only visually: screen readers still hear it. */
 @media (min-width: 64rem) and (min-height: 40rem) and (max-height: 47.99rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .work__list .plist__piece-name {
     position: absolute;

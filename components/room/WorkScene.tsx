@@ -4,19 +4,9 @@ import { ChessBoard, type BoardPiece } from "@/components/chess/ChessBoard";
 import { PlaceholderTag } from "@/components/content/PlaceholderTag";
 import { ProjectList } from "@/components/content/ProjectList";
 import { Scoresheet } from "@/components/content/Scoresheet";
-import { PIECE_INFO, legalMoves, type PieceType, type Square } from "@/lib/chess";
+import { PIECE_INFO, legalMoves, type Square } from "@/lib/chess";
 import { boardFromProjects, boardLabel, type Project } from "@/lib/content";
 import { sceneDef } from "@/lib/room/world";
-
-/** Short role for the piece's label pill (§5.8: "QUEEN · FLAGSHIP"). */
-const ROLE_TAG: Record<PieceType, string> = {
-  king: "Core",
-  queen: "Flagship",
-  rook: "Systems",
-  bishop: "Design-led",
-  knight: "Experiment",
-  pawn: "Small tool",
-};
 
 /**
  * Projects (DESIGN.md §5.8, §4.3, §5.17): the real chessboard in the room.
@@ -37,9 +27,9 @@ export function WorkScene({ projects }: { projects: Project[] }) {
     type: p.meta.piece,
     square: p.meta.square as Square,
     title: p.meta.title,
-    opening: p.meta.opening,
     gameNo: p.meta.gameNo,
-    role: `${PIECE_INFO[p.meta.piece].name} · ${ROLE_TAG[p.meta.piece]}`,
+    // the label pill (§5.8), plain words: "FLAGSHIP PROJECT"
+    role: PIECE_INFO[p.meta.piece].tag,
     label: boardLabel(p),
     open: p.meta.caseStudy,
     moves: legalMoves(board, p.meta.square as Square),
@@ -65,11 +55,10 @@ export function WorkScene({ projects }: { projects: Project[] }) {
             </p>
             <h2 id="work-title" className="scene__title font-display">
               <span className="tt-a text-cream-100">Projects.</span>{" "}
-              <span className="tt-b tt-b--indent text-mist-400">Every piece has a story.</span>
+              <span className="tt-b tt-b--indent text-mist-400">Every project has a story.</span>
             </h2>
             <p className="work__lede mt-5 max-w-[46ch] text-body text-mist-300">
-              Each project is a piece. The Queen is the flagship; rooks are systems, knights the experiments,
-              bishops the design-led builds. Pick one to read its game.
+              Each piece on the board is one project. Pick one to read about it.
             </p>
           </div>
         </div>

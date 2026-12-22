@@ -1,6 +1,6 @@
 import { Board, legalMoves, PIECE_INFO, type PlacedPiece, type Square } from "@/lib/chess";
 import type { Project } from "./collect";
-import { formatResult, RESULT_WORDS, type Skill } from "./schemas";
+import { RESULT_WORDS, type Skill } from "./schemas";
 
 /** Board pieces from project frontmatter. */
 export function piecesFromProjects(projects: Project[]): PlacedPiece[] {
@@ -25,22 +25,23 @@ export function projectsUsingSkill(skill: Skill, projects: Project[]): Project[]
   return projects.filter((p) => p.meta.stack.some((s) => names.has(norm(s))));
 }
 
-/** "1–0 shipped" */
+/** The status in plain words: "Shipped", "In progress" or "Archived". */
 export function resultText(p: Project): string {
-  return `${formatResult(p.meta.result)} ${RESULT_WORDS[p.meta.result]}`;
+  return RESULT_WORDS[p.meta.result];
 }
 
 /**
- * Screen-reader name of a piece on the board, e.g.
- * "Queen on d1: Visual CI, flagship full-stack project, 1–0 shipped".
+ * Screen-reader name of a piece on the board, in plain words (no piece names or
+ * squares), e.g. "Visual CI: flagship project, shipped. Read the case study".
  */
 export function boardLabel(p: Project): string {
-  const info = PIECE_INFO[p.meta.piece];
-  const soon = p.meta.caseStudy ? "" : ". Case study coming soon";
-  return `${info.name} on ${p.meta.square}: ${p.meta.title}, ${info.role.toLowerCase()}, ${resultText(p)}${soon}`;
+  const tag = PIECE_INFO[p.meta.piece].tag.toLowerCase();
+  const status = resultText(p).toLowerCase();
+  const end = p.meta.caseStudy ? "Read the case study" : "Case study coming soon";
+  return `${p.meta.title}: ${tag}, ${status}. ${end}`;
 }
 
-/** The project after this one in game order (wraps around): the "Next game" link. */
+/** The project after this one in project order (wraps around): the "Next project" link. */
 export function nextGame(projects: Project[], slug: string): Project | undefined {
   const open = projects.filter((p) => p.meta.caseStudy);
   const i = open.findIndex((p) => p.meta.slug === slug);

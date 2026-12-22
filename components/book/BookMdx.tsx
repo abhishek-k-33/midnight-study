@@ -1,24 +1,16 @@
 import Image from "next/image";
 import { compileMDX } from "next-mdx-remote/rsc";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { BoardDiagram } from "@/components/chess/BoardDiagram";
 import { Board, parsePosition, type Square } from "@/lib/chess";
-import {
-  figureProps,
-  MARKS,
-  mdxError,
-  moveProps,
-  outcomeProps,
-  type Mark,
-  type MoveProps,
-} from "@/lib/content/casestudy";
+import { figureProps, mdxError, moveProps, outcomeProps, type MoveProps } from "@/lib/content/casestudy";
 import type { GameIds } from "@/lib/content/game-ids";
-import { Typeset, typesetTotal } from "./Typeset";
+import { Typeset } from "./Typeset";
 
 type MDXComponents = NonNullable<Parameters<typeof compileMDX>[0]["components"]>;
 
 /**
- * The chess-book body (DESIGN.md §5.9): MDX rendered on the server with the
+ * The case-study body (DESIGN.md §5.9): MDX rendered on the server with the
  * book components. Props were already checked by lintCaseStudy when the content
  * loaded (the build fails with file + line); here they are parsed again so a
  * bad prop can never render half a page.
@@ -37,7 +29,6 @@ export function MoveDiagram({ p, ids, hidden = false }: { p: MoveProps; ids: Gam
       board={board}
       from={from}
       to={p.to as Square | undefined}
-      number={Number(p.n)}
       caption={p.caption}
       tone="paper"
       hidden={hidden}
@@ -46,27 +37,18 @@ export function MoveDiagram({ p, ids, hidden = false }: { p: MoveProps; ids: Gam
   );
 }
 
-/** A move (§5.9.5, §5.9.7): numbered heading + mark, its diagram, then the prose. */
+/**
+ * A step (§5.9.5, §5.9.7): "Step n" + heading, its board picture, then the prose.
+ * The content's `mark` ("!", "?"…) is still checked (a "?" step needs a lesson)
+ * but never shown: no chess annotation marks on the page.
+ */
 function Move({ children, ids, ...rest }: { children?: ReactNode; ids: GameIds; [prop: string]: unknown }) {
   const p = moveProps.parse(rest);
   const n = Number(p.n);
-  const mark = p.mark ? MARKS[p.mark as Mark] : null;
   return (
     <section className="move" aria-labelledby={ids.move(n)} data-move={n}>
       <h2 id={ids.move(n)} className="move__title">
-        <span className="move__n">{n}.</span> <Typeset text={p.title} />
-        {mark && (
-          <>
-            {" "}
-            <span
-              className={`move__mark mark--${mark.kind}`}
-              style={{ "--after": `${typesetTotal(p.title)}ms` } as CSSProperties}
-            >
-              <span aria-hidden="true">{p.mark}</span>
-              <span className="sr-only">({mark.words})</span>
-            </span>
-          </>
-        )}
+        <span className="move__n">Step {n}</span> <Typeset text={p.title} />
       </h2>
       {/* in the reading order for screen readers; on desktop the pinned column
           (DiagramRail) shows it instead */}
@@ -103,22 +85,22 @@ function Note({ children }: { children?: ReactNode }) {
   );
 }
 
-/** §5.9.6: after every ? and ?! move. */
+/** §5.9.6: "What I learned", after every step that went wrong (? and ?! in the content). */
 function Lesson({ children }: { children?: ReactNode }) {
   return (
     <div className="lesson">
-      <p className="lesson__label">Lesson</p>
+      <p className="lesson__label">What I learned</p>
       <div className="lesson__body">{children}</div>
     </div>
   );
 }
 
-/** §5.9.12: the result numbers. */
+/** §5.9.12: "Results", the numbers. */
 function FinalPosition({ children, ids }: { children?: ReactNode; ids: GameIds }) {
   return (
     <section className="final" aria-labelledby={ids.final}>
       <h2 id={ids.final} className="final__title">
-        <Typeset text="Final position" />
+        <Typeset text="Results" />
       </h2>
       <ul className="final__grid">{children}</ul>
     </section>
@@ -139,7 +121,7 @@ function Differently({ children, ids }: { children?: ReactNode; ids: GameIds }) 
   return (
     <section className="differently" aria-labelledby={ids.differently}>
       <h3 id={ids.differently} className="differently__title">
-        What I’d play differently
+        What I’d do differently
       </h3>
       {children}
     </section>
@@ -172,8 +154,8 @@ function Figure(raw: Record<string, string>) {
 }
 
 /**
- * The book components for one game. The components with ids get the page's
- * slug-scoped ids (see gameIds) bound in, so two games kept mounted by Activity
+ * The book components for one case study. The components with ids get the page's
+ * slug-scoped ids (see gameIds) bound in, so two case studies kept mounted by Activity
  * never share an id.
  */
 function bookComponents(ids: GameIds): MDXComponents {

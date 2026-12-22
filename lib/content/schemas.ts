@@ -10,7 +10,11 @@ const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "use lowercase-kebab
 
 const square = z.string().regex(/^[a-h][1-8]$/, 'must be a board square like "d1"');
 
-/** Game results as stored in frontmatter. Display with an en dash (see formatResult). */
+/**
+ * Project status as stored in frontmatter, kept in chess notation internally
+ * ("1-0" shipped, "½-½" in progress, "0-1" archived). Never shown: the site shows
+ * RESULT_WORDS ("Shipped" / "In progress" / "Archived").
+ */
 export const RESULTS = ["1-0", "½-½", "0-1"] as const;
 export type Result = (typeof RESULTS)[number];
 
@@ -26,15 +30,15 @@ export const projectFrontmatterSchema = z.strictObject({
   title: z.string().min(1).max(60),
   /** URL id for /work/[slug]; must match the file name. */
   slug,
-  /** Chess opening used as the playful subtitle ("The Sicilian Defence"). */
+  /** Chess opening name ("The Sicilian Defence"). Internal flavour only: not shown on the site. */
   opening: z.string().min(1).max(60),
   piece: z.enum(PIECE_TYPES),
   square,
-  /** "Game 3" in the chess book. Unique across projects. */
+  /** Project number: list order, case-study order and the page number. Unique across projects. */
   gameNo: z.int().positive(),
-  /** 1-0 shipped, ½-½ in progress, 0-1 archived (with lessons). */
+  /** Status: 1-0 shipped, ½-½ in progress, 0-1 archived (with lessons). Shown as RESULT_WORDS. */
   result: z.enum(RESULTS),
-  /** Year the game was played (built / shipped). */
+  /** Year the project was built / shipped. */
   year: z.int().min(2000).max(2100),
   /** Tech names. Skill cards compute their "proof" from this. */
   stack: z.array(z.string().min(1)).min(1).max(12),
@@ -165,12 +169,14 @@ export const siteSchema = z.strictObject({
 export type Site = z.infer<typeof siteSchema>;
 export type SiteInput = z.input<typeof siteSchema>;
 
+/** The stored result with an en dash ("1–0"). Internal (tests, admin); not shown to visitors. */
 export function formatResult(result: Result): string {
   return result.replace("-", "–");
 }
 
+/** The status as visitors see it (chips, labels, share titles). */
 export const RESULT_WORDS: Record<Result, string> = {
-  "1-0": "shipped",
-  "½-½": "in progress",
-  "0-1": "archived",
+  "1-0": "Shipped",
+  "½-½": "In progress",
+  "0-1": "Archived",
 };
