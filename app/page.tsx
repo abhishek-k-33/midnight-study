@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepPlace } from "@/components/chrome/KeepPlace";
 import { OldHashLinks } from "@/components/chrome/OldHashLinks";
 import { SkipLink } from "@/components/chrome/SkipLink";
 import { AboutBook } from "@/components/home/AboutBook";
@@ -35,6 +36,7 @@ export default async function Home() {
       <SkipLink target="q-content" />
       {/* old room links (/#work, /#about, …) land on the matching q- section */}
       <OldHashLinks />
+      <KeepPlace path="/" />
       <div className="lamp home__lamp" aria-hidden="true" />
       <HomeHeader site={site} />
       <main id="q-content" tabIndex={-1} className="home-main print-ink">

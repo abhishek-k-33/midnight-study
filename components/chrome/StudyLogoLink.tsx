@@ -13,8 +13,8 @@ import { afterPush } from "./HashLink";
  * once the router has pushed the entry, so Back returns to the exact old scroll.
  * The focus stays on the logo, as it does with the plain link.
  *
- * Everywhere else (phones, reduced motion, another page), and for modified
- * clicks, it is a normal link.
+ * On phones and with reduced motion it jumps to the top. From another page, and
+ * for modified clicks, it is a normal link.
  */
 export function StudyLogoLink({ onClick, ...rest }: Omit<ComponentProps<typeof Link>, "href" | "scroll">) {
   const { mode, lenis } = useMotion();
@@ -23,7 +23,12 @@ export function StudyLogoLink({ onClick, ...rest }: Omit<ComponentProps<typeof L
   function handle(e: MouseEvent<HTMLAnchorElement>) {
     onClick?.(e);
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (!camera || location.pathname !== "/study") return;
+    if (location.pathname !== "/study") return;
+    if (!camera) {
+      // already on this very address: no navigation, so the router does not scroll
+      if (!location.hash && !location.search) window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
     window.dispatchEvent(new Event(NAV_EVENT));
     afterPush(
       () => location.pathname === "/study" && !location.hash && !location.search,
