@@ -202,7 +202,7 @@ Structure, top to bottom:
 | **Picture well** (`figure.shot`) | 2px ink border, radius 7, overflow hidden. A 26px top bar (cream-200, 2px ink bottom border) with three hollow dots and a mono label (e.g. "Visual CI · review screen", or the site's address). The image is 16:9, `object-fit: cover`, `object-position: 50% 0` (keeps the top of the screenshot). A one-line `figcaption` (13px ink-500) under it |
 | **Stand-in** (miniblogs, until the screenshot exists) | The same well. Inside, 45° stripes of cream-100 and cream-200, and the text "STAND-IN · SCREENSHOT TO TAKE / The live miniblogs home page, 1440×810, goes here." **It must never ship.** The build reads `cover` from frontmatter and shows a plate instead if the file is missing (see below) |
 | **Language plate** (Ankur) | Dashed 2px ink-400 border on cream-100, matching the "in progress" card. Mono caption "WORKS IN 4 LANGUAGES". A 2×2 grid: English · हिन्दी · मराठी · ગુજરાતી (each in its own script, ~24→34px, with the English name under it in 12px ink-500). Screen readers get one label ("Works in four languages: English, Hindi, Marathi and Gujarati") |
-| **Number plate** (BoardScan) | An ink-900 panel (the dark contrast to the cream card), cream text. Caption "FROM ONE PHOTO". Big "89" (Fraunces 64→96px) + italic "of 100 squares", then "read correctly by the small model I trained." Below a rule: "829 KB · model size" and "Laptop · runs on an ordinary CPU" |
+| **Number plate** (BoardScan) | An ink-900 panel (the dark contrast to the cream card), cream text. Caption "ON COMPUTER-MADE BOARDS". Big "89" (Fraunces 64→96px) + italic "of 100 squares", then "read correctly by the small model I trained." Below a rule: "829 KB · model size" and "Laptop · runs on an ordinary CPU" |
 | Plate height | min 220px; on desktop the plate takes the spare height, so the text blocks of cards in one row line up. On tablet/phone: natural height |
 | Status chip | As v1: Released / Live = mark-good, In progress = amber-800 with a half-filled dot, Finished = ink-500 |
 | In-progress card | cream-200, dashed 2px ink border, no shadow, no hover lift |
@@ -423,7 +423,7 @@ Page budget on a phone (first view): our own JS ≤ 15 KB gzipped; images above 
 | Door | THE FULL EXPERIENCE · Step into the *Midnight Study* · This portfolio as a night room you scroll through. Best on a laptop. |
 | Projects | **Projects.** *What I've built, in plain words.* · For each one: what it does, what my part was, and the tools I used. The case study tells the full story. |
 | Picture captions | Visual CI: "Before and after, side by side: the heading and the button changed colour." (the 16:9 crop shows only the top of the screenshot) · miniblogs: "The live site: sign in, then write, edit and delete your own posts." |
-| Plates | Ankur: "WORKS IN 4 LANGUAGES" · BoardScan: "FROM ONE PHOTO", "89 of 100 squares", "read correctly by the small model I trained.", "829 KB · model size", "Laptop · runs on an ordinary CPU" |
+| Plates | Ankur: "WORKS IN 4 LANGUAGES" · BoardScan: "ON COMPUTER-MADE BOARDS", "89 of 100 squares", "read correctly by the small model I trained.", "829 KB · model size", "Laptop · runs on an ordinary CPU" |
 | Card labels | My role · Built with · Read the case study · Live demo ↗ · Visit the site ↗ · Code ↗ · Case study coming soon |
 | Status words | Released · Live · In progress · Finished |
 | Under projects | Prefer pictures? See these projects in the Midnight Study → |

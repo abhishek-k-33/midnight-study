@@ -11,12 +11,12 @@ result: 1-0
 year: 2026
 role: Designer and sole developer
 stack: [Python, OpenCV, PyTorch, Stockfish, Streamlit, pytest]
-summary: Turns one photo of a real chessboard, taken from any angle, into the position (FEN) and a Stockfish evaluation.
-plain: "For chess players: take one photo of a game in progress, from any angle, and the app works out who is winning."
-line: One photo of a chess game in, who is winning out. 89 of 100 squares read right.
+summary: Turns a picture of a chessboard into the position (FEN) and a Stockfish evaluation. Tested on computer-made boards; real photos are in progress.
+plain: "For chess players: give it a picture of a game and it works out who is winning. Tested on computer-made boards; real photos are in progress."
+line: A picture of a chess game in, who is winning out. 89 of 100 squares read right on computer-made boards.
 plate:
   kind: number
-  caption: From one photo
+  caption: On computer-made boards
   value: "89"
   unit: of 100 squares
   text: read correctly by the small model I trained.
@@ -47,8 +47,9 @@ the grid, and a homography that turns the tilted board into a flat, top-down one
 Once the board is flat, each of the 64 squares is a small picture with one of 13 answers: empty,
 or one of the six white or six black pieces.
 
-I trained a CNN in PyTorch for this. It reaches 89% per-square accuracy, and the model is only
-829 KB, so it runs on an ordinary CPU.
+I trained a CNN in PyTorch for this. It reaches 89% per-square accuracy on realistic,
+computer-made boards. I have not measured it on real photos yet; that is in progress. The model
+is only 829 KB, so it runs on an ordinary CPU.
 
 </Move>
 
@@ -63,7 +64,7 @@ synthetic data generator that makes training images for me.
 
 <Move n="4" mark="!" title="Let people fix a square" position="Nd4 Qd1 Ra1 Bc4" from="d4" caption="Step 4: the result in the user's hands.">
 
-89% per square still means mistakes. So the Streamlit demo shows the position it read and lets
+89% per square still means mistakes, and real photos are harder than computer-made boards. So the Streamlit demo shows the position it read and lets
 you fix any square by hand. The corrected position goes to Stockfish for an evaluation.
 
 A pytest suite checks the pipeline.
@@ -72,7 +73,8 @@ A pytest suite checks the pipeline.
 
 <FinalPosition>
 
-<Outcome request="Read a real board from one photo" result="89% per square" />
+<Outcome request="Read a computer-made board" result="89% per square" />
+<Outcome request="Read a real photo" result="In progress" />
 <Outcome request="Run without a big GPU" result="829 KB CPU model" />
 <Outcome request="Fix what the model misreads" result="Any square, by hand" />
 
