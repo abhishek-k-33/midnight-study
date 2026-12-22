@@ -584,11 +584,15 @@
       box-shadow: none;
     }
     /* everything on it slides up onto the cork together as the camera arrives:
-       an empty board first, the cards solid by the time they are clickable
-       (--in 0.4, data-faded; §8.3) */
+       an empty board first, the cards solid by --in 0.4 (§8.3) */
     .cork__board > * {
       transform: translateY(calc((1 - var(--in, 1)) * 40 * var(--cu)));
       opacity: min(1, 2.5 * var(--in, 1));
+    }
+    /* … and no clicks on cards that are not seen yet (RoomMotion: under 40%) */
+    .scene[data-board-empty] .cork__board,
+    .scene[data-board-empty] .cork__board .fcard__back a {
+      pointer-events: none;
     }
 
     /* a deck: its label, then the shingled cards (an index-card file) */

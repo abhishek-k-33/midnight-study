@@ -837,6 +837,8 @@ export function RoomMotion() {
           // a panel takes clicks only while it is mostly visible (room.css): the
           // same product as its opacity in CSS
           sec.toggleAttribute("data-faded", fin * (1 - out) * text[i] < 0.4);
+          // the Skills cards fade in faster (skills.css: 2.5 × --in): their own mark
+          if (SCENES[i].id === "skills") sec.toggleAttribute("data-board-empty", fin * 2.5 < 0.4);
           // the pills and the monitor screen fade by max(their exit, --out × 4)
           // (how.css): no clicks once that leaves them under 40% opacity
           if (hiwHold && sec.contains(hiwHold)) {
@@ -1316,6 +1318,7 @@ export function RoomMotion() {
       for (const [el, vars] of wrote) for (const name of vars.keys()) el.style.removeProperty(name);
       sections.forEach((s) => {
         s?.removeAttribute("data-faded");
+        s?.removeAttribute("data-board-empty");
         s?.removeAttribute("data-cards-gone");
       });
       delete root.dataset.mero;
