@@ -14,7 +14,7 @@ export type Way = "door" | "fade";
 export interface Times {
   /** the night fades in */
   cover: number;
-  /** the page is covered: change page */
+  /** the page is covered (20ms spare for a late frame): change page */
   push: number;
   /** nothing is uncovered before this (the picture has landed) */
   arrive: number;
@@ -27,10 +27,10 @@ export interface Times {
 /** Reduced motion: the night only, no growing picture. */
 export function timesFor(way: Way, reduced: boolean): Times {
   const limit = way === "door" ? 2500 : 1500;
-  if (reduced) return { cover: 150, push: 150, arrive: 150, out: 150, limit };
+  if (reduced) return { cover: 150, push: 170, arrive: 170, out: 150, limit };
   return way === "door"
     ? { cover: 260, push: 280, arrive: 620, out: 240, limit }
-    : { cover: 160, push: 160, arrive: 160, out: 240, limit };
+    : { cover: 160, push: 180, arrive: 180, out: 240, limit };
 }
 
 /** A cancelled way in: the picture is back in the door after this. */
