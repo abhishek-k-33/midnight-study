@@ -382,7 +382,7 @@ describe("schemas and helpers", () => {
       expect.arrayContaining([
         ["visual-ci", "Released"],
         ["miniblogs", "Live"],
-        ["boardscan", "Finished"],
+        ["boardscan", "In progress"],
       ]),
     );
   });
