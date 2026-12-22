@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ComponentProps } from "react";
+import { useEffect, type ComponentProps } from "react";
 import type { Way } from "@/lib/home/passage";
 import { WIDE_QUERY } from "@/lib/motion/modes";
 
@@ -15,22 +15,35 @@ type Props = Omit<ComponentProps<typeof Link>, "href" | "onNavigate" | "onPointe
 };
 
 let passage: typeof import("./passage") | null = null;
-/** On hover or focus, desktop only: "/" stays (nearly) free of script. */
-function load() {
-  if (passage || !window.matchMedia(WIDE_QUERY).matches) return;
-  import("./passage").then(
-    (m) => (passage = m),
-    () => {}, // no transition then; the next hover tries again
-  );
+const desktop = () => window.matchMedia(WIDE_QUERY).matches;
+/** Desktop only: once the page is idle, or on hover or focus if that comes first. */
+async function load() {
+  if (passage || !desktop()) return;
+  try {
+    passage = await import("./passage");
+  } catch {
+    // no transition then; the next hover tries again
+  }
 }
+/** A click before the script is there waits this long for it, then just goes. */
+const WAIT_MS = 400;
+/** … and a second click meanwhile is ignored. */
+let waiting = false;
 
 /**
- * A link between "/" and the Study with a transition on desktop. It stays a normal link:
- * on phones and tablets, for a new tab (Next skips onNavigate for modified clicks), and
- * when the script is not there yet at the click.
+ * A link between "/" and the Study with a transition on desktop. It stays a normal link
+ * on phones and tablets, and for a new tab (Next skips onNavigate for modified clicks).
  */
 export function PassageLink({ way = "fade", href, onCancel, ...rest }: Props) {
   const router = useRouter();
+  useEffect(() => {
+    if (!window.requestIdleCallback) {
+      const id = window.setTimeout(load, 1500); // Safari
+      return () => window.clearTimeout(id);
+    }
+    const id = window.requestIdleCallback(load);
+    return () => window.cancelIdleCallback(id);
+  }, []);
   return (
     <Link
       {...rest}
@@ -38,7 +51,17 @@ export function PassageLink({ way = "fade", href, onCancel, ...rest }: Props) {
       onPointerEnter={load}
       onFocus={load}
       onNavigate={(e) => {
-        if (passage?.cross(way, href, () => router.push(href), onCancel)) e.preventDefault();
+        if (!desktop()) return;
+        e.preventDefault();
+        if (waiting) return;
+        const push = () => router.push(href);
+        const go = () => {
+          waiting = false;
+          if (!passage?.cross(way, href, push, onCancel)) push();
+        };
+        if (passage) return go();
+        waiting = true;
+        void Promise.race([load(), new Promise((r) => setTimeout(r, WAIT_MS))]).then(go);
       }}
     />
   );

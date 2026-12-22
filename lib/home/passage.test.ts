@@ -55,10 +55,10 @@ describe("timesFor", () => {
 describe("canUncover", () => {
   const t = timesFor("door", false);
   it("waits for the picture, the page, and two still frames", () => {
-    expect(canUncover(t, 619, 300, 5)).toBe(false);
+    expect(canUncover(t, 819, 300, 5)).toBe(false);
     expect(canUncover(t, 1200, null, 5)).toBe(false);
-    expect(canUncover(t, 700, 20, 1)).toBe(false);
-    expect(canUncover(t, 620, 20, 2)).toBe(true);
+    expect(canUncover(t, 900, 20, 1)).toBe(false);
+    expect(canUncover(t, 820, 20, 2)).toBe(true);
   });
   it("does not wait for a page the visitor is scrolling", () => {
     expect(canUncover(t, 900, STILL_MS, 0)).toBe(true);

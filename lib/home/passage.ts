@@ -7,7 +7,7 @@
 import { FRAME, HERO_REST, viewFor } from "@/lib/room/world";
 import { DOOR_CROP } from "./door";
 
-/** `door`: the picture in the door grows into the room; `fade`: a short fade through the night. */
+/** `door`: the picture in the door grows into the room (when it is in sight, else `fade`); `fade`: a short fade through the night. */
 export type Way = "door" | "fade";
 
 /** All times in ms from the click, but `cover` and `out`, which are lengths. */
@@ -29,7 +29,7 @@ export function timesFor(way: Way, reduced: boolean): Times {
   const limit = way === "door" ? 2500 : 1500;
   if (reduced) return { cover: 150, push: 170, arrive: 170, out: 150, limit };
   return way === "door"
-    ? { cover: 260, push: 280, arrive: 620, out: 240, limit }
+    ? { cover: 260, push: 280, arrive: 820, out: 240, limit }
     : { cover: 160, push: 180, arrive: 180, out: 240, limit };
 }
 

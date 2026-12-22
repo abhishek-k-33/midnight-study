@@ -15,7 +15,7 @@ export function ViewSwitch() {
         <List aria-hidden="true" className="view-switch__icon" />
         Simple<span className="view-switch__long">&nbsp;view</span>
       </SimpleViewLink>
-      <PassageLink href="/study" className="view-switch__link">
+      <PassageLink way="door" href="/study" className="view-switch__link">
         <span className="view-switch__dot" aria-hidden="true" />
         <span className="view-switch__long">Midnight&nbsp;</span>Study
       </PassageLink>

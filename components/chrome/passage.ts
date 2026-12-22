@@ -21,15 +21,22 @@ import {
 } from "@/lib/home/passage";
 import { REDUCED_QUERY, WIDE_QUERY } from "@/lib/motion/modes";
 
-/** --ease-out and --ease-settle (globals.css) */
+/** --ease-out (globals.css) */
 const EASE_OUT = "cubic-bezier(0.25, 0.6, 0.3, 1)";
-const SETTLE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+/** The walk in: half of the way is left when the page has gone dark, so it is seen
+    moving until the Study is there (--ease-settle is nearly done by then). */
+const WALK = "cubic-bezier(0.35, 0.05, 0.15, 1)";
 
 /** The door's picture on "/" (StudyDoor), when it is on screen and loaded. */
 function doorPicture() {
   const frame = document.querySelector<HTMLElement>("[data-door-picture]");
   const img = frame?.querySelector("img");
   return frame?.getClientRects().length && img?.complete && img.naturalWidth ? { frame, img } : null;
+}
+/** At least half of it: the header switch also works from further down the page. */
+function inSight(frame: HTMLElement) {
+  const r = frame.getBoundingClientRect();
+  return Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0) >= r.height / 2;
 }
 
 /** The opening inside the frame's border, and how far its picture is zoomed (hover, press). */
@@ -88,8 +95,8 @@ function makePicture(
   const veil = div("home-door__veil", el);
   const shade = Number(getComputedStyle(door.frame.querySelector(".home-door__veil") ?? veil).opacity);
   veil.animate({ opacity: [shade, 0] }, { duration: cover, easing: EASE_OUT, ...still });
-  el.animate({ transform: [onto(end, from.box), "none"] }, { duration: ms, easing: SETTLE, ...still });
-  img.animate({ transform: [`scale(${from.zoom})`, "none"] }, { duration: ms, easing: SETTLE, ...still });
+  el.animate({ transform: [onto(end, from.box), "none"] }, { duration: ms, easing: WALK, ...still });
+  img.animate({ transform: [`scale(${from.zoom})`, "none"] }, { duration: ms, easing: WALK, ...still });
   return { el, img, end };
 }
 
@@ -114,8 +121,9 @@ export function cross(way: Way, href: string, go: () => void, cancelled?: () => 
   if (running) return true;
   if (!window.matchMedia(WIDE_QUERY).matches) return false;
   const reduced = window.matchMedia(REDUCED_QUERY).matches;
-  const t = timesFor(way, reduced);
-  const door = way === "door" && !reduced ? doorPicture() : null;
+  const seen = way === "door" && !reduced ? doorPicture() : null;
+  const door = seen && inSight(seen.frame) ? seen : null;
+  const t = timesFor(door || reduced ? way : "fade", reduced);
   const path = new URL(href, location.href).pathname;
 
   running = true;

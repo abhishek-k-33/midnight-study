@@ -204,9 +204,9 @@ door picture *is* the room, so it can hand over to the real one.
 |---|---|
 | Hover / focus | Existing "opens a little" hover. `/study` is prefetched by the link |
 | 0 | Copy of the picture sits exactly on the door. Night layer (`night-900`) fades in, **260ms** `--ease-out`; the door frame disappears under it |
-| 0 → 620ms | Picture grows from the door to where that part of the room will be. Transform only, `--ease-settle` |
+| 0 → 820ms (as built, 2026-12-23) | Picture grows from the door to where that part of the room will be. Transform only, `cubic-bezier(.35,.05,.15,1)`: with 620ms and `--ease-settle` it was nearly done before the page was dark, then stood still |
 | 280ms | Page is covered: `router.push("/study")` |
-| 620ms, and room ready | Wait 2 frames, then both layers fade out, **240ms** `--ease-out`. The headline and the rest of the room appear around the picture |
+| 820ms, and room ready | Wait 2 frames, then both layers fade out, **240ms** `--ease-out`. The headline and the rest of the room appear around the picture |
 
 About 860ms when the Study is ready in time. If not, the visitor sees the picture resting in the dark, not a
 half-built page. After 2,500ms remove the layers anyway.
