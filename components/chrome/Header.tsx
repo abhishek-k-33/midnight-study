@@ -249,7 +249,7 @@ export function Header({
 
         <div className="glass__end">
           <CopyEmail email={email} className="glass__email" addressClassName="glass__addr" />
-          <SimpleViewLink href="/" className="glass__quick">
+          <SimpleViewLink href="/" fade className="glass__quick">
             <List aria-hidden="true" className="size-5" />
             Simple view
           </SimpleViewLink>
@@ -296,7 +296,7 @@ export function Header({
           </nav>
           <div className="sheet__extra">
             <CopyEmail email={email} className="sheet__email" />
-            <SimpleViewLink href="/" className="pill sheet__pill" onClick={closeSheet}>
+            <SimpleViewLink href="/" fade className="pill sheet__pill" onClick={closeSheet}>
               <List aria-hidden="true" className="size-5" />
               Simple view
             </SimpleViewLink>

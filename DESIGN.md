@@ -844,6 +844,12 @@ Original plan: ScrollTrigger: camera `scrub: 0.8`; text reveals `scrub: false` (
 
 **Reduced motion:** all three become a 200ms crossfade.
 
+**In through the door, out by "Simple view"** (design/transitions/SPEC.md parts 4 and 5; `components/chrome/passage.ts`, `PassageLink`, times and geometry in `lib/home/passage.ts`). Desktop only (the camera's own query without the reduced-motion part); phones, tablets and short windows follow a plain link.
+- **Door:** night fades in (260ms) while a copy of the door's picture grows to where the hero shows that part of the room (620ms settle). The page changes at 280ms, under full cover. When the picture has landed and `.room[data-ready]` stands still for 2 frames, both fade out as one (240ms). Gone after 2,500ms at the latest.
+- **Every other link between the two pages** (header switch, "See these projects", footer, "Simple view"): night in 160ms, change page, out 240ms, 1,500ms at the latest.
+- Escape or Back before the page change cancels (200ms); Back later removes the layer. Other clicks are ignored while the page is covered.
+- **Reduced motion:** night 150ms in, change page, 150ms out.
+
 ### 8.6 Small interactions
 
 | Interaction | Motion |

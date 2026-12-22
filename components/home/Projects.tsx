@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PassageLink } from "@/components/chrome/PassageLink";
 import type { Project } from "@/lib/content";
 import { ProjectCard } from "./ProjectCard";
 import { SectionHead } from "./SectionHead";
@@ -24,9 +24,9 @@ export function Projects({ projects }: { projects: Project[] }) {
       </ol>
       <p className="home-work__more no-print">
         Prefer pictures?{" "}
-        <Link href="/study#work" className="link-night">
+        <PassageLink href="/study#work" className="link-night">
           See these projects in the Midnight Study <span aria-hidden="true">→</span>
-        </Link>
+        </PassageLink>
       </p>
     </section>
   );

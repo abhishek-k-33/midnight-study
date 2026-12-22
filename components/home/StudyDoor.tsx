@@ -1,25 +1,25 @@
-import Link from "next/link";
 import door300avif from "@/assets/room/door-300.avif";
 import door300webp from "@/assets/room/door-300.webp";
 import door840avif from "@/assets/room/door-840.avif";
 import door840webp from "@/assets/room/door-840.webp";
+import { PassageLink } from "@/components/chrome/PassageLink";
 import { ArrowRight } from "@/components/icons";
 
 /** The large picture is only for the door itself; under 1024px the door is a card with a thumbnail. */
 const DESKTOP = "(min-width: 64rem)";
 
 /**
- * The open door to the Midnight Study (design/plain/SPEC.md §6): one plain link.
- * Hover, focus and press are CSS (home.css). Hooks for the later door transition:
- * `data-study-door` on the link, `data-door-picture` on the framed picture, and what
- * the picture shows in lib/home/door.ts (DOOR_CROP).
+ * The open door to the Midnight Study (design/plain/SPEC.md §6): one link.
+ * Hover, focus and press are CSS (home.css). On desktop a click walks in: the framed
+ * picture (`data-door-picture`) grows into the room (components/chrome/passage.ts);
+ * lib/home/door.ts says what it shows (DOOR_CROP).
  *
  * The files are made for these sizes (tools/render-door.cjs), so they skip the image
  * optimizer: there is nothing left to resize.
  */
 export function StudyDoor() {
   return (
-    <Link href="/study" className="home-door home-rise no-print" data-study-door="">
+    <PassageLink way="door" href="/study" className="home-door home-rise no-print" data-study-door="">
       <span className="label home-door__tag">The full experience</span>
       <span className="home-door__thumb">
         <span className="home-door__frame" data-door-picture="">
@@ -56,6 +56,6 @@ export function StudyDoor() {
         </span>
       </span>
       <span className="home-door__ring" aria-hidden="true" />
-    </Link>
+    </PassageLink>
   );
 }
