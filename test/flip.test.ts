@@ -1,9 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   _setOpened,
+  backAction,
   backTarget,
   isReturnEntry,
+  planBack,
+  previousPath,
   readReturn,
+  resetLeaving,
   type BoardReturn,
   type Opened,
 } from "@/components/chess/flip";
@@ -59,6 +63,101 @@ describe("return to the board", () => {
     expect(backTarget("vrt", null, 6, opened())).toBeNull();
     // the skip link added an entry
     expect(backTarget("vrt", null, 5, opened())).toBeNull();
+  });
+});
+
+describe("back from a case study", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("flips when opened from the board, whatever came before", () => {
+    expect(backAction(ret(), "/study")).toBe("flip");
+    expect(backAction(ret(), null)).toBe("flip");
+  });
+
+  it('otherwise goes back in history only to "/" or /study', () => {
+    expect(backAction(null, "/")).toBe("history");
+    expect(backAction(null, "/study")).toBe("history");
+    expect(backAction(null, "/work/ledger-api")).toBe("link");
+    expect(backAction(null, "/admin")).toBe("link");
+    expect(backAction(null, null)).toBe("link");
+  });
+
+  it("previousPath reads the entry before this one, without its hash or query", () => {
+    const at = (index: number) => ({
+      navigation: {
+        currentEntry: { key: "k", index, url: "http://x/work/vrt" },
+        entries: () => [
+          { key: "a", index: 0, url: "http://x/?a=1#q-work" },
+          { key: "b", index: 1, url: "http://x/study#work" },
+          { key: "k", index: 2, url: "http://x/work/vrt" },
+        ],
+      },
+    });
+    vi.stubGlobal("window", at(1));
+    expect(previousPath()).toBe("/");
+    vi.stubGlobal("window", at(2));
+    expect(previousPath()).toBe("/study");
+    vi.stubGlobal("window", at(0));
+    expect(previousPath()).toBeNull();
+    vi.stubGlobal("window", {});
+    expect(previousPath()).toBeNull();
+  });
+
+  /** a case study on screen, with `prev` as the entry before it */
+  const show = (prev: { key: string; url: string }, pathname = "/work/vrt") =>
+    vi.stubGlobal("window", {
+      location: { pathname },
+      history: { length: 4 },
+      navigation: {
+        currentEntry: { key: "book", index: 1, url: `http://x${pathname}` },
+        entries: () => [
+          { ...prev, index: 0 },
+          { key: "book", index: 1, url: `http://x${pathname}` },
+        ],
+      },
+    });
+  const home = { key: "home", url: "http://x/" };
+  const room = { key: "room-key", url: "http://x/study" };
+
+  it("history: a second click while leaving is ignored; showing the page again or 3s resets it", () => {
+    resetLeaving();
+    show(home);
+    expect(planBack("vrt", 1000)).toEqual({ to: "history" });
+    expect(planBack("vrt", 1100)).toEqual({ to: "ignore" });
+    expect(planBack("vrt", 3900)).toEqual({ to: "ignore" });
+    expect(planBack("vrt", 4000)).toEqual({ to: "history" });
+    expect(planBack("vrt", 4100)).toEqual({ to: "ignore" });
+    resetLeaving();
+    expect(planBack("vrt", 4200)).toEqual({ to: "history" });
+    resetLeaving();
+  });
+
+  it("flip: the same guard", () => {
+    resetLeaving();
+    _setOpened(opened());
+    show(room);
+    expect(planBack("vrt", 1000)).toMatchObject({ to: "flip", ret: { square: "d1" } });
+    expect(planBack("vrt", 1100)).toEqual({ to: "ignore" });
+    resetLeaving();
+    expect(planBack("vrt", 1200)).toMatchObject({ to: "flip" });
+    resetLeaving();
+  });
+
+  it("the URL already moved on: ignored first, then a plain link, never a second step back", () => {
+    resetLeaving();
+    show(home);
+    expect(planBack("vrt", 1000)).toEqual({ to: "history" });
+    show(home, "/");
+    expect(planBack("vrt", 1100)).toEqual({ to: "ignore" });
+    expect(planBack("vrt", 9000)).toEqual({ to: "link" });
+    resetLeaving();
+  });
+
+  it("a plain link does not start leaving, so it is never blocked", () => {
+    resetLeaving();
+    show({ key: "x", url: "http://x/work/ankur" });
+    expect(planBack("vrt", 1000)).toEqual({ to: "link" });
+    expect(planBack("vrt", 1001)).toEqual({ to: "link" });
   });
 });
 

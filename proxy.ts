@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { caseStudySlugs } from "@/lib/content/slugs";
 import { adminProxy, isAdminPath } from "@/lib/admin/proxy-session";
+import { STUDY_VIEW, VIEW_COOKIE } from "@/lib/view-choice";
 
 /**
  * Case studies: an unknown /work/<slug> gets a real 404 status. With Cache
@@ -48,7 +49,41 @@ export function route(
   return { to: "next" };
 }
 
+/** Next's own router requests (a link's data, not a page load). */
+const ROUTER_HEADERS = ["rsc", "next-router-prefetch", "next-router-segment-prefetch"];
+
+/**
+ * "/" for a visitor who was in the Study last time: is this a real page load that
+ * should go to /study? Everything else gets the simple page: first visits and
+ * crawlers (no cookie), the no-JS contact POST, router fetches and prefetches, links
+ * with a query, and page loads started from this site itself (a link to "/" opened in a
+ * new tab): someone who picks "/" while on the site means "/".
+ * The browser's own prefetch / prerender (sec-purpose) follows the same rule as a real
+ * load: Chrome can show a prerendered "/" without asking again.
+ */
+export function wantsStudy(request: NextRequest): boolean {
+  const h = request.headers;
+  return (
+    request.method === "GET" &&
+    request.nextUrl.pathname === "/" &&
+    request.nextUrl.search === "" &&
+    request.cookies.get(VIEW_COOKIE)?.value === STUDY_VIEW &&
+    h.get("sec-fetch-mode") === "navigate" &&
+    h.get("sec-fetch-site") !== "same-origin" &&
+    !ROUTER_HEADERS.some((name) => h.has(name))
+  );
+}
+
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/") {
+    if (!wantsStudy(request)) return;
+    // Personal and temporary: no cache may keep it. The page itself is left as it is
+    // (the same for everyone), so the browser can still reuse it for Back.
+    const res = NextResponse.redirect(new URL("/study", request.url), 307);
+    res.headers.set("Cache-Control", "private, no-store");
+    res.headers.set("Vary", "Cookie");
+    return res;
+  }
   // /admin: session refresh + noindex/anti-framing headers only. It never
   // decides who is admin; the page and every Server Action check that
   // themselves (lib/admin/session.ts, design/m7/ADMIN.md §4–5).
@@ -68,5 +103,26 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/quick", "/work", "/work/:slug", "/admin", "/admin/:path*"],
+  matcher: [
+    // "/" only with the cookie, on a page load: everyone else never waits for the proxy.
+    // Next hides its router headers from the function, so they are checked here. Literals
+    // only (Next reads this at build time); wantsStudy() has the full rule.
+    {
+      source: "/",
+      has: [
+        { type: "cookie", key: "ms_view", value: "study" },
+        { type: "header", key: "sec-fetch-mode", value: "navigate" },
+      ],
+      missing: [
+        { type: "header", key: "rsc" },
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "next-router-segment-prefetch" },
+      ],
+    },
+    "/quick",
+    "/work",
+    "/work/:slug",
+    "/admin",
+    "/admin/:path*",
+  ],
 };

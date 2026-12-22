@@ -408,6 +408,7 @@ export const clearReturn = () => store(null);
    "a traversal just happened". */
 interface NavEntry {
   key: string;
+  url: string | null;
   index: number;
 }
 interface NavLike {
@@ -446,6 +447,13 @@ export function previousEntryKey(): string | null {
   const cur = n?.currentEntry;
   if (!n?.entries || !cur) return null;
   return n.entries()[cur.index - 1]?.key ?? "";
+}
+
+/** Path of the previous history entry on this site; null when there is none or it is unknown (no Navigation API). */
+export function previousPath(): string | null {
+  const n = nav();
+  const url = n?.entries?.()[(n.currentEntry?.index ?? 0) - 1]?.url;
+  return url ? new URL(url).pathname : null;
 }
 
 /** Is the room being shown again on the entry this return was saved from? */
@@ -493,6 +501,43 @@ export function backTarget(
   if (!opened || opened.slug !== slug || !opened.ret) return null;
   if (prevKey !== null && opened.ret.entry) return prevKey === opened.ret.entry ? opened.ret : null;
   return length === opened.length + 1 ? opened.ret : null;
+}
+
+/**
+ * What "Back to the board" does: "flip" back to the board it was opened from; else
+ * "history" when the previous entry is "/" or /study (the visitor lands where they
+ * were); else "link", a plain link to the projects.
+ */
+export function backAction(ret: BoardReturn | null, prevPath: string | null): "flip" | "history" | "link" {
+  if (ret) return "flip";
+  return prevPath === "/" || prevPath === "/study" ? "history" : "link";
+}
+
+/* One click on "Back" is one step back: a second click before the page changes would
+   go back twice (off the site) or push a link over the restored page. */
+const LEAVE_MS = 3000;
+let leavingSince = -Infinity;
+/** The case study is on screen (again): its Back link works. */
+export const resetLeaving = () => {
+  leavingSince = -Infinity;
+};
+
+export type BackPlan = { to: "ignore" | "link" | "history" } | { to: "flip"; ret: BoardReturn };
+
+/**
+ * What this click on "Back to the board" does. "history" and "flip" start leaving:
+ * further clicks are ignored until the page is shown again (resetLeaving) or
+ * LEAVE_MS has passed. If the URL has already moved on by then (a slow page still
+ * shows the book), the way out is a plain link, never another step back.
+ */
+export function planBack(slug: string, now = performance.now()): BackPlan {
+  if (now - leavingSince < LEAVE_MS) return { to: "ignore" };
+  if (window.location.pathname !== `/work/${slug}`) return { to: "link" };
+  const ret = backTarget(slug);
+  const to = backAction(ret, previousPath());
+  if (to === "link") return { to };
+  leavingSince = now;
+  return ret ? { to: "flip", ret } : { to: "history" };
 }
 
 /** Re-arm the restore before going back (it was used up by an earlier return). */

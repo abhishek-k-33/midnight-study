@@ -39,6 +39,8 @@ pnpm dev          # http://localhost:3000   (/ = plain, fast page; /study = the 
 
 Routes: `/` is the plain, fast page everyone lands on: no 3D room, no chess words, no CEFR levels, everyday language (DESIGN.md §5.13; being redesigned, see design/plain/PLAN.md). The Midnight Study room lives at `/study`. Old links still work: `/quick` answers with a permanent redirect (308) to `/`, and `/work` goes to the projects on `/`.
 
+Cookie: visiting `/study` sets one preference cookie, `ms_view=study` (180 days, no tracking), so `/` opens the Study next time; "Simple view" clears it.
+
 | Script | What it does |
 |---|---|
 | `pnpm dev` | Dev server with hot reload |
