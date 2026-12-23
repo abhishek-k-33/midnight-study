@@ -1,4 +1,5 @@
 import { Header } from "@/components/chrome/Header";
+import { KeepPlace } from "@/components/chrome/KeepPlace";
 import { RememberStudy } from "@/components/chrome/RememberStudy";
 import { SkipLink } from "@/components/chrome/SkipLink";
 import { MotionProvider } from "@/components/motion/MotionProvider";
@@ -28,6 +29,7 @@ export default async function Study() {
   return (
     <MotionProvider>
       <RememberStudy />
+      <KeepPlace path="/study" />
       <SkipLink />
       <Header name={site.name} monogram={site.monogram} email={site.email} resumeUrl={site.resumeUrl} />
 
