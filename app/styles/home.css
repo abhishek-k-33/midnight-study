@@ -978,20 +978,46 @@
     pointer-events: none;
   }
   .passage__night {
+    opacity: 0;
     position: absolute;
     inset: 0;
     background: var(--color-night-900);
   }
-  .passage__picture {
+  /* the copy of "/": everything as it stands, nothing plays again */
+  .passage__page {
     position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-night-900);
+  }
+  .passage__page *,
+  .passage__page *::before,
+  .passage__page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .passage__room {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
     transform-origin: 0 0;
+    will-change: transform;
   }
-  .passage__picture img {
+  .passage__stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .passage__stage img {
     display: block;
     width: 100%;
     height: 100%;
     max-width: none;
+  }
+  .passage__picture {
+    position: absolute;
   }
 
   /* ==========================================================================

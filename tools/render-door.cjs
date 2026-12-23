@@ -1,9 +1,10 @@
 // Renders the door picture of the home page: a still of the Study's hero, cut to
-// DOOR_CROP (lib/home/door.ts). No browser: the room's own SVG components are turned
+// DOOR_CROP (lib/home/door.ts), and the whole hero frame for the walk in
+// (components/chrome/passage.ts). No browser: the room's own SVG components are turned
 // into markup and drawn by sharp. Run it again after a change to RoomArt.tsx,
 // WorldArt.tsx (the envelope), Mero or the portrait.
 //
-//   node tools/render-door.cjs            writes assets/room/door-{840,300}.{avif,webp}
+//   node tools/render-door.cjs            writes assets/room/door-{840,300}.{avif,webp} and hero-1920.avif
 //   node tools/render-door.cjs out.png    also writes a large PNG to look at
 //
 // Left out on purpose: the handwritten notes and floating code words (web fonts, live
@@ -57,9 +58,8 @@ const picture = (file) =>
   const k = 200 / 466;
   const cw = cat.width * k;
   const ch = cat.height * k;
-  const { x, y, w, h } = DOOR_CROP;
 
-  const svg = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  const svg = (scale, { x, y, w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
     width="${w * scale}" height="${h * scale}" viewBox="${x} ${y} ${w} ${h}">
     ${inner(WorldDefs)}
     <defs>
@@ -81,7 +81,7 @@ const picture = (file) =>
   </svg>`;
 
   // drawn large, then scaled down: cleaner thin ink lines
-  const master = await sharp(Buffer.from(svg(2.5)), { unlimited: true }).flatten({ background: "#0D1326" }).png().toBuffer();
+  const master = await sharp(Buffer.from(svg(2.5, DOOR_CROP)), { unlimited: true }).flatten({ background: "#0D1326" }).png().toBuffer();
   if (process.argv[2]) fs.writeFileSync(process.argv[2], master);
   const dir = path.join(root, "assets/room");
   fs.mkdirSync(dir, { recursive: true });
@@ -95,4 +95,11 @@ const picture = (file) =>
       console.log(`door-${width}.${ext}`, `${width}x${height}`, `${(size / 1024).toFixed(1)} KB`);
     }
   }
+  // at rest a screen of any shape shows a part of the hero frame, never more (viewFor cover-fits it)
+  const hero = await sharp(Buffer.from(svg(2, { x: 0, y: 0, w: FRAME.w, h: FRAME.h })), { unlimited: true })
+    .flatten({ background: "#0D1326" })
+    .resize(1920, 1200, { kernel: "lanczos3" })
+    .avif({ quality: 55, effort: 7, chromaSubsampling: "4:4:4" })
+    .toFile(path.join(dir, "hero-1920.avif"));
+  console.log("hero-1920.avif", `${(hero.size / 1024).toFixed(1)} KB`);
 })();

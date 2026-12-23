@@ -61,6 +61,9 @@ scroll jumps once, while no text is showing.
 over 2.5 × `sceneUnit`). Otherwise keep today's 1.2s glide: I tested a softer start for short
 jumps and it barely changed the peak (45 → 40–44), so it is not worth touching.
 
+> **Replaced on 2026-12-23** (owner's review: "half the screen is dark"). As built, the door opens to the whole
+> screen with the home page still visible around it, and no night: see DESIGN.md §8.5. The table below is the first version.
+
 | Time | What happens |
 |---|---|
 | 0 | Camera starts. Current text (panel, sheet, list, hero copy, notes, tokens) fades 1 → 0 over **180ms** `--ease-out`, no movement |
