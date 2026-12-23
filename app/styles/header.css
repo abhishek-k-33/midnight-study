@@ -306,7 +306,9 @@
     transform: translateY(1px);
   }
   .copy-email__btn:focus-visible {
-    box-shadow: var(--focus-ring), inset 0 -3px 0 rgb(30 24 19 / 0.25);
+    box-shadow:
+      var(--focus-ring),
+      inset 0 -3px 0 rgb(30 24 19 / 0.25);
   }
   .copy-email__label {
     display: inline-block;
