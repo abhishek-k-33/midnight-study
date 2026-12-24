@@ -93,9 +93,9 @@ export function SkillsScene({ skills, projects }: { skills: Skill[]; projects: P
               <span className="skills__how-nojs">Each card lists the projects that prove it.</span>
             </p>
             <div className="skills__meta">
-              <Link href="/#q-skills" className="link-night text-small">
+              <Link href="/#q-skills" className="link-night link-tap text-small">
                 All skills as a list
-                <span className="sr-only"> (quick view)</span>
+                <span className="sr-only"> (simple view)</span>
               </Link>
               {unsure && <PlaceholderTag>Levels to confirm</PlaceholderTag>}
             </div>

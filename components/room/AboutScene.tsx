@@ -24,7 +24,7 @@ import { Bookshelf } from "./Bookshelf";
 
 /**
  * Without JS: the books still open in browsers with invoker commands (the
- * spines carry command="show-modal"), and the quick view has every chapter.
+ * spines carry command="show-modal"), and the simple view has every chapter.
  * Camera layout: nothing seats the shelf on the drawn art, so it gets its own
  * wooden case (as in stack) and the panel sits beside it.
  */
@@ -112,9 +112,9 @@ export function AboutScene({ chapters, reading }: { chapters: AboutChapter[]; re
               down to read it.
             </p>
             <div className="about__meta">
-              <Link href="/#q-about" className="link-night text-small">
+              <Link href="/#q-about" className="link-night link-tap text-small">
                 All chapters on one page
-                <span className="sr-only"> (quick view)</span>
+                <span className="sr-only"> (simple view)</span>
               </Link>
               {anyPlaceholder && <PlaceholderTag>Placeholder chapters</PlaceholderTag>}
             </div>

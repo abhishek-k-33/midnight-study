@@ -411,6 +411,15 @@
   .link-night:hover {
     text-decoration-thickness: 2px;
   }
+  /* a link that stands alone on its line: same look, but a finger gets about 44px */
+  .link-tap {
+    position: relative;
+  }
+  .link-tap::before {
+    content: "";
+    position: absolute;
+    inset: -12px -6px;
+  }
 
   /* Mono caps label (§3.2 --fs-label) */
   .label {
