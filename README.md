@@ -111,4 +111,11 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | 9 | Mero in her places | done |
 | 10 | Launch | planned |
 
-© 2026 Abhishek Kushwah. All rights reserved.
+## License
+
+The source code is under the [MIT License](LICENSE).
+
+The MIT License does **not** cover:
+
+- **My personal content:** the writing, the résumé, the portrait and the artwork (Mero, the room and the other illustrations, including the ones drawn in code). © 2026 Abhishek Kushwah, all rights reserved. Please don't reuse it.
+- **The fonts:** they keep their own licenses (SIL Open Font License 1.1, see [assets/fonts](assets/fonts)).
