@@ -16,12 +16,12 @@ The whole site is **one warm, lamp-lit room at night** (my study). The visitor s
 
 ## Sections (in scroll order)
 
-### 1. Hero — The Cat Wakes Up 🐱
+### 1. Hero — The Cat Wakes Up
 - The site opens on the room at night. The cat is **asleep on my keyboard**.
 - As the user starts scrolling, the cat **wakes up and stretches**, and the camera **pushes in toward the desk**.
 - The greeting text **cycles through "Hello" in different languages/scripts**: Hello, こんにちは, नमस्ते, Bonjour, Hola, 안녕하세요, etc.
 
-### 2. About — The Bookshelf 📚
+### 2. About — The Bookshelf
 - A **bookshelf** where each **book spine is one chapter of my story**:
   - "Origins"
   - "Education"
@@ -30,7 +30,7 @@ The whole site is **one warm, lamp-lit room at night** (my study). The visitor s
 - **Clicking a book** makes it **slide out of the shelf** and open with a **page-flip animation** showing that chapter's content.
 - One book on the shelf is the **"Currently Reading"** book — it **glows** and shows live data (see Live Data section).
 
-### 3. Projects — The Chessboard ♟️ (the centrepiece)
+### 3. Projects — The Chessboard (the centrepiece)
 - Projects are displayed as **pieces on a chessboard**. Each piece type represents a kind of project:
   - **Queen** → my biggest / flagship full-stack project
   - **Knights** → creative or experimental work (they make "tricky moves")
@@ -41,7 +41,7 @@ The whole site is **one warm, lamp-lit room at night** (my study). The visitor s
 - Project titles can be named after **chess openings** (e.g. "The Sicilian", "Queen's Gambit") as a playful touch.
 - A small **scoresheet** near the board shows my **Lichess rating and last game** (live data).
 
-### 4. Skills — Languages I Speak 🌏
+### 4. Skills — Languages I Speak
 - My tech stack is presented **as languages I speak**, with fluency levels, for example:
   - "JavaScript — Native"
   - "React — Fluent (C1)"
@@ -50,13 +50,13 @@ The whole site is **one warm, lamp-lit room at night** (my study). The visitor s
 - Skills are shown as a **stack of flashcards** that **flip when clicked**.
 - A **sticky note** on the desk shows my **language-learning streak** counter (live data).
 
-### 5. Music — The Record Player 🎵 (atmosphere, present across the site)
+### 5. Music — The Record Player (atmosphere, present across the site)
 - A **record player sits on the desk**.
 - **Clicking it** starts **optional lo-fi ambient music** (off by default; must be user-initiated).
 - The **vinyl spins faster when the visitor scrolls faster** — spin speed is tied to scroll velocity.
 - The record player shows my **Spotify "Now Playing"** (live data).
 
-### 6. Contact — "Your Move." ✉️
+### 6. Contact — "Your Move."
 - The **cat walks over to an envelope** on the desk.
 - Heading: **"Your move."**
 - Main button: **"Offer a draw (let's collaborate)"** → opens the contact form / email.

@@ -97,7 +97,7 @@ describe("cleanUserAgent", () => {
     expect(cleanUserAgent(null)).toBeNull();
     expect(cleanUserAgent("   ")).toBeNull();
     expect(cleanUserAgent("a\u0000b\nc")).toBe("a b c");
-    const long = cleanUserAgent("😀".repeat(600))!;
+    const long = cleanUserAgent("\u{1F600}".repeat(600))!;
     expect(Array.from(long)).toHaveLength(USER_AGENT_MAX);
     expect(long.isWellFormed()).toBe(true);
     expect(cleanUserAgent("x\uD800y")!.isWellFormed()).toBe(true);
@@ -126,7 +126,7 @@ describe("contactStore.record", () => {
   it("limit-size messages still pass the CHECKs (5 emoji = 10 zod units; 4000 chars)", async () => {
     const f = reply(201);
     const s = make(f);
-    await s.record({ ...msg, name: "n".repeat(80), message: "😀".repeat(5) }, "received");
+    await s.record({ ...msg, name: "n".repeat(80), message: "\u{1F600}".repeat(5) }, "received");
     await s.record({ ...msg, message: "m".repeat(4000) }, "spam");
     checkInsertRow(bodyOf(f, 0));
     checkInsertRow(bodyOf(f, 1));
