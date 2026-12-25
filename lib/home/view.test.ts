@@ -51,7 +51,10 @@ describe("project cards", () => {
     const vci = cardLinks(project("visual-ci"));
     expect(vci.main).toEqual({ label: "Read the case study", href: "/work/visual-ci", external: false });
     expect(vci.more.map((l) => l.label)).toEqual(["Live demo", "Code"]);
-    const mini = cardLinks(project("miniblogs"));
+    const mini = cardLinks({
+      ...project("miniblogs"),
+      meta: { ...project("miniblogs").meta, caseStudy: false },
+    });
     expect(mini.main).toMatchObject({ label: "Visit the site", external: true });
     expect(mini.more.map((l) => l.label)).toEqual(["Code"]);
   });

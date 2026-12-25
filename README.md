@@ -4,17 +4,17 @@ The portfolio of **Abhishek Kushwah**, a design-first full-stack developer.
 
 You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. Projects are pieces on a chessboard, each case study reads like a page from an annotated chess book, the About section is a bookshelf, and skills are flashcards.
 
-> **Status:** in progress. Milestones 1–5 and 7–9 are done: the hero room with Mero waking on scroll, the whole page as one camera world, the chessboard of projects that flips into annotated chess-book case studies at `/work/[slug]`, How I work, a five-step stepper that plays the Queen project (Visual CI) on the desk monitor, the About bookshelf, where each chapter is a book that flies off the shelf and opens (with the engraving portrait in Origins and a glowing Currently reading book), and the skills cork board: 20 skills as CEFR flashcards in four shingled decks (like an index-card file, so every skill name shows); a card turns over to show the projects that prove it, with threads to their chess-piece tokens. Mero now sits in her places: behind the chess table in Projects (she turns curious when you hover a piece) and peeking over the bookshelf in About; click or tap her to pet her. Contact works: "Your move." opens a letter-paper form in place (with or without JavaScript) that emails me through Resend; the same form in plain words is on the plain home page. Live data: the scoresheet shows the Chess.com Rapid rating and games count, and the Currently reading book can come from the database on `/` and `/study` (both fall back gracefully when Chess.com or the database is unavailable; the fallback book is content/reading.ts). A private admin page at `/admin` (GitHub sign-in, owner only) lists saved Contact messages, updates the Currently reading book and refreshes the chess numbers; it stays off until a Supabase project is connected. Next: step 10, polish. (The language-streak sticky note was dropped on 2026-12-14.)
+> **Status:** live at [midnight-study-five.vercel.app](https://midnight-study-five.vercel.app). The home page is a plain, fast version with everything on it; the Midnight Study is the drawn room behind the door.
 
-### Content status
+### What is on the site
 
-| Part | Status |
+| Part | Content |
 |---|---|
-| Projects | Real: **Visual CI** (Queen, d1), **BoardScan** (Knight, f3), **Ankur (CNAMS)** (Rook, a1) with full case studies; **miniblogs** (Bishop, c4) as "Coming soon". Facts are real; the story wording is a draft for Abhishek to check ("Draft wording" tag). |
-| Skills | Real list from the résumé, in four groups. Levels are suggestions, marked "to confirm". |
-| About | Education is real. "What I've built" is real facts in drafted wording. Origins and On design are placeholders (they need Abhishek's own words). |
-| Contact | Email, GitHub, LinkedIn, LeetCode and the public résumé PDF are real. The form needs a Resend API key on Vercel to send (see `.env.example`). |
-| How I work | The Visual CI facts are real; the crossed-out ideas and the principles are drafted. |
+| Projects | Four, each with a case study: **Visual CI** (Queen, d1), **BoardScan** (Knight, f3), **Ankur (CNAMS)** (Rook, a1) and **miniblogs** (Bishop, c4). |
+| How I work | Five steps, shown with Visual CI as the example. |
+| Skills | 20 skills in four groups, each with a level and the projects that prove it. |
+| About | Education, What I've built, Origins and On design, plus the book I am reading now. |
+| Contact | A contact form, email, GitHub, LinkedIn, LeetCode and the résumé PDF. |
 
 ## Tech
 
@@ -26,7 +26,8 @@ You scroll through a lamp-lit study at night. Mero, a black cat, is your guide. 
 | Content | MDX + TypeScript files in `content/`, validated with zod at build time |
 | Project board | `lib/chess`: a small, dependency-free chess-move engine |
 | Tests and CI | Vitest, ESLint, `tsc`, GitHub Actions |
-| Planned | Supabase, Resend, Vercel |
+| Data and email | Supabase (reading log, contact messages), Resend (contact form email) |
+| Hosting | Vercel |
 
 ## Run it locally
 
@@ -70,7 +71,7 @@ lib/room/            camera world maths, How I work step maths, bookshelf maths 
 lib/motion/          motion modes
 assets/              Mero poses (rim light baked in) and the portrait engraving, optimised by next/image
 content/             projects/*.mdx, about/*.mdx (one book each), reading.ts (Currently reading,
-                     placeholder until live data), how-i-work.ts, skills.ts (flashcards; proof
+                     the fallback when the database has none), how-i-work.ts, skills.ts (flashcards; proof
                      comes from each project's stack), site.ts
 design/              design boards and mockups (HTML + PNG)
 concepts/            concept art: cat poses, engraved portrait
@@ -106,10 +107,10 @@ Every project is a chess piece. Its frontmatter sets the piece, the square, the 
 | 4 | Bookshelf (About) | done |
 | 5 | Skills flashcards (cork board) | done |
 | 6 | Music popup | dropped |
-| 7 | Live data + saved contact messages / admin | done (needs Supabase to switch on) |
+| 7 | Live data + saved contact messages / admin | done |
 | 8 | Contact (form with and without JS, Resend email) | done |
 | 9 | Mero in her places | done |
-| 10 | Launch | planned |
+| 10 | Launch | done |
 
 ## License
 

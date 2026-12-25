@@ -218,7 +218,7 @@ describe("real case studies", () => {
   const open = projects.filter((p) => p.meta.caseStudy);
 
   it("every case study is valid (lint runs inside loadContent)", () => {
-    expect(open.map((p) => p.meta.slug)).toEqual(["visual-ci", "boardscan", "ankur"]);
+    expect(open.map((p) => p.meta.slug)).toEqual(["visual-ci", "boardscan", "ankur", "miniblogs"]);
     for (const p of open) expect(lintCaseStudy(p.body), p.file).toEqual([]);
   });
 
@@ -243,7 +243,7 @@ describe("real case studies", () => {
       expect(boardLabel(p)).not.toMatch(/\b(king|queen|rook|bishop|knight|pawn|[a-h][1-8])\b|[–½]/i);
       expect(["Shipped", "In progress", "Archived"]).toContain(resultText(p));
     }
-    const soon = projects.find((p) => !p.meta.caseStudy)!;
+    const soon = { ...queen, meta: { ...queen.meta, caseStudy: false } };
     expect(boardLabel(soon)).toMatch(/\. Case study coming soon$/);
   });
 
@@ -252,7 +252,11 @@ describe("real case studies", () => {
     expect(nextGame(projects, order[0])?.meta.slug).toBe(order[1]);
     expect(nextGame(projects, order.at(-1)!)?.meta.slug).toBe(order[0]);
     expect(nextGame(projects, "nope")).toBeUndefined();
-    expect(nextGame(projects, "miniblogs")).toBeUndefined();
+    const without = projects.map((p) =>
+      p.meta.slug === "miniblogs" ? { ...p, meta: { ...p.meta, caseStudy: false } } : p,
+    );
+    expect(nextGame(without, "miniblogs")).toBeUndefined();
+    for (const slug of order) expect(nextGame(without, slug)?.meta.slug).not.toBe("miniblogs");
   });
 });
 

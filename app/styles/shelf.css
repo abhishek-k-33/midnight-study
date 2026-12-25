@@ -765,7 +765,7 @@ html:has(dialog.tome[open]) {
     inset: 0 auto 0 0;
     background: var(--color-amber-400);
   }
-  /* the placeholder cover, framed like a chess-book diagram (§5.9 diagram rules) */
+  /* the typeset cover, framed like a chess-book diagram (§5.9 diagram rules) */
   .tome__coverart {
     margin: 28px 0 0;
     display: flex;
