@@ -119,3 +119,4 @@ The MIT License does **not** cover:
 
 - **My personal content:** the writing, the résumé, the portrait and the artwork (Mero, the room and the other illustrations, including the ones drawn in code). © 2026 Abhishek Kushwah, all rights reserved. Please don't reuse it.
 - **The fonts:** they keep their own licenses (SIL Open Font License 1.1, see [assets/fonts](assets/fonts)).
+- **The icons** in `components/icons.tsx`: they come from [Lucide](https://lucide.dev) and keep its ISC License.
