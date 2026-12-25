@@ -2,7 +2,7 @@
 -- Do not run it on the real project: `supabase db push` skips it by default.
 -- Everything here is made up. No real people, emails or IP addresses.
 
--- The "Currently reading" book (same placeholder as content/reading.ts).
+-- The "Currently reading" book (same book as content/reading.ts).
 insert into public.reading (id, title, author, page, total_pages, note, isbn)
 values (
   1,

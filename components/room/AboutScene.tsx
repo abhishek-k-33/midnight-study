@@ -106,7 +106,6 @@ export function AboutScene({ chapters, reading }: { chapters: AboutChapter[]; re
               <span className="tt-a text-cream-100">About.</span>{" "}
               <span className="tt-b tt-b--indent text-mist-400">Chapters of a story.</span>
             </h2>
-            {/* PLACEHOLDER copy */}
             <p className="about__lede text-mist-300">
               {chapterWord(chapters.length)} chapters on the shelf, and the book I am reading now. Take one
               down to read it.
@@ -281,7 +280,7 @@ function ReadingBook({ reading }: { reading: Reading }) {
       left={
         <div className="tome__title-page tome__title-page--cover">
           <p className="tome__kicker">On the desk tonight</p>
-          {/* the real cover (Open Library) arrives with the live data, milestone 7 */}
+          {/* a cover set in type: the title and the author, no picture of the real one */}
           <figure className="tome__coverart">
             <div className="tome__coverart-mat">
               <div className="tome__coverart-book">
@@ -290,7 +289,6 @@ function ReadingBook({ reading }: { reading: Reading }) {
                 <span className="tome__coverart-author">{reading.author}</span>
               </div>
             </div>
-            <figcaption className="tome__caption">Cover placeholder</figcaption>
           </figure>
           <p className="tome__folio" aria-hidden="true">
             {reading.page}
