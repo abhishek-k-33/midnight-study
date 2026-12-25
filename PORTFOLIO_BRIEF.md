@@ -40,7 +40,7 @@ The whole site is **one warm, lamp-lit room at night** (my study). The visitor s
 
 ## Sections (in scroll order)
 
-### 1. Hero — The Cat Wakes Up 🐱
+### 1. Hero — The Cat Wakes Up
 - The site opens on the room at night. The cat is **asleep on my keyboard**.
 - A **fixed, readable two-tone headline** is visible immediately (no waiting for animation), in cream + muted grey:
   **"I design interfaces,** / *and build everything behind them."* — subline: "Abhishek Kushwah · full-stack developer, design-first." + a **"See my work"** button that jumps to the chessboard. (Final wording in my own voice.)
@@ -51,11 +51,11 @@ The whole site is **one warm, lamp-lit room at night** (my study). The visitor s
 - As the user starts scrolling, the cat **wakes up and stretches**, and the camera **pushes in toward the desk**. Then a short two-tone line: **"That's the room.** / *Here's how I work."*
 - No long preloader. If something must load, the sleeping cat *is* the loading state.
 
-### 2. Statement — the sentence that fills in ✍️
+### 2. Statement — the sentence that fills in
 - One big sentence, centred on the desk's paper, whose words **fill from faint grey to cream as you scroll** (scrubbed, word by word). Key words pop into **lamp-amber pills** with tiny icons: "I **listen** first, **design** what you need, **build** it end to end with [React] [Next.js] [Postgres], and **ship** it to real people." (decided 2026-12-06) Tech names appear as small **paper labels** (cream, slight tilt, soft shadow, like a sticker on paper).
 - Under reduced motion: the sentence is simply shown in full.
 
-### 3. Projects — The Chessboard ♟️ (the centrepiece)
+### 3. Projects — The Chessboard (the centrepiece)
 *(Work comes right after the intro: it's what visitors came for.)*
 - Projects are **pieces on a chessboard**. Each piece type is a kind of project:
   - **Queen** → my flagship full-stack project (candidate: my visual-regression testing tool — CLI, dashboard, GitHub Action, npm package)
@@ -83,7 +83,7 @@ Each case study looks like a page from a classic **annotated chess games book**:
 - **Closing:** "Final position" — each original request/problem shown as a note that now carries its **result number** (e.g. "Visual bugs slipped to prod" → **0 in 3 months**), what I'd play differently next time — then "Next game →" to the next project.
 - A **scoresheet** next to the board shows my **Lichess rating and last game** (live data). Below the board, a plain **"All projects" list** for people who don't want to play.
 
-### 4. How I Work — the monitor on the desk 🖥️
+### 4. How I Work — the monitor on the desk
 *(New. Inspired by deckerj.com's "Many hats" — rebuilt in our room and with my real project, not a fake demo.)*
 - The camera settles on the **monitor on my desk**. A **pinned stepper** runs along its stand, plain words first, chess phase second:
   **Listen** (*Preparation*) → **Think** (*Opening*) → **Design & Code** (*Middlegame*) → **Ship** (*Endgame*) → **Measure** (*Analysis*).
@@ -96,7 +96,7 @@ Each case study looks like a page from a classic **annotated chess games book**:
 - Below the monitor: **4 index cards** with my working principles (tiny drawings on each), and "Works well with" **paper-label pills** (design, product, backend, data…).
 - Keyboard: the stepper is also clickable tabs. Reduced motion: each step shown as a static frame. Mobile: steps stack vertically, monitor shrinks to a phone-sized screen.
 
-### 5. About — The Bookshelf 📚
+### 5. About — The Bookshelf
 - A **bookshelf** where each **book spine is one chapter of my story**: "Origins", "Education", "Experience", "What I believe about design".
 - **Clicking a book** makes it **slide out** and open with a **page-flip animation** showing that chapter.
 - The **"Origins"** book opens on a page with my **engraving portrait** (same style as the one on the wall).
@@ -104,7 +104,7 @@ Each case study looks like a page from a classic **annotated chess games book**:
 - One thin spine is a **manga: *Steel Ball Run, Vol. 1*** (my favourite JoJo part), drawn in our own style — **no official cover art, logo or characters**. Hover/focus shows a small handwritten note in my own words (e.g. "Favourite read. Still thinking about the ending."). A quiet nod for fans.
 - One book is the **"Currently Reading"** book — it **glows** and shows live data (title, author, cover from Open Library by ISBN, my progress).
 
-### 6. Skills — Languages I Speak 🌏
+### 6. Skills — Languages I Speak
 - My tech stack is shown **as languages I speak**, with fluency levels:
   - "JavaScript — Native", "React — Fluent (C1)", "Rust — Beginner (A1)"
 - Use **CEFR only** (A1 → C2, plus "Native"). *(JLPT dropped: its scale runs the other way — N1 is best — which makes mixed levels confusing.)*
@@ -112,14 +112,14 @@ Each case study looks like a page from a classic **annotated chess games book**:
 - **Connection threads** (inspired by identia.com's self-building graph): hovering or focusing a flashcard draws thin amber threads from it to the chess pieces (projects) that used that skill, with small mono pill labels — like string on a detective's board. On mobile, tapping a card shows the same threads. Under reduced motion the threads appear without drawing.
 - A **sticky note** on the desk shows my **language-learning streak** (live data).
 
-### 7. Contact — "Your Move." ✉️
+### 7. Contact — "Your Move."
 - The **cat walks over to an envelope** on the desk.
 - Heading: **"Your move."**
 - Main button: **"Offer a draw (let's collaborate)"** → opens a short contact form (name, email, message).
 - Also shown plainly: email address (with **Copy** button), GitHub, LinkedIn, résumé download.
 - **Very end of the site:** a hand-drawn arrow with **"To be continued ⟵"** in the bottom corner — a JoJo homage for fans. We draw the arrow ourselves; **no song, no official art**. It fades in only once the visitor reaches the true bottom (static under reduced motion).
 
-### Music — the music pill 🎵 (decided 2026-12-06)
+### Music — the music pill (decided 2026-12-06)
 - **Silent by default.** Nothing ever plays unless the visitor chooses a song.
 - The **music pill** (vinyl icon) in the header opens a **small popup** (a paper card, same pill style; on mobile a bottom sheet):
   - **Search box:** the visitor types a song or artist and gets up to 10 results (Spotify search, run on our server).

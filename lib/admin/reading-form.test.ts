@@ -19,7 +19,7 @@ describe("parseReadingForm", () => {
   });
 
   it("a note of 240 emoji (480 UTF-16 units) is rejected; 240 ASCII is fine", () => {
-    const r = parseReadingForm(fd({ ...good, note: "😀".repeat(240) }));
+    const r = parseReadingForm(fd({ ...good, note: "\u{1F600}".repeat(240) }));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.note).toBe("Note: at most 240 characters");
     expect(parseReadingForm(fd({ ...good, note: "a".repeat(240) })).ok).toBe(true);

@@ -142,7 +142,7 @@ Decision:
    --cork-w: min(100vw - var(--panel-r) - 112px, (100svh - 74px - 96px - 128px) * var(--bw) / var(--bh), max(860px, 45vw));
    top: calc(74px + (100svh - 74px - 16px - 128px - var(--cork-w) * var(--bh) / var(--bw)) / 2);
    ```
-   ⚠ `skills.css` is being reworked by another agent right now: merge this **after** that work lands, and re-check that card text stays legible (the board gets ≈ 17% smaller at 1440×900).
+   Careful: `skills.css` is being reworked by another agent right now: merge this **after** that work lands, and re-check that card text stays legible (the board gets ≈ 17% smaller at 1440×900).
 
 | | Value |
 |---|---|
