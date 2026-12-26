@@ -1,6 +1,6 @@
 ---
-# REAL PROJECT (the Knight). Facts come from Abhishek's résumé and the BoardScan README.
-# 89% was measured on computer-made boards; reading real photos is still in progress.
+# REAL PROJECT (the Knight). Facts come from BoardScan's docs/RESULTS.md.
+# 99.7% = real photos, new games, but the same chess set as in training. Other sets are harder: say both.
 title: BoardScan
 slug: boardscan
 opening: The Réti Opening
@@ -10,18 +10,18 @@ gameNo: 2
 result: ½-½
 year: 2026
 role: Designer and sole developer
-stack: [Python, OpenCV, PyTorch, Stockfish, Streamlit, pytest]
-summary: Turns a picture of a chessboard into the position (FEN) and a Stockfish evaluation. Tested on computer-made boards; real photos are in progress.
-plain: "For chess players: give it a picture of a game and it works out who is winning. Tested on computer-made boards; real photos are in progress."
-line: A picture of a chess game in, who is winning out. 89 of 100 squares read right on computer-made boards.
+stack: [Python, PyTorch, OpenCV, ONNX, Blender, Stockfish, Streamlit, pytest]
+summary: Turns a photo or screenshot of a chessboard into the position (FEN) and a Stockfish evaluation. It marks the squares it isn't sure about, so you can fix them.
+plain: "For chess players: give it a photo or a screenshot of a game and it works out who is winning. It shows you which squares it isn't sure about."
+line: A picture of a chess game in, who is winning out. It says which squares it isn't sure about.
 plate:
   kind: number
-  caption: On computer-made boards
-  value: "89"
-  unit: of 100 squares
-  text: read correctly by the small model I trained.
+  caption: On 306 real photos
+  value: "99.7"
+  unit: of 100 pieces
+  text: read correctly, on a chess set it had learned. On a set it had never seen, 89.6.
   facts:
-    - { value: 829 KB, label: model size }
+    - { value: 306 of 306, label: boards found }
     - { value: Laptop, label: runs on an ordinary CPU }
 links:
   repo: https://github.com/abhishek-k-33/boardscan
@@ -30,55 +30,65 @@ placeholder: false
 ---
 
 
-<Move n="1" mark="!" title="Find the board before reading it" position="Nf3 Qd1 Ra1 Bc4" from="f3" to="e5" caption="Step 1: first, find the board in the photo.">
+<Move n="1" mark="?!" title="Find the board before reading it" position="Nf3 Qd1 Ra1 Bc4" from="f3" to="e5" caption="Step 1: first, find the board in the photo.">
 
-A photo of a real board is taken from an angle, so the squares are not neat little boxes. Before
-any piece can be read, the board has to be found and flattened.
+My first version looked for straight lines, the textbook way. But tables, floors and shadows have
+straight lines too: on 306 real photos it found no board at all.
 
-I did this with classical computer vision in OpenCV: Canny edge detection, Hough lines to find
-the grid, and a homography that turns the tilted board into a flat, top-down one.
+So I trained a small neural network to point at the four corners. The corners are then moved onto
+the exact points where four squares meet. It found the board in 306 of 306 photos.
 
-</Move>
+<Lesson>
 
-<Move n="2" mark="!" title="Thirteen answers per square" position="Ne5 Qd1 Ra1 Bc4" from="e5" to="c6" caption="Step 2: each square becomes one small question.">
+A method that works in the textbook can fail on every real photo. I now test on real pictures first.
 
-Once the board is flat, each of the 64 squares is a small picture with one of 13 answers: empty,
-or one of the six white or six black pieces.
-
-I trained a CNN in PyTorch for this. It reaches 89% per-square accuracy on realistic,
-computer-made boards. I have not measured it on real photos yet; that is in progress. The model
-is only 829 KB, so it runs on an ordinary CPU.
+</Lesson>
 
 </Move>
 
-<Move n="3" mark="!?" title="Make training data" position="Nc6 Qd1 Ra1 Bc4" from="c6" to="d4" caption="Step 3: a generator for more training data.">
+<Move n="2" mark="!" title="Two kinds of pieces" position="Ne5 Qd1 Ra1 Bc4" from="e5" to="c6" caption="Step 2: flat pieces and standing pieces need different eyes.">
 
-A model needs many labelled examples, and labelling photos by hand is slow. So I added a
-synthetic data generator that makes training images for me.
+On a screen, pieces are flat. In a photo they stand up and lean over other squares. So there are two
+readers. For photos, the program works out where the camera was and cuts out every piece standing
+upright.
+
+It reads 99.7% of the pieces right on photos of new games. All 16 Chess.com screenshots I tried
+were read without a mistake.
 
 </Move>
 
-<Move n="4" mark="!" title="Let people fix a square" position="Nd4 Qd1 Ra1 Bc4" from="d4" caption="Step 4: the result in the user's hands.">
+<Move n="3" mark="!!" title="Draw thousands of chess sets" position="Nc6 Qd1 Ra1 Bc4" from="c6" to="d4" caption="Step 3: made-up chess sets teach it what a real one looks like.">
 
-89% per square still means mistakes, and real photos are harder than computer-made boards. So the Streamlit demo shows the position it read and lets
-you fix any square by hand. The corrected position goes to Stockfish for an evaluation.
+Then I tested it on another chess set, and it read only 8.7% of the pieces right. It had learned one
+set, not chess pieces.
 
-A pytest suite checks the pipeline.
+I own no chess set, so I had Blender draw thousands of pictures, each with other pieces, another
+board and other light. On that same chess set, which it never trained on, it went from 8.7% to 89.6%.
+
+</Move>
+
+<Move n="4" mark="!" title="Say when it isn't sure" position="Nd4 Qd1 Ra1 Bc4" from="d4" caption="Step 4: the result in the user's hands.">
+
+It will always make some mistakes. So it marks the squares it isn't sure about, and one click fixes
+them. On the other chess set, that takes it from 97 to 208 perfect boards out of 226.
+
+The corrected position goes to Stockfish, which says who is winning and what to play.
 
 </Move>
 
 <FinalPosition>
 
-<Outcome request="Read a computer-made board" result="89% per square" />
-<Outcome request="Read a real photo" result="In progress" />
-<Outcome request="Run without a big GPU" result="829 KB CPU model" />
-<Outcome request="Fix what the model misreads" result="Any square, by hand" />
+<Outcome request="Find the board in a real photo" result="306 of 306" />
+<Outcome request="Read a chess set it knows" result="99.7% of pieces" />
+<Outcome request="Read a chess set it has never seen" result="89.6%; unusual sets are harder" />
+<Outcome request="Fix what it misreads" result="One click per square" />
 
 </FinalPosition>
 
 <Differently>
 
-- I would collect real photos from the first day. I trained and tested on computer-made boards, so I
-  found out late how much harder real photos are.
+- I would test on a second chess set from the first day. My 98% looked finished, and it wasn't.
+- I would count pieces, not squares. Most squares are empty, so my first "89%" hid that only 41% of
+  the pieces were right.
 
 </Differently>
