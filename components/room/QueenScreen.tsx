@@ -75,7 +75,7 @@ export function QueenScreen() {
           </div>
           <div className="ui__foot">
             <span className="ui__stats">
-              <b>3</b> ways to install <b>1,100+</b> tests
+              <b>3</b> ways to install <b>1,600+</b> tests
             </span>
             <span className="ui__ok">Approve</span>
           </div>
