@@ -121,8 +121,8 @@ export const howNotes = [
   {
     id: "tests",
     text: "Test it like real software",
-    result: "1,100+ tests",
-    plain: { label: "Tests", value: "1,100+" },
+    result: "1,600+ tests",
+    plain: { label: "Tests", value: "1,600+" },
   },
 ] as const satisfies readonly HowNote[];
 

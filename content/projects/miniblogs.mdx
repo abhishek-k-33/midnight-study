@@ -1,6 +1,6 @@
 ---
-# REAL PROJECT (the Bishop). Facts come from Abhishek's résumé, his answers
-# (2026-12-25) and the project's own code and git history.
+# REAL PROJECT (the Bishop). Facts come from Abhishek's answers (2026-12-25) and from the code,
+# plan and git history of version 2, live since 2026-12-28.
 title: miniblogs
 slug: miniblogs
 opening: The Italian Game
@@ -10,16 +10,16 @@ gameNo: 4
 result: 1-0
 year: 2026
 role: Designer and developer
-stack: [Node.js, Express, EJS, Supabase, PostgreSQL]
-summary: A retro, lofi blogging platform with sign-in, full create-edit-delete for posts, row-level security, and a light and dark theme that never flashes.
-plain: A simple blogging website with a retro look, where people sign in and write, edit and delete their own posts.
-line: A cozy, retro blogging site. Sign in and write your own posts.
+stack: [Next.js, React, TypeScript, Tailwind CSS, Supabase, PostgreSQL, Playwright, Vitest]
+summary: A small blog site where people write one line or a whole page. Drafts save themselves, database rules guard every post, and there is an admin tab behind two-step login.
+plain: A small blogging website where anyone can read, and people with an account can write one line or a whole page.
+line: Write one line, or a whole page. A small blog site, rebuilt from the ground up.
 cover:
   src: /work/miniblogs/home.webp
   width: 1440
   height: 810
-  alt: "The miniblogs sign-in page: a glowing ribbon of paper birds rising from an ink bottle, next to the sign-in form."
-  caption: "The live site: sign in, then write, edit and delete your own posts."
+  alt: "The miniblogs home page: a yellow paper note says Write one line. Or a whole page. A black cat sits on it, and posts lie below like sheets of paper."
+  caption: "The home page, with sample posts: every post is a sheet of paper."
   label: blogsite-mini25.vercel.app
 links:
   repo: https://github.com/abhishek-k-33/blog_site
@@ -27,61 +27,62 @@ links:
 caseStudy: true
 ---
 
-<Move n="1" mark="!" title="My first big project" position="Bc4 Qd1 Ra1 Nf3" from="c4" to="e6" caption="Step 1: a blog, from the page to the server.">
+<Move n="1" mark="!" title="My first big project" position="Bc4 Qd1 Ra1 Nf3" from="c4" to="e6" caption="Step 1: a first version, and what it taught me.">
 
-miniblogs was my first big project, from the course I was doing. It is a blogging site: you sign
-in, write a post, and edit or delete it later.
+miniblogs was my first big project, from the course I was doing. The first version ran on Node.js
+and Express. Its posts lived in a file at first, and vanished when the host restarted, so I moved
+them to a real database.
 
-The server runs on Node.js and Express, and EJS turns the data into pages.
-
-</Move>
-
-<Move n="2" mark="!" title="Posts that do not disappear" position="Be6 Qd1 Ra1 Nf3" from="e6" to="h3" caption="Step 2: from a file to a real database.">
-
-At first, the posts lived in a JSON file. Online, that did not work: the host, Vercel, does not
-keep files that a running site writes, so new posts could vanish after a restart.
-
-I tried a temporary folder, then a Redis store, and then moved everything to a PostgreSQL
-database on Supabase. If there is no database, on a laptop for example, the site still runs from
-the file.
+It worked, but it had grown by adding things. The header got crowded on phones, and no check told
+me. That bug gave me the idea for my next project, Visual CI.
 
 </Move>
 
-<Move n="3" mark="!" title="You can only change your own posts" position="Bh3 Qd1 Ra1 Nf3" from="h3" to="d7" caption="Step 3: sign-in, and rules about who can change what.">
+<Move n="2" mark="!!" title="Start again, keep every post" position="Be6 Qd1 Ra1 Nf3" from="e6" to="h3" caption="Step 2: a full rebuild, with the old posts moved over.">
 
-People sign in with an email or with Google. Before every edit or delete, the server checks that
-the post is yours. The database has its own rules for this too, called row-level security.
+So I rebuilt it from the ground up with Next.js, TypeScript and Supabase, and one design: every post
+is a sheet of paper, and a black cat called Mero looks after them.
 
-Later I went back and fixed weak spots: sign-in tokens are now properly verified, forms are
-protected from forged requests, and the text of a post is cleaned so it cannot carry harmful
-code.
+The old posts had to survive. The move was practised on a backup first. All of them came along, at
+the same addresses, and the old tables were not touched.
+
+<Figure src="/work/miniblogs/post.webp" alt="A miniblogs post page in the dark theme: the author on the left, a large sheet with the title, the text and a drawing of a house in the middle, and buttons for claps, comments, saving and sharing on the right." width="1326" height="900" caption="The reading page, with a sample post." />
 
 </Move>
 
-<Move n="4" mark="!" title="A calm place to read" position="Bd7 Qd1 Ra1 Nf3" from="d7" caption="Step 4: the reading page.">
+<Move n="3" mark="!" title="Your words do not get lost" position="Bh3 Qd1 Ra1 Nf3" from="h3" to="d7" caption="Step 3: an editor that saves by itself.">
 
-The reading page keeps to one column, with room for claps and replies. The site remembers your
-light or dark theme and applies it before the page is drawn, so the wrong one never flashes.
+The editor saves shortly after you stop typing, and keeps a copy in the browser in case of a crash.
+If the same post was changed in another tab, it asks which text to keep.
 
-<Figure src="/work/miniblogs/post.webp" alt="A miniblogs post page in the dark theme: the title, the author and date, a bar with claps, replies, save and copy buttons, and the text in one column. A card about the author sits on the right." width="1326" height="900" caption="The reading page, with a sample post." />
+Changes to a post that is already public stay private until you publish them.
 
-As I added features, the header got crowded on phones, and no check told me. That bug gave me the
-idea for my next project, Visual CI.
+</Move>
+
+<Move n="4" mark="!" title="The database decides" position="Bd7 Qd1 Ra1 Nf3" from="d7" caption="Step 4: rules about who may do what.">
+
+The database itself checks who may read or change what, so a mistake in a page does not open
+somebody's drafts. The admin tab needs a code from a phone, and for everybody else that page does
+not exist.
+
+Automatic tests cover the pages, the sign-in and the database rules. Still, launch day found
+a gap: the live site had two addresses and trusted the wrong one, so nobody could save. It was fixed
+the next day.
 
 </Move>
 
 <FinalPosition>
 
-<Outcome request="Posts that stay after a restart" result="A real database" />
-<Outcome request="Only the author can change a post" result="Checked every time" />
-<Outcome request="Open for anyone to try" result="Live" />
+<Outcome request="Keep every old post" result="All moved, same addresses" />
+<Outcome request="Only the author can change a post" result="Checked by the database" />
+<Outcome request="Open for anyone to read" result="Live" />
 
 </FinalPosition>
 
 <Differently>
 
-- Start with a real database, instead of moving the posts three times.
-- Plan the security at the start, not as a repair later.
-- Write automatic tests from the first week. This project has none.
+- Plan the design and the security before the first page, not as a repair later.
+- Write automatic tests from the first week. Version 1 had none.
+- Test saving on the real address right after a launch, not only reading.
 
 </Differently>
